@@ -17,7 +17,7 @@ import { RARITY, SKILLS, xpFor } from './loot.js';
 export class UI {
   constructor() {
     this.c = {}; this.mapEl = $('#map canvas'); this.mctx = this.mapEl.getContext('2d'); $('#stars').innerHTML = '<b></b>' + STAR.repeat(5); this.starEls = [...document.querySelectorAll('#stars svg')]; this.faces = {}; this.base = this.drawBase();
-    $('#sheet .x').onclick = () => this.close(); $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') this.close(); }); $('#dlg').addEventListener('pointerdown', () => this.advance());
+    $('#sheet .x').onclick = () => this.close(); $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') this.close(); }); $('#dlg').addEventListener('pointerdown', () => this.advance()); $('#cine').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; this.say1?.(); }); $('#cine .skip').onclick = (e) => { e.stopPropagation(); this.onSkip?.(); };
   }
   set(k, el, prop, v) { if (this.c[k] === v) return false; this.c[k] = v; el[prop] = v; return true; }
   mode(m) { document.body.className = m; }
@@ -83,6 +83,17 @@ export class UI {
 
   /* ---------- dialogue ---------- */
   talk(who, lines, done) { this.q = { who, lines, i: -1, done }; $('#dlg').classList.add('on'); this.advance(true); }
+  /* ---------- cutscenes ---------- */
+  cine(on) { const c = $('#cine'); c.classList.toggle('on', on); if (on) { this.film(false); this.say1 = null; $('#cine .pick').innerHTML = ''; $('#cine .line').classList.remove('on'); } }
+  film(on) { $('#cine').classList.toggle('film', on); }
+  title(t) { const e = $('#cine .name'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  /** type a line, wait for a tap. A long silence moves on by itself */
+  line(name, text, c, face) {
+    const L = $('#cine .line'), p = L.querySelector('p'), b = L.querySelector('b'), im = L.querySelector('img'); L.classList.add('on'); L.classList.remove('done'); $('#cine .pick').innerHTML = ''; b.textContent = name; b.style.color = c; im.hidden = !face; if (face) im.src = face; const t0 = performance.now(); let n = 0; p.innerHTML = ''; const a = document.createElement('span'), z = document.createElement('i'); p.append(a, z); z.textContent = text;
+    return new Promise((ok) => { const iv = setInterval(() => { if (n < text.length) { n += 2; a.textContent = text.slice(0, n); z.textContent = text.slice(n); if (n >= text.length) L.classList.add('done'); } else if (performance.now() - t0 > 3200 + text.length * 75) end(); }, 26), end = () => { clearInterval(iv); this.say1 = null; ok(); }; this.say1 = (hard) => { if (hard) return end(); if (performance.now() - t0 < 140) return; if (n < text.length) { n = text.length; a.textContent = text; z.textContent = ''; L.classList.add('done'); } else end(); }; });
+  }
+  /** big answers under your thumb */
+  pick(opts) { return new Promise((ok) => { const P = $('#cine .pick'), t0 = performance.now(); P.innerHTML = ''; $('#cine').classList.add('asking'); this.opts = opts; const go = (i) => { if ((!this.fast && performance.now() - t0 < 220) || opts[i].no) return; this.choose = null; P.innerHTML = ''; $('#cine').classList.remove('asking'); $('#cine .line').classList.remove('on'); ok(i); }; this.choose = go; opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o.t; if (o.quiet) b.className = 'quiet'; if (o.no) b.className = 'no'; if (o.tag) { const s = document.createElement('small'); s.textContent = o.tag; b.append(s); } b.onclick = (e) => { e.stopPropagation(); go(i); }; P.append(b); }); }); }
   advance(force) { const q = this.q; if (!q || (!force && performance.now() - this.qt < 160)) return; if (!force && this.typing) { clearInterval(this.typing); this.typing = 0; $('#dlg p').textContent = q.lines[q.i]; this.qt = performance.now(); return; } this.qt = performance.now(); if (++q.i >= q.lines.length) { this.q = null; $('#dlg').classList.remove('on'); q.done?.(); return; } $('#dlg b').textContent = q.who.name; $('#dlg img').src = this.faces[q.who.id] || ''; const p = $('#dlg p'), t = q.lines[q.i]; let n = 0; p.textContent = ''; clearInterval(this.typing); this.typing = setInterval(() => { n += 2; p.textContent = t.slice(0, n); if (n >= t.length) { clearInterval(this.typing); this.typing = 0; } }, 22); }
 
   /* ---------- sheets ---------- */

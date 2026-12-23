@@ -1,14 +1,4 @@
 // Short lines, one voice each. Lou is dry and tired, Vin never shuts up, Dice is polite right before it hurts, the Baron thinks he already won.
-export const JOB_TALK = {
-  noodles: ["You're Rae's cousin? Christ. You look like shit.", 'Three boxes. Noodles. If you smell anything else, no you fucking didn\'t.', 'Red Pico, out front. My customers shake when they wait.'],
-  borrowed: ['The noodle kid! Lou moves powder in soup boxes. I move cars.', 'Yellow Vantage, Ocean Strip. Belongs to a surgeon with sweaty hands.', "It's tracked, so cops, immediately. Every scratch comes out of your end."],
-  review: ["The Baron's boys kicked my cook's teeth in. On my corner.", "They're outside the laundry, laughing about it.", "Go be the last funny thing they see. Fists only. You haven't earned a gun."],
-  coast: ['Vin says you can drive. Vin also says he can quit.', 'Three regulars, one lap. A grand if you win.', 'Lose, and you buy the bottles. You cannot afford my bottles.'],
-  bullion: ['The Baron moves his cash in a truck. Same loop, every day. Arrogant prick.', 'Take my Hauler. I welded half a bridge to the front.', 'Crack it open. Then every cop in Dopa wants to meet you.'],
-  turf: ['They burned my supplier in his own kitchen. I was at his wedding.', "Eight of them, container yard. High as fuck, and armed.", "I'm not asking for an apology."],
-  toohot: ["I'm moving somebody tonight. I need every cop looking at you.", 'Be the worst thing that ever happened to them. Three stars, and hold it.', "My Bastion's outside. Armoured. Try not to bleed on the seats."],
-  baron: ["He's running. Black Bastion, two escorts, one suitcase.", 'Lou wants him dead. Dice wants him dead. I want his car, but I can grieve.', 'Take the Brawler. Stop him, finish him, and this whole filthy city is yours.'],
-};
 /** heard over the phone while you play, never pausing anything */
 export const CALLS = {
   buy: ['lou', 'Heard you\'ve got money. The Pixel Arcade\'s for sale, the $ on your map. Buy it and get paid while you sleep.'],

@@ -13,6 +13,8 @@ const SLOTS = {
   Medieval_Body: ['top', 'top2', 'acc', 'skin', 'metal', null], Medieval_Feet: ['shoe', 'sole'], Medieval_Head: ['hat', 'hat', 'skin', null, 'eye'], Medieval_Legs: ['pants'],
   King_Feet: ['shoe'], King_Legs: ['shoe', 'pants', 'pants2'], King_Body: ['top', 'top2', 'acc', 'top2', 'skin'], King_Head: ['skin', 'hair', 'eye', null],
 };
+// the same head, clean-shaven
+SLOTS['Adventurer_Head~'] = ['skin', 'hair', 'eye', null];
 const A = 'Adventurer_', H = 'Medieval_', K = 'King_';
 // outfit -> [pieces, extras]
 const OUTFITS = {
@@ -24,14 +26,22 @@ const OUTFITS = {
   jacket: [[A + 'Head', K + 'Body', A + 'Legs', A + 'Feet'], []],
   elder: [[K + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], []],
   suit: [[A + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
-  bob: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['long']],
-  dress: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'skirt']],
-  bun: [[A + 'Head', H + 'Body', H + 'Legs', A + 'Feet'], ['bun', 'shades']],
+  bob: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long']],
+  dress: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'skirt']],
+  bun: [[A + 'Head~', H + 'Body', H + 'Legs', A + 'Feet'], ['bun', 'shades']],
   cop: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['peak', 'belt']],
   swat: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['helmet', 'vest']],
   docker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['hardhat', 'vest']],
   boss: [[K + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
-  corner: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'pencil', 'fur', 'boots', 'bag']],
+  corner: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'pencil', 'fur', 'boots', 'bag']],
+  muscle: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['ripped', 'trunks', 'band']],
+  party: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'midriff', 'mini', 'boots']],
+  surf: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'shades', 'midriff', 'wrap']],
+  swim: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'shades', 'bikini']],
+  camo: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['cap', 'shades', 'pack'], ['top', 'top2', 'acc'], ['pants', 'pants2', 'acc']],
+  biker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['bandana', 'shades', 'gut', 'cut']],
+  loud: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['shades', 'brim', 'gut'], ['top', 'top2', 'acc'], null],
+  punk: [[A + 'Head~', A + 'Body', H + 'Legs', H + 'Feet'], ['mohawk', 'spikes']],
   chef: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['bun', 'apron']],
 };
 // who you see depends on the neighbourhood and the hour
@@ -67,6 +77,21 @@ function extra(name) {
     case 'fur': for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const a = (i + (r % 2) / 2) / 12 * Math.PI * 2, w = [0.165, 0.175, 0.18, 0.19][r]; add(new THREE.IcosahedronGeometry([0.075, 0.066, 0.064, 0.07][r], 1), (i * 5 + r * 3) % 7 < 2 ? 'hat' : 'acc', r < 1 ? 'Chest' : 'Torso', Math.sin(a) * w, 1.45 - r * 0.095, Math.cos(a) * w * 0.74); } break;
     case 'boots': for (const [x, b] of [[0.1, 'LowerLegL'], [-0.1, 'LowerLegR']]) { add(new THREE.CylinderGeometry(0.1, 0.092, 0.44, 12), 'shoe', b, x, 0.3, -0.015); const t = new THREE.TorusGeometry(0.096, 0.016, 5, 14); t.rotateX(Math.PI / 2); add(t, 'metal', b, x, 0.51, -0.015); } break;
     case 'bag': add(B(0.09, 0.15, 0.2), 'hat', 'Hips', -0.27, 0.93, 0.02); add(B(0.095, 0.03, 0.06), 'metal', 'Hips', -0.27, 0.98, 0.1); add(B(0.015, 0.44, 0.02), 'metal', 'Hips', -0.22, 1.2, 0.02, 0, -0.18); break;
+    // the wild ones
+    case 'ripped': { const e = (r, sx, sy, sz, b, x, y, z) => { const s = S(r); s.scale(sx, sy, sz); add(s, 'skin', b, x, y, z); }; for (const x of [1, -1]) { const l = x > 0 ? 'L' : 'R'; e(0.1, 1, 0.78, 0.6, 'Chest', x * 0.085, 1.4, 0.082); e(0.1, 0.95, 0.85, 0.9, 'Chest', x * 0.2, 1.47, -0.02); e(0.075, 1.5, 0.95, 1, 'UpperArm' + l, x * 0.33, 1.455, -0.03); e(0.058, 1.6, 0.9, 0.95, 'LowerArm' + l, x * 0.52, 1.45, -0.03); e(0.07, 1.1, 0.8, 0.8, 'Chest', x * 0.09, 1.54, -0.05); for (let i = 0; i < 3; i++) e(0.042, 1, 0.72, 0.5, 'Torso', x * 0.045, 1.27 - i * 0.068, 0.108); } } break;
+    case 'trunks': { const c = new THREE.CylinderGeometry(0.176, 0.19, 0.2, 14, 1, true); c.scale(1.06, 1, 0.84); add(c, 'acc', 'Hips', 0, 0.96, 0); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.108, 0.118, 0.24, 12, 1), 'acc', b, x, 0.8, -0.005); } break;
+    case 'band': { const t = new THREE.CylinderGeometry(0.138, 0.138, 0.035, 18, 1, true); t.scale(0.97, 1, 1.13); add(t, 'acc', 'Head', 0, 1.755, -0.03); } break;
+    case 'midriff': { const c = new THREE.CylinderGeometry(0.152, 0.156, 0.13, 16, 1, true); c.scale(1.08, 1, 0.8); add(c, 'skin', 'Torso', 0, 1.13, 0.002); } break;
+    case 'mini': { const c = new THREE.CylinderGeometry(0.168, 0.235, 0.3, 16, 1, true); c.scale(1.04, 1, 0.88); add(c, 'acc', 'Hips', 0, 0.93, 0); const d = new THREE.CylinderGeometry(0.166, 0.233, 0.3, 16, 1, true); d.scale(-1.04, 1, 0.88); add(d, 'acc', 'Hips', 0, 0.93, 0); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.1, 0.104, 0.16, 12, 1), 'acc', b, x, 0.82, -0.005); } break;
+    case 'wrap': { const c = new THREE.CylinderGeometry(0.17, 0.24, 0.46, 16, 1, true, 0.35, 5.6); c.scale(1.04, 1, 0.9); add(c, 'acc', 'Hips', 0, 0.86, 0); const d = new THREE.CylinderGeometry(0.168, 0.238, 0.46, 16, 1, true, 0.35, 5.6); d.scale(-1.04, 1, 0.9); add(d, 'acc', 'Hips', 0, 0.86, 0); add(S(0.045), 'acc', 'Hips', 0.15, 1.06, 0.09); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.1, 0.104, 0.2, 12, 1), 'top', b, x, 0.82, -0.005); } break;
+    case 'bikini': { const c = new THREE.CylinderGeometry(0.168, 0.16, 0.13, 16, 1, true); c.scale(1.08, 1, 0.84); add(c, 'acc', 'Torso', 0, 1.345, 0.002); for (const x of [-0.08, 0.08]) add(B(0.022, 0.16, 0.2), 'acc', 'Torso', x, 1.47, 0.005); const d = new THREE.CylinderGeometry(0.174, 0.18, 0.17, 16, 1, true); d.scale(1.05, 1, 0.86); add(d, 'acc', 'Hips', 0, 0.955, 0); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.106, 0.108, 0.07, 12, 1), 'acc', b, x, 0.87, -0.005); } break;
+    case 'pack': add(B(0.3, 0.42, 0.17), 'acc', 'Torso', 0, 1.33, -0.21); add(B(0.32, 0.1, 0.12), 'top2', 'Torso', 0, 1.57, -0.2); for (const x of [-0.1, 0.1]) add(B(0.045, 0.36, 0.02), 'acc', 'Torso', x, 1.36, 0.125); add(B(0.4, 0.05, 0.05), 'eye', 'Torso', 0, 1.06, 0.12); break;
+    case 'bandana': dome(0.141, 0.13, 'acc', 1.735); add(B(0.05, 0.12, 0.02), 'acc', 'Head', 0.03, 1.68, -0.19, 0.4); break;
+    case 'gut': { const s = S(0.155); s.scale(1, 0.85, 0.85); add(s, 'top', 'Torso', 0, 1.13, 0.045); } break;
+    case 'cut': { for (const x of [1, -1]) add(B(0.125, 0.4, 0.27), 'eye', 'Torso', x * 0.135, 1.3, -0.012); add(B(0.34, 0.4, 0.06), 'eye', 'Torso', 0, 1.3, -0.13); add(S(0.075), 'metal', 'Torso', 0, 1.36, -0.105); } break;
+    case 'brim': { dome(0.142, 0.13, 'hat', 1.74); const c = new THREE.CylinderGeometry(0.24, 0.255, 0.014, 20); c.scale(0.95, 1, 1.08); add(c, 'hat', 'Head', 0, 1.752, -0.02); } break;
+    case 'mohawk': for (let i = 0; i < 7; i++) { const a = -0.7 + i * 0.36, c = new THREE.ConeGeometry(0.042, 0.2, 6); c.scale(0.45, 1, 1); c.translate(0, 0.2, 0); c.rotateX(-a); add(c, 'hat', 'Head', 0, 1.735, -0.04); } break;
+    case 'spikes': for (const x of [1, -1]) for (let i = 0; i < 4; i++) { const c = new THREE.ConeGeometry(0.018, 0.06, 5); c.rotateZ(-x * 0.5); add(c, 'metal', 'Chest', x * (0.12 + i * 0.035), 1.575 - i * 0.018, -0.03); } { const t = new THREE.TorusGeometry(0.075, 0.014, 5, 14); t.rotateX(Math.PI / 2); add(t, 'metal', 'Chest', 0, 1.555, -0.02); } break;
     case 'apron': add(B(0.3, 0.62, 0.03), 'acc', 'Torso', 0, 1.08, 0.135); break;
   }
   return g;
@@ -108,11 +133,13 @@ export class People {
     this.names = skel.bones.map((b) => b.name); const first = Object.values(this.pieces)[0]; for (const o of Object.values(this.pieces)) if (o !== first) o.removeFromParent(); this.rig = g.scene; first.name = 'body';
     this.outfits = {}; for (const k in OUTFITS) this.outfits[k] = this.build(...OUTFITS[k]); return this;
   }
-  build(list, extras) {
-    const geos = list.map((n) => { const src = this.pieces[n].geometry, map = SLOTS[n], slot = src.attributes._slot, idx = src.index.array, keep = []; for (let i = 0; i < idx.length; i += 3) if (map[slot.getX(idx[i])]) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  /** splash three colours over the cloth, one facet at a time: camouflage, or a very loud shirt */
+  splash(g, sets) { const p = g.attributes.position, c = g.attributes.aCh; for (const set of sets) { if (!set) continue; const ids = set.map((k) => CH[k]), hit = [ids[0], ids[1]]; for (let i = 0; i < c.count; i += 3) { if (!hit.includes(c.getX(i))) continue; const f = 900, x = p.getX(i) * f, y = p.getY(i) * f, z = p.getZ(i) * f, n = Math.sin(x * 1.1 + Math.sin(y * 0.9) * 2) + Math.sin(y * 1.3 + z * 1.2) + Math.sin(z * 0.9 - x * 0.7), v = ids[n < -0.55 ? 1 : n > 0.75 ? 2 : 0]; for (let q = 0; q < 3; q++) c.setX(i + q, v); } } return g; }
+  build(list, extras, ...sets) {
+    const geos = list.map((n) => { const src = this.pieces[n.replace('~', '')].geometry, map = SLOTS[n], slot = src.attributes._slot, idx = src.index.array, keep = []; for (let i = 0; i < idx.length; i += 3) if (map[slot.getX(idx[i])]) keep.push(idx[i], idx[i + 1], idx[i + 2]);
       const g = new THREE.BufferGeometry(), nrm = src.attributes.normal, nf = new Float32Array(nrm.count * 3), ch = new Float32Array(slot.count); for (let i = 0; i < nrm.count; i++) { nf[i * 3] = nrm.getX(i); nf[i * 3 + 1] = nrm.getY(i); nf[i * 3 + 2] = nrm.getZ(i); ch[i] = CH[map[slot.getX(i)]] ?? 0; }
       const sw = src.attributes.skinWeight, wf = new Float32Array(sw.count * 4), si = src.attributes.skinIndex, sf = new Uint16Array(si.count * 4); for (let i = 0; i < sw.count; i++) { wf.set([sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], i * 4); sf.set([si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], i * 4); }
-      g.setAttribute('position', src.attributes.position); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(sf, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wf, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(ch, 1)); g.setIndex(keep); return g.toNonIndexed(); });
+      g.setAttribute('position', src.attributes.position); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(sf, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wf, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(ch, 1)); g.setIndex(keep); return sets.length ? this.splash(g.toNonIndexed(), sets) : g.toNonIndexed(); });
     for (const e of extras) for (const [g, ch, bone] of extra(e)) { const n = g.attributes.position.count, bi = this.names.indexOf(bone), a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = bi; w[i * 4] = 1; } g.scale(0.01, 0.01, 0.01); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(n).fill(ch), 1)); geos.push(g); }
     return mergeGeometries(geos);
   }
@@ -148,12 +175,4 @@ export class Actor {
   mend() { for (const k in this.cut) { const f = this.cut[k].foot; if (!f) continue; const b = this.bones[f]; this.bones[this.cut[k].at].getWorldPosition(_v); b.parent.worldToLocal(_v); b.position.copy(_v); b.scale.setScalar(1e-3); } }
   reset() { this.mixer.stopAllAction(); this.cur = null; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; }
   gun(k) { if (this.gunK === k) return; this.gunK = k; if (this.gunM) this.hand.remove(this.gunM); this.gunM = k && GUNS[k] ? gunMesh(k) : null; if (this.gunM) this.hand.add(this.gunM); }
-}
-
-/** render a head-and-shoulders portrait of a character to a data URL */
-export function portrait(gfx, P, outfit, look, bg) {
-  const r = gfx.renderer, s = new THREE.Scene(); s.background = new THREE.Color(bg); s.environment = gfx.envDay; s.environmentIntensity = 0.7; const l = new THREE.DirectionalLight(0xfff0dd, 3.2); l.position.set(1.5, 2, 2.5); const k = new THREE.DirectionalLight(0x7fa8ff, 2.2); k.position.set(-2, 1, -1); s.add(l, k);
-  const a = P.make(outfit, look, 1); a.play('idle'); a.mixer.update(0.4); s.add(a.root); const c = new THREE.PerspectiveCamera(22, 1, 0.1, 10); c.position.set(0.55, 1.78, 1.75); c.lookAt(0.02, 1.6, 0); const rt = new THREE.WebGLRenderTarget(192, 192, { samples: 4, colorSpace: THREE.SRGBColorSpace }), px = new Uint8Array(192 * 192 * 4);
-  r.setRenderTarget(rt); r.autoClear = true; r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, 192, 192, px); r.setRenderTarget(null); rt.dispose(); const cv = document.createElement('canvas'); cv.width = cv.height = 192; const g = cv.getContext('2d'), im = g.createImageData(192, 192);
-  for (let y = 0; y < 192; y++) for (let x = 0; x < 192; x++) { const i = ((191 - y) * 192 + x) * 4, o = (y * 192 + x) * 4; for (let q = 0; q < 3; q++) { const v = px[i + q] / 255; im.data[o + q] = 255 * Math.pow(v, 1 / 1.35); } im.data[o + 3] = 255; } g.putImageData(im, 0, 0); return cv.toDataURL('image/jpeg', 0.85);
 }

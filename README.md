@@ -19,7 +19,11 @@ Any static server works, for example `python3 -m http.server`, then open the add
 
 ## Street people
 
-Strangers have moods and opinions. Around them work food vendors, builders, buskers, beggars, dealers, night-time street workers, tourists, joggers, preachers, gang members and beat cops, placed by neighbourhood and time of day. Vendors heal you, dealers fill Rampage, street workers (fur, knee boots, big hair, street corners, after dark) sell pillow talk: secrets worth having. Touch one gang member and the whole corner turns on you. Robbing people back to back pays more each time, until somebody calls it in.
+Strangers have moods and opinions. Around them work food vendors, builders, buskers, beggars, dealers, night-time street workers, tourists, joggers, preachers, gang members and beat cops, placed by neighbourhood and time of day. Vendors heal you, dealers fill Rampage, street workers (fur, knee boots, big hair, street corners, after dark) sell pillow talk: secrets worth having. The wild ones fill in the rest: shirtless bodybuilders flexing on the beach among the bikinis, party girls in crop tops and miniskirts, camo survivalists, bikers, punks and sunburnt drunks. Touch one gang member and the whole corner turns on you. Robbing people back to back pays more each time, until somebody calls it in.
+
+## Cutscenes and conversations
+
+Story moments and conversations cut to a close-up with detailed faces, expressions and a few answers to pick from. Answers matter: they change your pay, trust, respect, gear or Rampage, and one decides what happens to the Baron. Walk up to a street person and tap Talk for theirs. Skip jumps to the end. Close-up people load only when needed, and a conversation still works as plain text if one fails to load.
 
 ## Controls
 
@@ -40,7 +44,10 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/sim.js` | Cars, traffic, people, weapons, police |
 | `src/jobs.js` | Story jobs and side gigs, written as generators |
 | `src/loot.js`, `src/hustle.js`, `src/respect.js` | Gear, rarity, skills, side bets, ranks and favours: data and maths only |
-| `src/script.js` | Dialogue: briefings, phone calls and barks |
+| `src/script.js` | Phone calls and barks |
+| `src/scenes.js` | Cutscenes, briefings and street conversations: lines, answers and what they do |
+| `src/scene.js` | The close-up stage: lights, shots, background, dialogue flow |
+| `src/cast.js`, `src/faces.js` | Close-up people and their expressions; small portraits for phone calls |
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
@@ -52,6 +59,7 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 ## Credits
 
 - Characters and animation: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs`
+- Close-up people: [MakeHuman](http://www.makehumancommunity.org) base mesh, skins, clothes and hair, CC0, via the `ara3d-data` npm package, baked by `tools/build-cast.py`. Community clothes and hair by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed and mindfront, CC0
 - Sunset and night lighting: Poly Haven HDRIs, CC0, via `@pmndrs/assets`
 - [three.js](https://threejs.org), MIT (`vendor/three.LICENSE`); its bundled fflate, MIT
 - Anton and Barlow Condensed fonts, SIL Open Font License 1.1

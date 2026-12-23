@@ -183,11 +183,11 @@ export class Gfx {
   pass(mat, target) { this.quad.material = mat; this.renderer.setRenderTarget(target); this.renderer.render(this.qScene, this.qCam); }
 
   render() {
-    const r = this.renderer, cam = this.camera; r.info.reset();
+    const r = this.renderer, set = this.set, cam = set ? set.cam : this.camera, ao = this.q.ao && !set; r.info.reset();
     U.uResY.value = this.H;
-    r.autoClear = true; r.setRenderTarget(this.main); r.render(this.scene, cam); r.autoClear = false;
+    r.autoClear = true; r.setRenderTarget(this.main); r.render(set ? set.scene : this.scene, cam); r.autoClear = false;
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    if (this.q.ao) {
+    if (ao) {
       const u = this.mAO.uniforms; u.tDepth.value = this.depthTex; u.uPx.value.set(1 / this.W, 1 / this.H); u.uProj.value.set(tan * cam.aspect, tan, 0, 0); u.uNF.value.set(cam.near, cam.far); u.uScale.value = 1 / (2 * tan);
       this.pass(this.mAO, this.ao);
     }
@@ -197,8 +197,8 @@ export class Gfx {
     const up = this.mUp.uniforms;
     for (let i = 5; i > 0; i--) { up.t.value = this.bl[i].texture; up.uPx.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
     const f = this.mFinal.uniforms; f.tC.value = this.main.texture; f.tB.value = this.bl[0].texture; f.tA.value = this.ao.texture; f.tS.value = this.soft.texture;
-    f.uPx.value.set(1 / this.W, 1 / this.H); f.uPxA.value.set(1 / this.ao.width, 1 / this.ao.height); f.uAO.value = this.q.ao ? 0.85 : 0; f.uTilt.value = this.q.tilt ? 0.9 : 0;
-    f.uExp.value = this.exposure; f.uDmg.value = this.damage; f.uSlow.value = this.slow; f.uBloom.value = lerp(0.07, 0.15, U.uNight.value);
+    f.uPx.value.set(1 / this.W, 1 / this.H); f.uPxA.value.set(1 / this.ao.width, 1 / this.ao.height); f.uAO.value = ao ? 0.85 : 0; f.uTilt.value = this.q.tilt && !set ? 0.9 : 0;
+    f.uExp.value = set ? set.exposure : this.exposure; f.uDmg.value = this.damage; f.uSlow.value = this.slow; f.uBloom.value = lerp(0.07, 0.15, U.uNight.value);
     this.pass(this.mFinal, null);
   }
 

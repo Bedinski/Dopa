@@ -161,7 +161,7 @@ export class Sim {
 
   /* ---------- people ---------- */
   addPed(o) { if (this.casting && (o.cell || o.home) && !o.role && !o.kind) o = this.casting(o) || o;
-    const a = this.pool.find((q) => !q.used); if (!a) return null; a.used = true; a.reset(); a.root.visible = true; const p = { x: 0, z: 0, y: 0.16, h: rnd() * TAU, vx: 0, vz: 0, vy: 0, hp: 40, r: 0.36, w: 'fists', cd: rnd(), actor: a, role: 'ped', state: 'walk', t: 0, sp: rnd.range(1.5, 2.1), born: this.t, outfit: null, ...o };
+    const a = this.pool.find((q) => !q.used); if (!a) return null; a.used = true; a.reset(); a.root.visible = true; a.root.scale.setScalar(o.scale || 1.18); const p = { x: 0, z: 0, y: 0.16, h: rnd() * TAU, vx: 0, vz: 0, vy: 0, hp: 40, r: 0.36, w: 'fists', cd: rnd(), actor: a, role: 'ped', state: 'walk', t: 0, sp: rnd.range(1.5, 2.1), born: this.t, outfit: null, ...o };
     a.dress(p.outfit || rnd.pick(PED_OUTFITS), p.look || randomLook()); a.gun(p.w === 'fists' ? null : p.w); a.play('idle'); this.peds.push(p); return p;
   }
   freeActor() { if (this.pool.some((q) => !q.used)) return; const F = this.focus(); let b = null, bd = -1; for (const p of this.peds) if (p.role === 'ped' && !p.keep) { const d = d2(p.x, p.z, F.x, F.z) + (p.dead ? 1e5 : 0); if (d > bd) { bd = d; b = p; } } if (b) this.removePed(b); }
@@ -236,7 +236,7 @@ export class Sim {
   crime(h, _label, quiet) { // heat only rises if somebody can report it
     if (this.cheat.nocops) return; let w = this.stars > 0; if (!w) for (const p of this.peds) if (!p.dead && (p.role === 'ped' || p.role === 'cop') && d2(p.x, p.z, this.focus().x, this.focus().z) < 1500) { w = true; break; } if (!w && quiet) return; if (!this.stars && h >= 14) this.heat = Math.max(this.heat, STAR_AT[1]); this.setHeat(this.heat + h * (w ? 1 : 0.5) * (this.soft < 1 ? 0.6 : 1) * [0.4, 0.45, 0.35, 0.28, 0.22, 0.2][this.stars] * (this.stars && !this.seen ? 0.5 : 1)); this.evade = Math.max(0, this.evade - h * 0.045); // small stuff costs a slice of the escape, not all of it
   }
-  setHeat(h) { this.heat = clamp(h, 0, this.maxStar < 5 ? STAR_AT[this.maxStar + 1] - 0.1 : 130); let s = 0; while (this.heat >= STAR_AT[s + 1]) s++; if (s > this.stars) { this.lastSeen = { x: this.focus().x, z: this.focus().z }; this.unseen = 0; this.ev('stars', s); } this.stars = Math.max(this.stars, s); if (h <= 0) { this.stars = 0; this.evade = 0; } }
+  setHeat(h) { if (this.favour && !this.stars && h >= STAR_AT[1] && h < STAR_AT[3]) { this.favour = 0; this.heat = 0; this.ev('favour'); return; } this.heat = clamp(h, 0, this.maxStar < 5 ? STAR_AT[this.maxStar + 1] - 0.1 : 130); let s = 0; while (this.heat >= STAR_AT[s + 1]) s++; if (s > this.stars) { this.lastSeen = { x: this.focus().x, z: this.focus().z }; this.unseen = 0; this.ev('stars', s); } this.stars = Math.max(this.stars, s); if (h <= 0) { this.stars = 0; this.evade = 0; } }
 
   /* ---------- player ---------- */
   enterCar(c) {
