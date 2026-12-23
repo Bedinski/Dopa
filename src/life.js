@@ -157,13 +157,12 @@ export class Life {
 /* ---------- body language: arms and heads posed on top of whatever clip is playing ---------- */
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _m = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 /** turn one bone so its child points along (x: their left, y: up, z: forward) */
-function aim(a, name, child, x, y, z, k) { const b = a.bones[name], c = a.bones[child]; if (a.cut.armL || a.cut.armR) return; b.parent.getWorldQuaternion(_q).invert(); _d.set(x, y, z).normalize().applyQuaternion(_m.copy(a.root.quaternion)).applyQuaternion(_q); _p.copy(c.position).normalize(); _r.setFromUnitVectors(_p, _d); b.quaternion.slerp(_r, k); b.updateWorldMatrix(false, false); }
+function aim(a, name, child, x, y, z, k) { const b = a.bones[name], c = a.bones[child]; if (a.cut.armL || a.cut.armR) return; b.parent.getWorldQuaternion(_q).invert(); _d.set(x, y, z).normalize().applyQuaternion(_m.copy(a.root.quaternion)).applyQuaternion(_q); _p.copy(c.position).normalize(); _r.setFromUnitVectors(_p, _d); b.quaternion.slerp(_r, k); }
 const arm = (a, s, u, l, k) => { const S = s > 0 ? 'L' : 'R'; aim(a, 'UpperArm' + S, 'LowerArm' + S, s * u[0], u[1], u[2], k); aim(a, 'LowerArm' + S, 'Wrist' + S, s * l[0], l[1], l[2], k); };
 export function pose(p, t, dt, F) {
   if (p.kind === 'corner' && !p.dead) p.actor.self.value = 0.06 + U.uNight.value * 0.55;
   const a = p.actor, act = p.dead || p.stun > 0 || p.swing > 0 || p.waveT > 0 ? null : p.doing; a.pk = act ? Math.min(1, (a.pk || 0) + dt * 6) : 0; const k = a.pk, w = Math.sin(t * 5 + p.born), j = Math.sin(t * 9 + p.born); a.root.rotation.z = 0;
   if (act) {
-    a.root.updateWorldMatrix(false, true);
     if (act === 'hands') { arm(a, 1, [0.9, 0.25, 0.15], [0.1 + w * 0.05, 1, 0.1], k); arm(a, -1, [0.9, 0.25, 0.15], [0.1 - w * 0.05, 1, 0.1], k); } else if (act === 'give') { arm(a, -1, [0.15, -0.25, 1], [0, 0.1, 1], k); arm(a, 1, [0.9, 0.25, 0.15], [0.1, 1, 0.1], k); }
     else if (act === 'phone') arm(a, -1, [0.55, -0.55, 0.45], [-0.2, 1, 0.05], k); else if (act === 'film') { arm(a, -1, [0.1, 0.1, 1], [-0.15, 0.7, 0.6], k); arm(a, 1, [0.1, 0.1, 1], [-0.15, 0.7, 0.6], k); }
     else if (act === 'cross') { arm(a, 1, [0.35, -0.9, 0.3], [-0.9, 0.2, 0.5], k); arm(a, -1, [0.35, -0.9, 0.35], [-0.9, 0.1, 0.55], k); } else if (act === 'finger') { arm(a, -1, [0.5, 0.05, 0.7], [0.05, 1, 0.1 + w * 0.12], k); }

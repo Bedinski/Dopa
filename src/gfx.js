@@ -83,9 +83,10 @@ export class Gfx {
     this.q = quality;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    { const S = r.shadowMap, draw = S.render, B = this.bodies = []; S.render = (...a) => { const W = this.scene.userData.casters || []; for (const m of W) m.visible = true; for (const m of B) { m.userData.full = m.geometry; m.geometry = m.userData.low; } draw.apply(S, a); for (const m of B) m.geometry = m.userData.full; for (const m of W) m.visible = false; }; } // people cast the shadow of their light mesh, and walls have a mesh that is only a shadow
     r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     this.maxAniso = Math.min(8, r.capabilities.getMaxAnisotropy());
-    this.scene = new THREE.Scene(); this.scene.background = C(0x0d1c26);
+    this.scene = new THREE.Scene(); this.scene.background = C(0x0d1c26); this.scene.updateMatrixWorld = function (force) { for (const c of this.children) if (c.visible) c.updateMatrixWorld(force); }; // the scene itself never moves, and nobody looks at what is switched off
     this.camera = new THREE.PerspectiveCamera(24, 1, 8, 320);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true;
     const sh = this.sun.shadow; sh.mapSize.set(quality.shadow, quality.shadow); sh.bias = -0.0006; sh.normalBias = 0.05; sh.radius = 1.6;
@@ -95,7 +96,7 @@ export class Gfx {
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.hour = 16.4; this.dayLength = 720; this.rain = 0; this.rainTarget = 0; this.rainTimer = 150;
     this.scale = 1; this.tint = C(0xffffff); this.exposure = 1; this.damage = 0; this.slow = 0; this.avg = 16; this.settle = 0;
-    this.sunDir = new THREE.Vector3(); this._v = new THREE.Vector3();
+    this.sunDir = new THREE.Vector3(); this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._p = new THREE.Vector3();
     this.buildPost(); this.resize();
   }
 
@@ -152,7 +153,7 @@ export class Gfx {
         col=max(col+clamp(col-nb,-.25,.25)*.35,0.);
         if(uAO>0.){ float a=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture2D(tA,vUv+vec2(float(x),float(y))*uPxA*1.3).r; col*=mix(1.,a/9.,uAO); }
         // tilt-shift: miniature depth of field at the top and bottom of frame
-        float ts=smoothstep(.27,.62,abs(c.y+.02))*uTilt; vec3 sf=(texture2D(tS,vUv+uPx*vec2(3.,1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,3.)).rgb+texture2D(tS,vUv+uPx*vec2(-3.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(1.,-3.)).rgb)*.25; col=mix(col,sf,ts);
+        float ts=smoothstep(.27,.62,abs(c.y+.02))*uTilt; if(ts>.004){ vec3 sf=(texture2D(tS,vUv+uPx*vec2(3.,1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,3.)).rgb+texture2D(tS,vUv+uPx*vec2(-3.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(1.,-3.)).rgb)*.25; col=mix(col,sf,ts); }
         col+=texture2D(tB,vUv).rgb*uBloom;
         col*=uExp*mix(vec3(1.),uTint,.75); col*=1.-dot(c,c)*.62;
         col=aces(col*1.12);
@@ -165,17 +166,24 @@ export class Gfx {
       }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uTint: { value: this.tint } });
   }
 
+  /** 32 bits a pixel instead of 64 where the GPU can draw to it: half the memory traffic, and the final grain hides the difference */
+  format() {
+    if (this.fmt) return this.fmt; const g = this.renderer.getContext(), wide = { type: THREE.HalfFloatType }; this.fmt = wide; if (!this.renderer.extensions.has('EXT_color_buffer_float')) return wide;
+    const most = g.getInternalformatParameter(g.RENDERBUFFER, g.R11F_G11F_B10F, g.SAMPLES), t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.R11F_G11F_B10F, 4, 4); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
+    if (g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE && most?.[0] >= 4) this.fmt = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat }; g.deleteFramebuffer(f); g.deleteTexture(t); this.renderer.resetState(); return this.fmt;
+  }
+
   resize() {
     const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), pr = Math.min(devicePixelRatio || 1, this.q.dpr) * this.scale;
     this.renderer.setPixelRatio(1); this.renderer.setSize(Math.max(2, Math.round(w * pr)), Math.max(2, Math.round(h * pr)), false);
     const W = this.W = this.renderer.domElement.width, H = this.H = this.renderer.domElement.height;
     this.rts?.forEach((t) => t.dispose()); this.depthTex?.dispose();
-    const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false };
+    const opt = { ...this.format(), minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false };
     this.depthTex = this.q.ao ? new THREE.DepthTexture(W, H, THREE.UnsignedIntType) : null; // only ambient occlusion reads depth
-    this.main = new THREE.WebGLRenderTarget(W, H, { ...opt, depthBuffer: true, samples: this.q.msaa, ...(this.depthTex ? { depthTexture: this.depthTex } : {}) });
+    this.main = new THREE.WebGLRenderTarget(W, H, { ...opt, depthBuffer: true, samples: this.q.msaa, resolveDepthBuffer: !!this.depthTex, ...(this.depthTex ? { depthTexture: this.depthTex } : {}) });
     this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     this.soft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, opt);
-    this.bl = []; for (let i = 0; i < 6; i++) this.bl.push(new THREE.WebGLRenderTarget(Math.max(1, W >> (i + 1)), Math.max(1, H >> (i + 1)), opt));
+    this.bl = []; for (let i = 0; i < 5; i++) this.bl.push(new THREE.WebGLRenderTarget(Math.max(1, W >> (i + 2)), Math.max(1, H >> (i + 2)), opt));
     this.rts = [this.main, this.ao, this.soft, ...this.bl];
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
@@ -192,15 +200,18 @@ export class Gfx {
       this.pass(this.mAO, this.ao);
     }
     const d = this.mDown.uniforms; d.t.value = this.main.texture; d.uPx.value.set(1 / this.W, 1 / this.H); d.uThr.value = 0; this.pass(this.mDown, this.soft);
-    d.uThr.value = 1.15; let src = this.main;
-    for (let i = 0; i < 6; i++) { d.t.value = src.texture; d.uPx.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, this.bl[i]); src = this.bl[i]; d.uThr.value = 0; }
+    d.uThr.value = 1.15; let src = this.soft; // glow starts from the soft copy, at a quarter of the size
+    for (let i = 0; i < 5; i++) { d.t.value = src.texture; d.uPx.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, this.bl[i]); src = this.bl[i]; d.uThr.value = 0; }
     const up = this.mUp.uniforms;
-    for (let i = 5; i > 0; i--) { up.t.value = this.bl[i].texture; up.uPx.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
+    for (let i = 4; i > 0; i--) { up.t.value = this.bl[i].texture; up.uPx.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
     const f = this.mFinal.uniforms; f.tC.value = this.main.texture; f.tB.value = this.bl[0].texture; f.tA.value = this.ao.texture; f.tS.value = this.soft.texture;
     f.uPx.value.set(1 / this.W, 1 / this.H); f.uPxA.value.set(1 / this.ao.width, 1 / this.ao.height); f.uAO.value = ao ? 0.85 : 0; f.uTilt.value = this.q.tilt && !set ? 0.9 : 0;
     f.uExp.value = set ? set.exposure : this.exposure; f.uDmg.value = this.damage; f.uSlow.value = this.slow; f.uBloom.value = lerp(0.07, 0.15, U.uNight.value);
     this.pass(this.mFinal, null);
   }
+
+  /** build every shader now, so the first explosion or nightfall does not stutter */
+  warm() { this.renderer.setRenderTarget(this.main); this.renderer.compile(this.scene, this.camera); this.renderer.setRenderTarget(null); }
 
   /** advance clock + weather, and place the shadow camera around the focus point */
   update(dt, focus) {
@@ -225,17 +236,23 @@ export class Gfx {
     const S = this.shadowSpan || 52, sc = this.sun.shadow.camera;
     if (sc.right !== S) { sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 260; sc.updateProjectionMatrix(); }
     // snap to shadow texels so edges do not crawl while driving
-    const tx = (2 * S) / this.q.shadow, right = this._v.set(0, 1, 0).cross(this.sunDir).normalize(), upv = new THREE.Vector3().crossVectors(this.sunDir, right);
-    const u = focus.dot(right), v = focus.dot(upv), p = focus.clone().addScaledVector(right, Math.round(u / tx) * tx - u).addScaledVector(upv, Math.round(v / tx) * tx - v);
+    const tx = (2 * S) / this.q.shadow, right = this._v.set(0, 1, 0).cross(this.sunDir).normalize(), upv = this._w.crossVectors(this.sunDir, right);
+    const u = focus.dot(right), v = focus.dot(upv), p = this._p.copy(focus).addScaledVector(right, Math.round(u / tx) * tx - u).addScaledVector(upv, Math.round(v / tx) * tx - v);
     this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.sunDir, 130);
     for (const l of this.flashes) if (l.intensity > 0.01) l.intensity *= Math.exp(-(l.userData.k || 20) * dt); else l.intensity = 0;
   }
 
-  /** keep the frame rate up on weak GPUs by trading resolution, then ambient occlusion */
+  /**
+   * Hold 60 frames a second by trading resolution, then ambient occlusion. A step down that buys nothing is undone, because
+   * then the limit is the phone's own cap or its processor. A step up is tried now and then, less often each time it fails.
+   */
   adapt(ms) {
-    this.avg = lerp(this.avg, Math.min(ms, 100), 0.04); if (++this.settle < 150) return;
-    const s = this.scale;
-    if (this.avg > 24 && s > 0.55) this.scale = Math.max(0.55, s - 0.12); else if (this.avg > 24 && this.q.ao) this.q.ao = false; else if (this.avg < 13 && s < 1) this.scale = Math.min(1, s + 0.06); else return;
-    this.settle = 0; if (this.scale !== s) this.resize();
+    if (ms > 250) return; this.avg = lerp(this.avg, Math.min(ms, 60), 0.05); if (++this.settle < 90) return;
+    if (this.avg < (this.goal ||= 19) * 0.6) this.goal = 19; const s = this.scale, was = this.trial, late = this.avg > this.goal; this.trial = null;
+    if (was?.up && late) { this.wait = Math.min(7200, (this.wait || 900) * 2); this.fit(was.s); return; }
+    if (was && !was.up && late && this.avg > was.avg * 0.94 && ++this.dud >= 3) { this.goal = this.avg * 1.12; this.dud = 0; this.fit(Math.min(1, was.top)); return; }
+    if (was && !was.up && this.avg <= was.avg * 0.94) this.dud = 0;
+    if (late && s > 0.55) { this.trial = { s, avg: this.avg, top: was && !was.up ? was.top : s }; this.dud ||= 0; this.fit(Math.max(0.55, s - 0.12)); } else if (late && this.q.ao) { this.q.ao = false; this.settle = 0; this.resize(); } else if (!late && s < 1 && this.settle > (this.wait || 900)) { this.trial = { s, up: true }; this.fit(Math.min(1, s + 0.12)); }
   }
+  fit(s) { this.settle = 0; this.scale = s; this.resize(); }
 }

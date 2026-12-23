@@ -126,6 +126,6 @@ export class CarRenderer {
       if (on && night > 0.15) for (const q2 of [1, -1]) { const lx = q2 * M.hw * 0.7, X = c.x + fz * lx, Z = c.z - fx * lx; glow(X + fx * M.hl, c.y + 0.68, Z + fz * M.hl, 1.1, 0.7 * night, 0.62 * night, 0.45 * night); if (c.brake) glow(X - fx * M.hl, c.y + 0.75, Z - fz * M.hl, 1.0, 0.8, 0.05, 0.03); }
       if (c.siren && !c.dead) { const f = (time * 2.6) % 1 > 0.5, h = M.cab ? M.cab.h + 0.3 : 2.4; const k = 0.22 + night * 0.3; glow(c.x, c.y + h, c.z, 5 + night * 4, f ? k : 0.02, 0.03, f ? 0.03 : k * 1.15); } }
     for (const k in this.m) { const e = this.m[k], c = k === 'wheel' ? w : n[k] || 0; e.mesh.count = c; e.mesh.visible = c > 0; if (c) { e.mesh.instanceMatrix.needsUpdate = true; e.mesh.instanceColor.needsUpdate = true; e.st.needsUpdate = true; } }
-    this.beams.count = b; this.beams.instanceMatrix.needsUpdate = true; this.beamMat.opacity = 0.34 * night; this.blob.count = s; this.blob.instanceMatrix.needsUpdate = true; this.glows.count = gl; this.glows.instanceMatrix.needsUpdate = true; this.glows.instanceColor.needsUpdate = true;
+    this.beams.visible = b > 0; this.blob.visible = s > 0; this.glows.visible = gl > 0; this.beams.count = b; this.beams.instanceMatrix.needsUpdate = true; this.beamMat.opacity = 0.34 * night; this.blob.count = s; this.blob.instanceMatrix.needsUpdate = true; this.glows.count = gl; this.glows.instanceMatrix.needsUpdate = true; this.glows.instanceColor.needsUpdate = true;
   }
 }

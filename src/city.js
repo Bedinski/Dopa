@@ -31,6 +31,7 @@ class Bucket {
   quad(a, b, c, d, n, uv, ca, cb = ca) { // a,b bottom; c,d top
     const o = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); this.n.push(...n, ...n, ...n, ...n); this.u.push(...uv); this.c.push(...ca, ...ca, ...cb, ...cb); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
+  take(b, q) { const o = this.p.length / 3; for (let i = q * 12; i < q * 12 + 12; i++) { this.p.push(b.p[i]); this.n.push(b.n[i]); this.c.push(b.c[i]); } for (let i = q * 8; i < q * 8 + 8; i++) this.u.push(b.u[i]); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
 }
 const U4 = [0, 0, 1, 0, 1, 1, 0, 1];
@@ -274,14 +275,22 @@ export function buildCity(scene, q) {
 
   spots.loft = [cellC(1) - 5, cellC(1) - 1.7]; spots.ammoDoor = [cellC(4) - 5, cellC(5) - 1.7]; spots.vin = [cellC(2) + 4, cellC(6) + 1.5];
   const M = materials(q, S, PS), group = new THREE.Group(); scene.add(group);
-  for (const k in chunks) for (const n in chunks[k]) { const m = new THREE.Mesh(chunks[k][n].geo(), M[n]); m.castShadow = !['pave', 'grass', 'lot', 'roof', 'pool', 'sand', 'plank', 'sign', 'poster'].includes(n); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
-  chunks = {};
+  // thin layers found everywhere are one mesh each; the rest are cut by block so that most of them are out of view
+  const wide = ['pave', 'lot', 'roof', 'shop', 'sign'], flat = [...wide.filter((n) => n !== 'shop'), 'grass', 'pool', 'sand', 'plank', 'poster'], walls = [];
+  for (const n in M) for (const q of tiles(n, wide.includes(n) ? 1e5 : P)) { const m = new THREE.Mesh(q.geo(), M[n]); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); if (n === 'solid') m.castShadow = true; else if (!flat.includes(n)) walls.push(q); }
+  { const all = new Bucket(); for (const q of walls) for (let i = 0; i < q.p.length / 12; i++) all.take(q, i); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(all.p, 3)); g.setIndex(all.i); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.matrixAutoUpdate = false; scene.userData.casters = [m]; scene.add(m); m.visible = false; } // every wall's shadow in one go
+  chunks = {}; group.matrixAutoUpdate = false;
   // roads: one plane, one repeating cell, extra grain from the normal map
   const road = new THREE.PlaneGeometry(EDGE * 2, EDGE * 2); road.rotateX(-Math.PI / 2); { const u = road.attributes.uv, p = road.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (p.getX(i) - ORG) / P, -(p.getZ(i) - ORG) / P); }
   const rm = new THREE.Mesh(road, M.road); rm.receiveShadow = true; group.add(rm);
   U.uCity.value = bakeLights();
   buildProps(scene, M); buildTrees(scene, q); const dyn = landmarks(scene, M);
   return { M, dyn };
+}
+
+/** everything of one material, regrouped into square tiles */
+function tiles(name, size) {
+  const out = new Map(); for (const k in chunks) { const b = chunks[k][name]; if (!b) continue; for (let q = 0; q < b.p.length / 12; q++) { const o = q * 12, x = (b.p[o] + b.p[o + 6]) / 2, z = (b.p[o + 2] + b.p[o + 8]) / 2, key = Math.floor((x - ORG) / size) * 99 + Math.floor((z - ORG) / size); let t = out.get(key); if (!t) out.set(key, t = new Bucket()); t.take(b, q); } } return out.values();
 }
 
 function edge() { // promenade, beach, docks, pier
@@ -354,14 +363,42 @@ function bakeLights() {
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0);
-const RG = 100; // instanced things are split into 100 m tiles so the camera and the shadow pass can cull them
-function regions(list) { const m = new Map(); for (const o of list) { const k = Math.floor(o.x / RG) * 99 + Math.floor(o.z / RG); m.has(k) ? m.get(k).push(o) : m.set(k, [o]); } return m.values(); }
+const CELL = 16;
+/**
+ * Everything of one shape in the whole city: a lamp post, a palm's leaves, a signal lamp. `all` holds every placement and
+ * the instanced mesh only gets the ones that can be seen, or whose shadow can, so each shape costs one draw call.
+ */
+class Field {
+  constructor(scene, geo, mat, list, o = {}) {
+    const n = list.length; this.n = n; this.list = list; this.all = new Float32Array(n * 16); this.tint = o.tint ? new Float32Array(n * 3) : null; this.R = o.r ?? 1.5; this.top = o.top ?? 3; this.shade = !!o.shade; this.cells = new Map(); this.dirty = true;
+    list.forEach((p, i) => { const k = Math.floor(p.x / CELL) * 4096 + Math.floor(p.z / CELL); this.cells.has(k) ? this.cells.get(k).push(i) : this.cells.set(k, [i]); });
+    const m = this.mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.visible = false; m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(); m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (o.tint) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } m.castShadow = this.shade; m.receiveShadow = o.receive ?? true; if (o.depth) m.customDepthMaterial = o.depth; scene.add(m); fields.push(this);
+  }
+  set(i, m) { m.toArray(this.all, i * 16); this.dirty = true; }
+  color(i, c) { c.toArray(this.tint, i * 3); this.dirty = true; }
+  view(V) {
+    this.dirty = false; const { all, tint, mesh } = this, A = mesh.instanceMatrix.array, C = tint && mesh.instanceColor.array, R = this.R, t = this.top, k = this.shade ? t : 0, far = R + 11 + Math.max(t * 0.75, Math.hypot(V.sx, V.sz) * k); let c = 0;
+    // sideways and up-screen reach of the thing itself plus the shadow it throws
+    const sr = (V.sx - V.sz) * 0.7071 * k, su = -(V.sx + V.sz) * 0.7071 * k, r0 = V.w + R + Math.max(0, -sr), r1 = V.w + R + Math.max(0, sr), u0 = V.h + R + Math.max(t * 0.75, su, 0), u1 = V.h + R + Math.max(0, -su);
+    const e = (V.w + V.h) * 0.7071 + far, x1 = Math.floor((V.x + e) / CELL), z1 = Math.floor((V.z + e) / CELL);
+    for (let x = Math.floor((V.x - e) / CELL); x <= x1; x++) for (let z = Math.floor((V.z - e) / CELL); z <= z1; z++) { const L = this.cells.get(x * 4096 + z); if (!L) continue; for (const i of L) { const o = i * 16, dx = all[o + 12] - V.x, dz = all[o + 14] - V.z, r = (dx - dz) * 0.7071, u = -(dx + dz) * 0.7071; if (r > r0 || r < -r1 || u < -u0 || u > u1) continue; const q = c * 16; for (let j = 0; j < 16; j++) A[q + j] = all[o + j]; if (C) { C[c * 3] = tint[i * 3]; C[c * 3 + 1] = tint[i * 3 + 1]; C[c * 3 + 2] = tint[i * 3 + 2]; } c++; } }
+    mesh.count = c; mesh.visible = c > 0; if (!c) return; push(mesh.instanceMatrix, c * 16); if (C) push(mesh.instanceColor, c * 3); mesh.boundingSphere.center.set(V.x, 1, V.z);
+  }
+}
+const push = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; };
+const fields = [], VIEW = { x: 1e9, z: 0, w: 0, h: 0, sx: 0, sz: 0 }, SLACK = 3;
+/** pick what to draw around (x, z): half-width and half-height of the picture in metres, and where the sun is */
+export function look(x, z, w, h, sun) {
+  const V = VIEW, k = Math.min(2.7, Math.hypot(sun.x, sun.z) / Math.max(0.1, sun.y)) / (Math.hypot(sun.x, sun.z) || 1), sx = -sun.x * k, sz = -sun.z * k; const moved = Math.abs(x - V.x) + Math.abs(z - V.z) > SLACK - 0.5 || w + 0.5 > V.w - SLACK + 1 || h + 0.5 > V.h - SLACK + 1 || w < V.w - SLACK - 3 || Math.abs(sx - V.sx) + Math.abs(sz - V.sz) > 0.05;
+  if (moved) { V.x = x; V.z = z; V.w = w + SLACK; V.h = h + SLACK; V.sx = sx; V.sz = sz; } for (const f of fields) if (moved || f.dirty) f.view(V);
+}
 function buildProps(scene, M) {
   const tint = [0xff6b5e, 0x3fb8ae, 0xf7c04a, 0x5b8def, 0xf48fb1];
   // a food cart on most blocks, wherever the kerb is free
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if ('MDBOK'.includes(MAP[j][i])) { const free = (x, z) => !Object.values(PROPS).some((d) => d.list.some((p) => Math.hypot(p.x - x, p.z - z) < 1.9)) && !Object.values(trees).some((l) => l.some((t) => Math.hypot(t.x - x, t.z - z) < 1.6)) && !Object.values(spots).some((q) => Math.hypot(q[0] - x, q[1] - z) < 7); let put = false; for (let n = 0; n < 24 && !put; n++) { const s = (i + j * 2 + (n >> 3)) % 4, t = [0.5, 5.5, -5, 12, -10.5, 7, -3, 3][n % 8], d = 21.4, cx = cellC(i), cz = cellC(j), [x, z] = s === 0 ? [cx + t, cz + d] : s === 1 ? [cx + d, cz - t] : s === 2 ? [cx - t, cz - d] : [cx - d, cz + t]; if (free(x, z)) { prop('stand', x, z, s * Math.PI / 2); put = true; } } }
   for (const k in PROPS) { const d = PROPS[k], g = propGeo(k); d.list.forEach((p, n) => { p.n = n; p.def = d; p.r = d.r; });
-    for (const list of regions(d.list)) { const m = new THREE.InstancedMesh(g, M.prop, list.length); m.castShadow = !['cone', 'news', 'meter'].includes(k); m.receiveShadow = true; list.forEach((p, i) => { p.i = i; p.mesh = m; m.setMatrixAt(i, _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(_up, p.a), _s)); if (k === 'brolly') m.setColorAt(i, _c.set(rng.pick(tint))); }); scene.add(m); } }
+    g.computeBoundingBox(); const b = g.boundingBox, f = new Field(scene, g, M.prop, d.list, { r: Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * 1.2, top: b.max.y, shade: !['cone', 'news', 'meter'].includes(k), tint: k === 'brolly' });
+    d.list.forEach((p, i) => { p.field = f; f.set(i, _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(_up, p.a), _s)); if (f.tint) f.color(i, _c.set(rng.pick(tint))); }); }
 }
 function foliageGeo(kind) {
   const lv = [], tr = [], r = makeRng(kind.length), card = (c, u, v, n, shade) => lv.push({ c, u, v, n, shade });
@@ -385,7 +422,8 @@ function buildTrees(scene) {
     // lit from one side regardless of card facing, with a little light leaking through
     const lm = patch(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85, envMapIntensity: 0.6 }), { name: 'leaf', cut: true, vhead: 'uniform float uTime;', vert: sway, frag: [['#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.05*(1.-uNight);']] });
     const tm = patch(new THREE.MeshStandardMaterial({ color: k === 'palm' ? 0x9a7f62 : 0x5d4736, roughness: 0.95 }), { name: 'trunk', cut: true }), dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.42, side: THREE.DoubleSide });
-    for (const sub of regions(list)) { const L = new THREE.InstancedMesh(leaf, lm, sub.length), T = new THREE.InstancedMesh(trunk, tm, sub.length); sub.forEach((o, i) => { o.i = i; o.ms = [L, T]; _m.compose(_p.set(o.x, o.y, o.z), _q.setFromAxisAngle(_up, o.a), _s.set(o.s, o.s, o.s)); L.setMatrixAt(i, _m); T.setMatrixAt(i, _m); L.setColorAt(i, _c.set(greens[k][i % greens[k].length])); }); _s.set(1, 1, 1); L.customDepthMaterial = dm; for (const m of [L, T]) { m.castShadow = m.receiveShadow = true; scene.add(m); } } }
+    const o = { r: 4.6, top: k === 'palm' ? 8.5 : 6.6, shade: true }, L = new Field(scene, leaf, lm, list, { ...o, tint: true, depth: dm }), T = new Field(scene, trunk, tm, list, o);
+    list.forEach((o, i) => { o.fs = [L, T]; _m.compose(_p.set(o.x, o.y, o.z), _q.setFromAxisAngle(_up, o.a), _s.set(o.s, o.s, o.s)); L.set(i, _m); T.set(i, _m); L.color(i, _c.set(greens[k][i % greens[k].length])); }); _s.set(1, 1, 1); }
 }
 
 function landmarks(scene, M) { // things that move: water, big wheel, cranes, ship, traffic-light lamps
@@ -402,25 +440,25 @@ function landmarks(scene, M) { // things that move: water, big wheel, cranes, sh
   // dock cranes and a cargo ship
   for (const x of [-120, 95]) { const c = 0xd8663a, g = [bx(0.9, 17, 0.9, -5, 8.5, 0, c), bx(0.9, 17, 0.9, 5, 8.5, 0, c), bx(0.9, 17, 0.9, -5, 8.5, 9, c), bx(0.9, 17, 0.9, 5, 8.5, 9, c), bx(11, 0.8, 0.8, 0, 14.5, 0, c), bx(11, 0.8, 0.8, 0, 14.5, 9, c), bx(1, 1, 9, -5, 16.7, 4.5, c), bx(1, 1, 9, 5, 16.7, 4.5, c), bx(1.1, 1.3, 40, 0, 18, 12, c), bx(3, 2.4, 3, 0, 16.4, 9, 0xf0ead8), bx(0.1, 6, 0.1, 0, 14.5, 24, 0x222222), bx(3, 0.4, 2.4, 0, 11.4, 24, 0xe8c33a)]; const m = new THREE.Mesh(mergeGeometries(g), M.prop); m.position.set(x, 0.16, 235); m.castShadow = m.receiveShadow = true; scene.add(m); for (const [a, b] of [[-5, 0], [5, 0], [-5, 9], [5, 9]]) colliders.push({ x0: x + a - 0.5, x1: x + a + 0.5, z0: 235 + b - 0.5, z1: 235 + b + 0.5, y: 0, h: 17 }); }
   { const g = [bx(74, 5, 15, 0, 1, 0, 0x2b3a4a), bx(74, 1, 15.2, 0, -1.4, 0, 0x9c3a2c), bx(10, 9, 12, -30, 7.5, 0, 0xf0ebdf), bx(10.2, 1.2, 12.2, -30, 10, 0, 0x26323c), bx(3, 5, 3, -33, 14, 0, 0xd8663a)]; for (let i = 0; i < 9; i++) for (let k = 0; k < 4; k++) for (let h = 0; h < 1 + ((i * 7 + k * 5) % 3); h++) g.push(bx(5.8, 2.5, 2.5, -20 + i * 6.2, 4.9 + h * 2.6, -4.2 + k * 2.8, CONT[(i * 3 + k * 5 + h) % 7])); const m = new THREE.Mesh(mergeGeometries(g), M.prop); m.position.set(20, -0.6, 259); m.castShadow = m.receiveShadow = true; scene.add(m); dyn.ship = m; }
-  // signal lamps: four phase groups share four materials
-  dyn.signals = [0, 1, 2, 3].map(() => ({ list: [], mat: new THREE.MeshBasicMaterial({ color: 0x00ff00 }) }));
-  for (const p of PROPS.signal.list) { const i = Math.round((p.x - ORG) / P), j = Math.round((p.z - ORG) / P), axis = Math.round(p.a / (Math.PI / 2)) % 2; p.grp = ((i + j) % 2) * 2 + axis; dyn.signals[p.grp].list.push(p); }
-  for (const s of dyn.signals) { const g = new THREE.SphereGeometry(0.17, 8, 6), m = new THREE.InstancedMesh(g, s.mat, Math.max(1, s.list.length * 2)); s.list.forEach((p, i) => { p.sm = m; p.si = i * 2; for (const [k, y, f] of [[0, 4.65, 2.68], [1, 3.15, 0.42]]) m.setMatrixAt(i * 2 + k, _m.makeTranslation(p.x + Math.sin(p.a) * f, p.y + y, p.z + Math.cos(p.a) * f)); }); m.frustumCulled = false; scene.add(m); s.mesh = m; }
-  { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 6, 5), new THREE.MeshBasicMaterial({ color: 0xff2a1a }), Math.max(1, lampsRed.length)); lampsRed.forEach((p, i) => m.setMatrixAt(i, _m.makeTranslation(...p))); m.count = lampsRed.length; m.frustumCulled = false; scene.add(m); dyn.beacons = m; }
-  dyn.lampHeads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.04, 0.6), new THREE.MeshBasicMaterial({ color: 0xffffff }), PROPS.lamp.list.length); PROPS.lamp.list.forEach((p, i) => { _m.compose(_p.set(p.x + Math.sin(p.a) * 1.8, p.y + 5.88, p.z + Math.cos(p.a) * 1.8), _q.setFromAxisAngle(_up, p.a), _s); dyn.lampHeads.setMatrixAt(i, _m); }); dyn.lampHeads.frustumCulled = false; scene.add(dyn.lampHeads);
+  // little lights: signals in four phase groups, red aviation beacons and lamp heads, all glowing on their own
+  const bead = new THREE.IcosahedronGeometry(0.18, 1), bulb = (o) => new THREE.MeshBasicMaterial({ color: 0xffffff, ...o }), pin = lampsRed.map(([x, y, z]) => ({ x, y, z }));
+  for (const p of PROPS.signal.list) { const i = Math.round((p.x - ORG) / P), j = Math.round((p.z - ORG) / P), axis = Math.round(p.a / (Math.PI / 2)) % 2; p.grp = ((i + j) % 2) * 2 + axis; }
+  dyn.signals = new Field(scene, bead, bulb(), PROPS.signal.list.flatMap((p) => [p, p]), { r: 3.2, top: 5, tint: true, receive: false }); dyn.lit = []; PROPS.signal.list.forEach((p, i) => { p.sf = dyn.signals; p.si = i * 2; setSignal(p, true); });
+  dyn.beacons = new Field(scene, bead, bulb({ color: 0xff2a1a }), pin, { r: 1, top: 60, receive: false }); pin.forEach((p, i) => dyn.beacons.set(i, _m.makeTranslation(p.x, p.y, p.z)));
+  dyn.lampHeads = new Field(scene, new THREE.BoxGeometry(0.26, 0.04, 0.6), bulb(), PROPS.lamp.list, { r: 2.4, top: 6.2, receive: false }); for (const p of PROPS.lamp.list) setLampHead(dyn, p, true);
   return dyn;
 }
 /** move one tree (used when a car flattens it) */
-export function setTree(k, i, rx, rz, sink = 0) { const o = trees[k][i]; _q.setFromAxisAngle(_p.set(Math.cos(rz), 0, -Math.sin(rz)), rx); const q2 = new THREE.Quaternion().setFromAxisAngle(_up, o.a); _q.multiply(q2); _m.compose(_p.set(o.x, o.y - sink, o.z), _q, _s.set(o.s, o.s, o.s)); _s.set(1, 1, 1); for (const m of o.ms) { m.setMatrixAt(o.i, _m); m.instanceMatrix.needsUpdate = true; } }
-export function setProp(p, x, y, z, rx, ry, rz, s = 1) { _q.setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); _m.compose(_p.set(x, y, z), _q, _s.set(s, s, s)); _s.set(1, 1, 1); p.mesh.setMatrixAt(p.i, _m); p.mesh.instanceMatrix.needsUpdate = true; }
-export function setLampHead(dyn, p, on) { if (on) _m.compose(_p.set(p.x + Math.sin(p.a) * 1.8, p.y + 5.88, p.z + Math.cos(p.a) * 1.8), _q.setFromAxisAngle(_up, p.a), _s); else _m.makeScale(0, 0, 0); dyn.lampHeads.setMatrixAt(p.n, _m); dyn.lampHeads.instanceMatrix.needsUpdate = true; }
-export function setSignal(p, on) { for (const [k, y, f] of [[0, 4.65, 2.68], [1, 3.15, 0.42]]) { on ? _m.makeTranslation(p.x + Math.sin(p.a) * f, p.y + y, p.z + Math.cos(p.a) * f) : _m.makeScale(0, 0, 0); p.sm.setMatrixAt(p.si + k, _m); } p.sm.instanceMatrix.needsUpdate = true; }
+export function setTree(k, i, rx, rz, sink = 0) { const o = trees[k][i]; _q.setFromAxisAngle(_p.set(Math.cos(rz), 0, -Math.sin(rz)), rx); const q2 = new THREE.Quaternion().setFromAxisAngle(_up, o.a); _q.multiply(q2); _m.compose(_p.set(o.x, o.y - sink, o.z), _q, _s.set(o.s, o.s, o.s)); _s.set(1, 1, 1); for (const f of o.fs) f.set(i, _m); }
+export function setProp(p, x, y, z, rx, ry, rz, s = 1) { _q.setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); _m.compose(_p.set(x, y, z), _q, _s.set(s, s, s)); _s.set(1, 1, 1); p.field.set(p.n, _m); }
+export function setLampHead(dyn, p, on) { if (on) _m.compose(_p.set(p.x + Math.sin(p.a) * 1.8, p.y + 5.88, p.z + Math.cos(p.a) * 1.8), _q.setFromAxisAngle(_up, p.a), _s); else _m.makeScale(0, 0, 0); dyn.lampHeads.set(p.n, _m); }
+export function setSignal(p, on) { for (const [k, y, f] of [[0, 4.65, 2.68], [1, 3.15, 0.42]]) { on ? _m.makeTranslation(p.x + Math.sin(p.a) * f, p.y + y, p.z + Math.cos(p.a) * f) : _m.makeScale(0, 0, 0); p.sf.set(p.si + k, _m); } }
 const SIG = { g: new THREE.Color(0.1, 2.2, 0.6), y: new THREE.Color(2.6, 1.5, 0.1), r: new THREE.Color(2.8, 0.15, 0.1) };
 export const CYCLE = 18;
 /** phase for a signal group: axis 1 heads (facing along x roads) alternate with axis 0 */
 export function phase(i, j, alongX, t) { const g = (t + ((i + j) % 2) * CYCLE / 2) % CYCLE, u = alongX ? g : (g + CYCLE / 2) % CYCLE; return u < CYCLE / 2 - 3 ? 'g' : u < CYCLE / 2 - 1.2 ? 'y' : 'r'; }
 export function animateCity(dyn, t, dt) {
-  const { wheel, cabs, bulbs, R } = dyn.wheel; wheel.rotation.z = t * 0.12; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 0.12; cabs.setMatrixAt(i, _m.makeTranslation(Math.cos(a) * R, Math.sin(a) * R, 0)); } cabs.instanceMatrix.needsUpdate = true;
-  const n = U.uNight.value; bulbs.material.color.setScalar(0.5 + n * (2 + Math.sin(t * 4))); dyn.lampHeads.material.color.setRGB(0.8 + n * 5, 0.75 + n * 3.4, 0.65 + n * 1.7); dyn.beacons.material.color.setRGB(0.3 + 3 * Math.max(0, Math.sin(t * 2.4)) * (0.3 + n), 0.02, 0.02); dyn.ship.position.y = -0.6 + Math.sin(t * 0.5) * 0.12;
-  dyn.signals.forEach((s, k) => s.mat.color.copy(SIG[phase(k >> 1, 0, !(k & 1), t)]));
+  const { wheel, cabs, bulbs, R } = dyn.wheel; if (Math.abs(VIEW.x - 286) + Math.abs(VIEW.z) < 160) { wheel.rotation.z = t * 0.12; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 0.12; cabs.setMatrixAt(i, _m.makeTranslation(Math.cos(a) * R, Math.sin(a) * R, 0)); } cabs.instanceMatrix.needsUpdate = true; }
+  const n = U.uNight.value; bulbs.material.color.setScalar(0.5 + n * (2 + Math.sin(t * 4))); dyn.lampHeads.mesh.material.color.setRGB(0.8 + n * 5, 0.75 + n * 3.4, 0.65 + n * 1.7); dyn.beacons.mesh.material.color.setRGB(0.3 + 3 * Math.max(0, Math.sin(t * 2.4)) * (0.3 + n), 0.02, 0.02); dyn.ship.position.y = -0.6 + Math.sin(t * 0.5) * 0.12;
+  for (let k = 0; k < 4; k++) { const c = phase(k >> 1, 0, !(k & 1), t); if (dyn.lit[k] === c) continue; dyn.lit[k] = c; for (const p of PROPS.signal.list) if (p.grp === k) { p.sf.color(p.si, SIG[c]); p.sf.color(p.si + 1, SIG[c]); } }
 }

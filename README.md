@@ -68,4 +68,13 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 
 `node tools/pack.mjs` rewraps the binary assets after you change one.
 
+`tools/build-lod.mjs` makes the lighter versions of the street characters (`assets/people-lod.bin`); it needs `npm i meshoptimizer` and only runs when the wardrobe changes.
+
 City, vehicles, props, textures, music and sound are all made in code.
+
+## Performance
+
+- **Draw calls:** each prop shape is one instanced mesh for the whole city, holding only what is on screen (`Field` in `src/city.js`). Building shadows are a single merged mesh.
+- **People:** about a third of the original triangles on screen, a tenth in shadows and outlines. Anyone off screen or fully behind a building is not animated or drawn.
+- **Simulation:** people and cars are kept sorted by position (`chart()` in `src/sim.js`), so each check only looks at close neighbours.
+- **Resolution:** `adapt()` in `src/gfx.js` lowers it when a phone falls behind and raises it again when that did not help or is no longer needed.
