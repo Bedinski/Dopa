@@ -15,7 +15,7 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 
 ## Run it
 
-Any static server works, for example `python3 -m http.server`, then open the address on a phone. For GitHub Pages, serve the repository root.
+Any static server works, for example `python3 -m http.server`, then open the address on a phone. Every push also deploys to GitHub Pages through `.github/workflows/pages.yml`.
 
 ## Controls
 
