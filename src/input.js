@@ -24,6 +24,6 @@ export class Input {
   /** read the current frame of input in world space; taps are consumed */
   poll(heading) {
     const I = this.I, T = this.tapped, H = this.held, y = this.sy / 0.86, m = clamp((Math.hypot(this.sx, this.sy) - 0.14) / 0.8, 0, 1), l = Math.hypot(this.sx, y) || 1; I.mag = m; I.wx = (this.sx + y) / l * S * (m ? 1 : 0); I.wz = (y - this.sx) / l * S * (m ? 1 : 0); I.run = m > 0.92; const drag = !!(this.ax || this.ay) && (H.fire || this.up); I.auto = !drag; I.aimAng = drag ? Math.atan2(this.ax + this.ay / 0.86, this.ay / 0.86 - this.ax) : m > 0 ? Math.atan2(I.wx, I.wz) : heading; I.up = !!this.up; I.hold = !!H.fire; this.up = false;
-    I.fire = !!(H.fire || T.fire); I.roll = !!T.roll; I.enter = !!T.car; I.hb = !!H.drift; I.boost = !!H.boost; I.gas = I.rev = false; I.use = !!T.use; I.swap = !!T.swap; I.rage = !!T.rage; this.tapped = {}; return I;
+    I.fire = !!(H.fire || T.fire); I.roll = !!T.roll; I.enter = !!T.car; I.hb = !!H.drift; I.boost = !!H.boost; I.gas = I.rev = false; I.use = !!T.use; I.swap = !!T.swap; I.rage = !!T.rage; I.rob = !!T.rob; I.threat = !!T.threat; this.tapped = {}; return I;
   }
 }

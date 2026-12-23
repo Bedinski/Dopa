@@ -53,7 +53,7 @@ export const STORY = [
     const left = Math.min(120, Math.round(J.time)) * 2; J.time = null; J.bonus = left; J.note = `${money(left)} tip for speed`; } },
   { id: 'borrowed', who: 'vin', name: 'Borrowed Time', pay: 600, *run(J) {
     yield* J.say('vin', ...JOB_TALK.borrowed);
-    const p = { x: cellC(6) + 12, z: roadC(3) - 4.9 }, c = J.car('sport', p.x, p.z, Math.PI / 2, { color: 0xe8b414, hp: 240, maxHp: 240 }); J.sim.maxStar = 2; J.need(() => c.dead, 'The car is scrap.'); while (J.sim.player.car !== c) { yield* J.steal(c, 'Steal the <em>yellow Vantage GT</em>'); } J.sim.setHeat(28); J.sim.spawnCop(); J.G.call('tail'); J.G.tip('evade', 'Break line of sight to lose them. More stars also means bigger pay.', 6);
+    const p = { x: cellC(6) + 12, z: roadC(3) - 4.9 }, c = J.car('sport', p.x, p.z, Math.PI / 2, { color: 0xe8b414, hp: 240, maxHp: 240 }); J.sim.maxStar = 2; J.need(() => c.dead, 'The car is scrap.'); while (J.sim.player.car !== c) { yield* J.steal(c, 'Steal the <em>yellow Vantage GT</em>'); } J.sim.setHeat(16); J.sim.spawnCop(); J.G.call('tail'); J.G.tip('evade', 'Break line of sight to lose them. More stars also means bigger pay.', 6);
     yield* J.go(S('chop'), { r: 8, car: c, slow: 13, clean: true, text: 'Take it to <em>Vin</em>' }); const k = clamp(c.hp / c.maxHp, 0, 1); J.bonus = Math.round(k * 400); J.note = `${money(J.bonus)} for condition (${Math.round(k * 100)}%)`; if (J.sim.player.car === c) J.sim.leaveCar(true); J.sim.removeCar(c); } },
   { id: 'review', who: 'lou', name: 'Bad Review', pay: 500, *run(J) {
     yield* J.say('lou', ...JOB_TALK.review);

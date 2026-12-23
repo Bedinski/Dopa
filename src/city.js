@@ -358,6 +358,8 @@ const RG = 100; // instanced things are split into 100 m tiles so the camera and
 function regions(list) { const m = new Map(); for (const o of list) { const k = Math.floor(o.x / RG) * 99 + Math.floor(o.z / RG); m.has(k) ? m.get(k).push(o) : m.set(k, [o]); } return m.values(); }
 function buildProps(scene, M) {
   const tint = [0xff6b5e, 0x3fb8ae, 0xf7c04a, 0x5b8def, 0xf48fb1];
+  // a food cart on most blocks, wherever the kerb is free
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if ('MDBOK'.includes(MAP[j][i])) { const free = (x, z) => !Object.values(PROPS).some((d) => d.list.some((p) => Math.hypot(p.x - x, p.z - z) < 1.9)) && !Object.values(trees).some((l) => l.some((t) => Math.hypot(t.x - x, t.z - z) < 1.6)) && !Object.values(spots).some((q) => Math.hypot(q[0] - x, q[1] - z) < 7); let put = false; for (let n = 0; n < 24 && !put; n++) { const s = (i + j * 2 + (n >> 3)) % 4, t = [0.5, 5.5, -5, 12, -10.5, 7, -3, 3][n % 8], d = 21.4, cx = cellC(i), cz = cellC(j), [x, z] = s === 0 ? [cx + t, cz + d] : s === 1 ? [cx + d, cz - t] : s === 2 ? [cx - t, cz - d] : [cx - d, cz + t]; if (free(x, z)) { prop('stand', x, z, s * Math.PI / 2); put = true; } } }
   for (const k in PROPS) { const d = PROPS[k], g = propGeo(k); d.list.forEach((p, n) => { p.n = n; p.def = d; p.r = d.r; });
     for (const list of regions(d.list)) { const m = new THREE.InstancedMesh(g, M.prop, list.length); m.castShadow = !['cone', 'news', 'meter'].includes(k); m.receiveShadow = true; list.forEach((p, i) => { p.i = i; p.mesh = m; m.setMatrixAt(i, _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(_up, p.a), _s)); if (k === 'brolly') m.setColorAt(i, _c.set(rng.pick(tint))); }); scene.add(m); } }
 }

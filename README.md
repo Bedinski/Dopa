@@ -17,13 +17,17 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 
 Any static server works, for example `python3 -m http.server`, then open the address on a phone. Every push also deploys to GitHub Pages through `.github/workflows/pages.yml`.
 
+## Street people
+
+Strangers have moods and opinions. Around them work food vendors, builders, buskers, beggars, dealers, night-time street workers, tourists, joggers, preachers, gang members and beat cops, placed by neighbourhood and time of day. Vendors heal you, dealers fill Rampage, street workers sell gossip. Touch one gang member and the whole corner turns on you.
+
 ## Controls
 
 | | On foot | Driving |
 |---|---|---|
 | Stick (either side) | Move. You shoot back, dodge and pick the right gun by yourself | Point where you want to go. Sharp turns drift by themselves |
 | Big button | Hold to start a fight, drag to aim by hand | Boost |
-| Second button, only when useful | Steal or drive a car, Rampage | Get out, Rampage |
+| Other buttons, only when useful | Rob or Threaten whoever is in front of you, steal or drive a car, Rampage | Get out, Rampage |
 | Yellow button | Enter, talk, buy | Respray, sell, bank, start a job |
 
 Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
@@ -41,6 +45,7 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/assist.js` | Simple controls: automatic shooting, dodging, drifting and gun choice |
+| `src/life.js`, `src/talk.js` | Street people: who they are, what they do and say, robbing and threatening |
 | `src/people.js` | Character wardrobe and animation |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | HUD and menus, touch, synthesised sound and radio |
 
