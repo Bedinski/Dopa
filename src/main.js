@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { Gfx, U } from './gfx.js';
 import * as City from './city.js';
-import { CarRenderer, MODELS } from './cars.js';
-import { People, portrait, randomLook, gunMesh, LOOKS } from './people.js';
+import { CarRenderer } from './cars.js';
+import { People, portrait, randomLook, gunMesh } from './people.js';
 import { Fx } from './fx.js';
 import { Sim, WEAPONS, STAR_AT } from './sim.js';
 import { buildRooms } from './rooms.js';
@@ -28,18 +28,18 @@ class Game {
     const n0 = gfx.scene.children.length, { M, dyn } = City.buildCity(gfx.scene, gfx.q); this.dyn = dyn; this.outdoors = gfx.scene.children.slice(n0); ui.progress(0.75); await this.tick(); this.rooms = buildRooms(gfx.scene); this.carsR = new CarRenderer(gfx.scene); this.fx = new Fx(gfx.scene, gfx); this.fx.ground = City.groundY; this.audio = new Audio(); this.audio.musicVol = this.save.set.music; this.audio.sfxVol = this.save.set.sfx;
     this.sim = new Sim({ scene: gfx.scene, gfx, fx: this.fx, people, audio: this.audio, dyn, mats: M, ev: (n, d) => this.on(n, d), pedPool: 32, traffic: 24, pedMax: 22 }); this.jobs = new Jobs(this); this.input = new Input(document.querySelector('#zone'), document.querySelector('#stick'), document.querySelector('#hud')); ui.progress(0.9); await this.tick();
     for (const [k, o, bg] of [['lou', 'chef', '#7a2c26'], ['vin', 'docker', '#2f5f7a'], ['dice', 'jacket', '#3a2050'], ['baron', 'boss', '#3a1a1c']]) ui.faces[k] = portrait(gfx, people, o, k, bg);
-    { const r = new THREE.RingGeometry(0.62, 0.74, 32); r.rotateX(-Math.PI / 2); this.halo = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.5, depthWrite: false })); this.halo.renderOrder = 3; gfx.scene.add(this.halo); } this.F = new THREE.Vector3(); this.cam = { x: 0, z: 0, w: 24, lx: 0, lz: 0 }; this.marks = {}; this.route = []; this.placeWorld(); this.apply(); this.spawnHome(); this.bind(); ui.progress(1); document.body.classList.remove('loading'); this.mode('title'); document.querySelector('#play').hidden = false; const old = this.save.stats.time > 20; document.querySelector('#play').textContent = old ? 'Continue' : 'Play'; document.querySelector('#fresh').hidden = !old; this.last = performance.now(); requestAnimationFrame((t) => this.loop(t));
-    try { window.claude?.hot?.snapshot?.(() => this.save); } catch { /* optional host feature */ }
+    { const r = new THREE.RingGeometry(0.62, 0.74, 32); r.rotateX(-Math.PI / 2); this.halo = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.5, depthWrite: false })); this.halo.renderOrder = 3; gfx.scene.add(this.halo); } this.F = new THREE.Vector3(); this.cam = { x: 0, z: 0, w: 24, lx: 0, lz: 0 }; this.marks = {}; this.route = []; this.placeWorld(); this.apply(); this.spawnHome(); this.bind(); ui.progress(1); document.body.classList.remove('loading'); this.mode('title'); document.querySelector('#play').hidden = false; const old = this.save.stats.time > 20 || this.save.story > 0 || this.save.bank > 0; document.querySelector('#play').textContent = old ? 'Continue' : 'Play'; document.querySelector('#fresh').hidden = !old; this.last = performance.now(); requestAnimationFrame((t) => this.loop(t));
+    try { window.claude?.hot?.snapshot?.(() => { this.store(); return { save: this.save }; }); } catch { /* optional host feature */ }
   }
   tick() { return new Promise((r) => setTimeout(r)); }
   mode(m) { this.m = m; this.ui.mode(m === 'play' || m === 'dead' ? 'play' : m); this.input && (this.input.enabled = m === 'play'); if (m !== 'play') this.input?.clear(); }
-  load() { let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage may be unavailable */ } const b = blank(); this.save = s ? { ...b, ...s, up: { ...b.up, ...s.up }, set: { ...b.set, ...s.set }, stats: { ...b.stats, ...s.stats } } : b; }
+  load() { let s = window.claude?.hot?.data?.save || null; try { s ||= JSON.parse(localStorage.getItem(KEY)); } catch { /* storage may be unavailable */ } const b = blank(); this.save = s ? { ...b, ...s, up: { ...b.up, ...s.up }, set: { ...b.set, ...s.set }, stats: { ...b.stats, ...s.stats } } : b; }
   store() { const s = this.sim; this.save.guns = Object.fromEntries(Object.entries(s.player.guns).filter(([k]) => k !== 'fists')); try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be unavailable */ } }
   apply() { const s = this.sim, P = s.player; Object.assign(s.up, this.save.up); P.maxHp = 100 + s.up.health * 25; P.hp = P.maxHp; P.guns = { fists: Infinity, ...this.save.guns }; }
   bind() {
     const $ = (q) => document.querySelector(q), start = (fresh) => { this.audio.unlock(); this.audio.ui(); if (fresh) { const set = this.save.set; this.save = blank(); this.save.set = set; this.sim.dirty = 0; this.apply(); this.sim.player.w = 'fists'; for (const p of this.sim.pickups.slice()) this.sim.scene.remove(p.m); this.sim.pickups.length = 0; this.dropWorld(); } this.mode('play'); if (this.save.story === 0) this.tip('move', 'Hold the left side of the screen and drag to move', 6); };
     $('#play').onclick = () => start(false); $('#fresh').onclick = (e) => { if (e.target.dataset.sure) start(true); else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase your save'; } }; $('#map').onclick = () => this.m === 'play' && this.menu();
-    addEventListener('pointerdown', () => this.audio.ac && this.audio.unlock(), true); addEventListener('resize', () => this.gfx.resize()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.store(); this.audio.ac?.suspend(); if (this.m === 'play' && !this.jobs.cur?.from?.cut) this.menu(); } else this.audio.ac?.resume(); });
+    addEventListener('pointerdown', () => this.audio.ac && this.audio.unlock(), true); addEventListener('resize', () => this.gfx.resize()); $('#c').addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.save.set.q = 'low'; this.store(); try { if (sessionStorage.dopaLost) return; sessionStorage.dopaLost = 1; location.reload(); } catch { /* storage may be unavailable */ } }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.store(); this.audio.ac?.suspend(); if (this.m === 'play' && !this.jobs.cur?.from?.cut) this.menu(); } else this.audio.ac?.resume(); });
   }
   buzz(n) { if (this.save.set.buzz) try { navigator.vibrate?.(n); } catch { /* unsupported */ } }
   tip(k, t, s) { if (this.save.seen[k]) return; this.save.seen[k] = 1; this.ui.tip(t, s); }
@@ -167,7 +167,7 @@ class Game {
   update(dt) { // one simulated slice of play
     const s = this.sim, I = this.input.poll(s.player.car ? s.player.car.h : s.player.h), a = this.m === 'play' ? this.action() : null; this.ui.use(a); if (I.use && a && this.m === 'play') { if (a.no) this.audio.click(); else a.run(); I.use = false; } if (I.swap && !s.player.car) { const g = Object.keys(s.player.guns); s.player.w = g[(g.indexOf(s.player.w) + 1) % g.length]; this.audio.click(); }
     const n = dt > 0.024 ? 2 : 1; for (let i = 0; i < n; i++) { s.step(dt / n, I); I.enter = I.roll = false; if (this.m !== 'play') break; if (n > 1 && !I.fire) continue; } if (this.m === 'play') this.jobs.update(dt * (s.slowT > 0 ? s.slowS : 1));
-    if (this.later?.length && s.t > this.later[0][0]) { const [, d] = this.later.shift(); s.drop('bribe', d.x, d.z, 1, null, { keep: true }); } this.inc = (this.inc || 0) + dt; if (this.inc > 60) { this.inc = 0; const v = Object.keys(this.save.fronts).reduce((q, f) => q + FRONTS[f].inc, 0); if (v) { this.save.bank += v; this.pop('Business income', v); } this.store(); } this.save.stats.time += dt; this.pt = (this.pt || 0) - dt; if (this.pt <= 0) { this.pt = 0.35; this.plan(); if (this.way && dist(this.way.x, this.way.z, s.focus().x, s.focus().z) < 14) this.way = null; }
+    if (this.later?.length && s.t > this.later[0][0]) { const [, d] = this.later.shift(); s.drop('bribe', d.x, d.z, 1, null, { keep: true }); } this.inc = (this.inc || 0) + dt; if (this.inc > 60) { this.inc = 0; const v = Object.keys(this.save.fronts).reduce((q, f) => q + FRONTS[f].inc, 0); if (v) { this.save.bank += v; this.pop('Business income', v); } this.store(); } this.save.stats.time += dt; this.pt = (this.pt || 0) - dt; if (this.pt <= 0) { this.pt = 0.35; this.plan(); if (!this.jobs.cur) { const c = this.contact(), left = Object.keys(FRONTS).length - Object.keys(this.save.fronts).length; this.ui.objective(s.room || this.way ? '' : c ? `See <em>${WHO[c.who].name}</em> ${{ lou: 'at the noodle bar', vin: 'at the chop shop', dice: 'at Club Velvet' }[c.who]}` : left ? `Buy the last <em>${left}</em> business${left > 1 ? 'es' : ''}` : ''); } if (this.way && dist(this.way.x, this.way.z, s.focus().x, s.focus().z) < 14) this.way = null; }
   }
   loop(t) {
     requestAnimationFrame((q) => this.loop(q)); if (document.hidden) return; const ms = t - this.last; this.last = t; this.frame(clamp(ms / 1000, 0, 0.066)); this.gfx.adapt(ms);
@@ -181,4 +181,4 @@ class Game {
   }
 }
 const G = new Game(); G.boot().then(() => { if (G.test) window.G = G; }).catch((e) => { console.error(e); document.querySelector('#title p').textContent = 'This phone could not start the 3D engine. Try a newer browser, or close other tabs and reload.'; });
-void LOOKS; void MODELS;
+

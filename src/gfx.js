@@ -171,8 +171,8 @@ export class Gfx {
     const W = this.W = this.renderer.domElement.width, H = this.H = this.renderer.domElement.height;
     this.rts?.forEach((t) => t.dispose()); this.depthTex?.dispose();
     const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false };
-    this.depthTex = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
-    this.main = new THREE.WebGLRenderTarget(W, H, { ...opt, depthBuffer: true, samples: this.q.msaa, depthTexture: this.depthTex });
+    this.depthTex = this.q.ao ? new THREE.DepthTexture(W, H, THREE.UnsignedIntType) : null; // only ambient occlusion reads depth
+    this.main = new THREE.WebGLRenderTarget(W, H, { ...opt, depthBuffer: true, samples: this.q.msaa, ...(this.depthTex ? { depthTexture: this.depthTex } : {}) });
     this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     this.soft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, opt);
     this.bl = []; for (let i = 0; i < 6; i++) this.bl.push(new THREE.WebGLRenderTarget(Math.max(1, W >> (i + 1)), Math.max(1, H >> (i + 1)), opt));

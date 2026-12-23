@@ -209,7 +209,7 @@ export class Sim {
     const P = this.player; let best = null, bs = 1e9; const consider = (o, hostile) => { const d = dist(P.x, P.z, o.x, o.z); if (d > range || d < 0.4) return; const a = Math.abs(wrapA(Math.atan2(o.x - P.x, o.z - P.z) - ang)); if (a > cone) return; const s = d * (0.4 + a * 1.4) * (hostile ? 0.35 : 1); if (s < bs && this.los(P.x, P.z, o.x, o.z)) { bs = s; best = o; } }; for (const p of this.peds) if (!p.dead && p.role !== 'npc') consider(p, p.role !== 'ped' || p.state === 'fight'); for (const c of this.cars) if (!c.dead && c !== P.car && (c.role === 'cop' || c.target)) consider(c, true); return best;
   }
   crime(h, _label, quiet) { // heat only rises if somebody can report it
-    if (this.cheat.nocops) return; let w = this.stars > 0; if (!w) for (const p of this.peds) if (!p.dead && (p.role === 'ped' || p.role === 'cop') && d2(p.x, p.z, this.focus().x, this.focus().z) < 1500) { w = true; break; } if (!w && quiet) return; this.setHeat(this.heat + h * (w ? 1 : 0.5)); this.evade = 0;
+    if (this.cheat.nocops) return; let w = this.stars > 0; if (!w) for (const p of this.peds) if (!p.dead && (p.role === 'ped' || p.role === 'cop') && d2(p.x, p.z, this.focus().x, this.focus().z) < 1500) { w = true; break; } if (!w && quiet) return; this.setHeat(this.heat + h * (w ? 1 : 0.5) * [1, 0.9, 0.55, 0.38, 0.28, 0.25][this.stars]); this.evade = 0;
   }
   setHeat(h) { this.heat = clamp(h, 0, 130); let s = 0; while (this.heat >= STAR_AT[s + 1]) s++; if (s > this.stars) { this.lastSeen = { x: this.focus().x, z: this.focus().z }; this.unseen = 0; this.ev('stars', s); } this.stars = Math.max(this.stars, s); if (h <= 0) { this.stars = 0; this.evade = 0; } }
 
