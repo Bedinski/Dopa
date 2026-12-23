@@ -51,6 +51,7 @@ export class Audio {
   ui() { this.notes([76], 'triangle', 0.22, 0, 0.07); }
   cash(big) { this.notes(big ? [79, 83, 86, 91, 95] : [83, 88], 'triangle', 0.36, 0.055, 0.22); }
   star(n) { this.notes([62, 65, 62 + n * 2], 'square', 0.16, 0.09, 0.2); }
+  loot(r) { this.notes([[76], [76, 81], [74, 79, 86], [71, 76, 83, 88], [64, 71, 76, 83, 88, 95]][r], 'triangle', 0.3, 0.07, 0.3 + r * 0.08); }
   win() { this.notes([64, 67, 71, 76, 79, 83, 88], 'square', 0.15, 0.09, 0.42); this.notes([40, 47, 52, 59, 64, 64, 64], 'sawtooth', 0.14, 0.09, 0.5); }
   lose() { this.notes([57, 56, 53, 45], 'sawtooth', 0.22, 0.19, 0.6); }
   tick(hi) { this.notes([hi ? 84 : 72], 'square', 0.16, 0, hi ? 0.4 : 0.12); }

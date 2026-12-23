@@ -20,6 +20,10 @@ export const STREET = [
   ['Respect.', 'My cousin wants to work for you.', 'Your money is no good here.'],
   ['Boss.', 'The whole city is yours.', 'Good to see you, boss.', 'We sleep better with you around.'],
 ];
+/** personal standing with each contact: three jobs earns the first favour, seven the second */
+export const STANDING = { lou: ['Eat free at the noodle bar', 'Kills heal you a little'], vin: ['He pays 25% more for cars', 'Cars you call arrive armoured'], dice: ['The captain costs half', 'Lose cops 10% faster'] };
+export const standAt = (n) => (n >= 7 ? 2 : n >= 3 ? 1 : 0);
+export const GIG_FOR = { courier: 'lou', boost: 'vin', sprint: 'dice', hit: 'lou' };
 /** how your contacts greet you between jobs once you matter */
 export const REGARD = {
   lou: [null, null, 'Best table is yours now. Sit.', 'People ask me if I know you. I charge them for the answer.', 'I used to give you orders. Funny, that.', 'My mother lit a candle for you, boss. She hates everybody.'],
