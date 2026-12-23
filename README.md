@@ -19,7 +19,7 @@ Any static server works, for example `python3 -m http.server`, then open the add
 
 ## Street people
 
-Strangers have moods and opinions. Around them work food vendors, builders, buskers, beggars, dealers, night-time street workers, tourists, joggers, preachers, gang members and beat cops, placed by neighbourhood and time of day. Vendors heal you, dealers fill Rampage, street workers sell gossip. Touch one gang member and the whole corner turns on you.
+Strangers have moods and opinions. Around them work food vendors, builders, buskers, beggars, dealers, night-time street workers, tourists, joggers, preachers, gang members and beat cops, placed by neighbourhood and time of day. Vendors heal you, dealers fill Rampage, street workers (fur, knee boots, big hair, street corners, after dark) sell pillow talk: secrets worth having. Touch one gang member and the whole corner turns on you.
 
 ## Controls
 

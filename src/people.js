@@ -31,6 +31,7 @@ const OUTFITS = {
   swat: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['helmet', 'vest']],
   docker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['hardhat', 'vest']],
   boss: [[K + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
+  corner: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'pencil', 'fur', 'boots', 'bag']],
   chef: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['bun', 'apron']],
 };
 // who you see depends on the neighbourhood and the hour
@@ -60,6 +61,12 @@ function extra(name) {
     case 'skirt': { const c = new THREE.CylinderGeometry(0.17, 0.3, 0.48, 14, 1, true); add(c, 'top', 'Hips', 0, 0.86, 0); const d = new THREE.CylinderGeometry(0.165, 0.295, 0.48, 14, 1, true); d.scale(-1, 1, 1); add(d, 'top2', 'Hips', 0, 0.86, 0); } break;
     case 'vest': add(B(0.36, 0.4, 0.27), 'acc', 'Torso', 0, 1.27, -0.01); add(B(0.365, 0.05, 0.275), 'metal', 'Torso', 0, 1.2, -0.01); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', -0.09, 1.16, 0.14); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', 0.09, 1.16, 0.14); break;
     case 'belt': { const c = new THREE.CylinderGeometry(0.175, 0.175, 0.055, 14, 1, true); c.scale(1, 1, 0.75); add(c, 'eye', 'Hips', 0, 1.02, 0); add(B(0.06, 0.12, 0.08), 'eye', 'Hips', -0.18, 0.96, 0); add(B(0.05, 0.05, 0.02), 'metal', 'Torso', 0.08, 1.36, 0.125); } break;
+    // big hair, gold hoops, a loud fur jacket, knee boots and a handbag
+    case 'big': { for (const [x, y, z, r] of [[0, 1.77, -0.05, 0.15], [0.09, 1.68, -0.07, 0.1], [-0.09, 1.68, -0.07, 0.1], [0.1, 1.57, -0.08, 0.09], [-0.1, 1.57, -0.08, 0.09], [0, 1.6, -0.13, 0.13], [0, 1.48, -0.14, 0.11]]) add(S(r, 0, r === 0.15 ? Math.PI * 0.5 : Math.PI), 'hair', 'Head', x, y, z); for (const x of [-0.115, 0.115]) { const t = new THREE.TorusGeometry(0.034, 0.008, 5, 14); t.rotateY(Math.PI / 2); add(t, 'metal', 'Head', x, 1.585, 0.01); } } break;
+    case 'pencil': { const c = new THREE.CylinderGeometry(0.172, 0.178, 0.5, 16, 1, true); c.scale(1.08, 1, 0.86); add(c, 'top', 'Hips', 0, 0.83, 0); const d = new THREE.CylinderGeometry(0.17, 0.176, 0.5, 16, 1, true); d.scale(-1.08, 1, 0.86); add(d, 'top2', 'Hips', 0, 0.83, 0); } break;
+    case 'fur': for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const a = (i + (r % 2) / 2) / 12 * Math.PI * 2, w = [0.165, 0.175, 0.18, 0.19][r]; add(new THREE.IcosahedronGeometry([0.075, 0.066, 0.064, 0.07][r], 1), (i * 5 + r * 3) % 7 < 2 ? 'hat' : 'acc', r < 1 ? 'Chest' : 'Torso', Math.sin(a) * w, 1.45 - r * 0.095, Math.cos(a) * w * 0.74); } break;
+    case 'boots': for (const [x, b] of [[0.1, 'LowerLegL'], [-0.1, 'LowerLegR']]) { add(new THREE.CylinderGeometry(0.1, 0.092, 0.44, 12), 'shoe', b, x, 0.3, -0.015); const t = new THREE.TorusGeometry(0.096, 0.016, 5, 14); t.rotateX(Math.PI / 2); add(t, 'metal', b, x, 0.51, -0.015); } break;
+    case 'bag': add(B(0.09, 0.15, 0.2), 'hat', 'Hips', -0.27, 0.93, 0.02); add(B(0.095, 0.03, 0.06), 'metal', 'Hips', -0.27, 0.98, 0.1); add(B(0.015, 0.44, 0.02), 'metal', 'Hips', -0.22, 1.2, 0.02, 0, -0.18); break;
     case 'apron': add(B(0.3, 0.62, 0.03), 'acc', 'Torso', 0, 1.08, 0.135); break;
   }
   return g;
