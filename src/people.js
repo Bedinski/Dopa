@@ -1,0 +1,139 @@
+// Characters: CC0 Quaternius rig + modular wardrobe, recoloured per person through a 12-entry palette uniform.
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
+import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
+import { patch } from './gfx.js';
+import { rnd } from './util.js';
+
+// palette channels
+const CH = { skin: 0, hair: 1, top: 2, top2: 3, pants: 4, pants2: 5, shoe: 6, sole: 7, acc: 8, eye: 9, metal: 10, hat: 11 };
+const SLOTS = {
+  Adventurer_Feet: ['sole', 'shoe'], Adventurer_Legs: ['pants2', 'pants'], Adventurer_Body: ['top2', 'top', 'skin'], Adventurer_Head: ['skin', 'hair', 'eye', 'hair'],
+  Medieval_Body: ['top', 'top2', 'acc', 'skin', 'metal', null], Medieval_Feet: ['shoe', 'sole'], Medieval_Head: ['hat', 'hat', 'skin', null, 'eye'], Medieval_Legs: ['pants'],
+  King_Feet: ['shoe'], King_Legs: ['shoe', 'pants', 'pants2'], King_Body: ['top', 'top2', 'acc', 'top2', 'skin'], King_Head: ['skin', 'hair', 'eye', null],
+};
+const A = 'Adventurer_', H = 'Medieval_', K = 'King_';
+// outfit -> [pieces, extras]
+const OUTFITS = {
+  hero: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['shades']],
+  tee: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], []],
+  cap: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['cap']],
+  beanie: [[A + 'Head', A + 'Body', H + 'Legs', A + 'Feet'], ['beanie']],
+  hoodie: [[H + 'Head', A + 'Body', H + 'Legs', A + 'Feet'], []],
+  jacket: [[A + 'Head', K + 'Body', A + 'Legs', A + 'Feet'], []],
+  elder: [[K + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], []],
+  suit: [[A + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
+  bob: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['long']],
+  dress: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'skirt']],
+  bun: [[A + 'Head', H + 'Body', H + 'Legs', A + 'Feet'], ['bun', 'shades']],
+  cop: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['peak', 'belt']],
+  swat: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['helmet', 'vest']],
+  docker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['hardhat', 'vest']],
+  boss: [[K + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
+  chef: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['bun', 'apron']],
+};
+// who you see depends on the neighbourhood and the hour
+const STREET = {
+  beach: { o: ['tee', 'dress', 'bun', 'bob', 'cap', 'hero', 'dress'], top: [0xff5f8a, 0x2fc4c0, 0xf6e04a, 0xffffff, 0xff8a3c, 0x5fb0ff], pants: [0xffffff, 0xf2d0a0, 0x7fd0d0, 0xf48aa0] },
+  suits: { o: ['suit', 'suit', 'jacket', 'boss', 'bob', 'dress', 'elder'], top: [0x23283a, 0x3a3d44, 0x6b6660, 0x1a1a1f, 0x4a3038], pants: [0x1d2028, 0x2c2c33, 0x3c3a3a] },
+  docks: { o: ['docker', 'beanie', 'hoodie', 'cap', 'docker', 'tee'], top: [0x3c5a78, 0x6a5a48, 0x4a5a42, 0x5a3a30], pants: [0x3a3f4a, 0x4a4238, 0x2a2c30] },
+  night: { o: ['dress', 'jacket', 'bob', 'bun', 'hero', 'dress', 'suit'], top: [0xc8143c, 0x111014, 0xd8b04a, 0x6b2fa0, 0x1fd0c0, 0xff2f86], pants: [0x111014, 0x1c1830, 0x2a1a24] },
+};
+export function streetStyle(kind, night) { const k = night && 'BMD'.includes(kind) ? 'night' : kind === 'B' ? 'beach' : kind === 'D' || kind === 'P' ? 'suits' : 'IJC'.includes(kind) ? 'docks' : null; if (!k || rnd.chance(0.25)) return {}; const q = STREET[k], p = rnd.pick(q.pants); return { outfit: rnd.pick(q.o), look: randomLook({ top: rnd.pick(q.top), top2: rnd.pick(q.top), pants: p, pants2: p }) }; }
+export const PED_OUTFITS = ['tee', 'tee', 'cap', 'beanie', 'hoodie', 'jacket', 'elder', 'bob', 'bob', 'dress', 'dress', 'bun'];
+
+/* extras in metres, bind pose: head joint at (0,1.59,-.03), face towards +z, crown at 1.85 */
+function extra(name) {
+  const g = [], add = (geo, ch, bone, x, y, z, rx = 0, rz = 0) => { geo = geo.index ? geo.toNonIndexed() : geo; if (rx) geo.rotateX(rx); if (rz) geo.rotateZ(rz); geo.translate(x, y, z); g.push([geo, CH[ch], bone]); };
+  const S = (r, a = 0, b = Math.PI) => new THREE.SphereGeometry(r, 14, 9, 0, Math.PI * 2, a, b), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const dome = (r, h, ch, y) => { const s = S(r, 0, Math.PI * 0.52); s.scale(0.92, h / r, 1.12); add(s, ch, 'Head', 0, y, -0.035); };
+  switch (name) {
+    case 'cap': dome(0.142, 0.15, 'hat', 1.735); { const c = new THREE.CylinderGeometry(0.12, 0.13, 0.018, 14, 1, false, -Math.PI / 2, Math.PI); c.scale(0.95, 1, 1.1); add(c, 'hat', 'Head', 0, 1.742, 0.1, 0.12); } break;
+    case 'beanie': dome(0.145, 0.16, 'hat', 1.725); { const t = new THREE.TorusGeometry(0.133, 0.022, 6, 18); t.rotateX(Math.PI / 2); t.scale(0.95, 1.2, 1.15); add(t, 'hat', 'Head', 0, 1.735, -0.035); } break;
+    case 'helmet': dome(0.165, 0.18, 'hat', 1.7); add(B(0.2, 0.075, 0.03), 'eye', 'Head', 0, 1.72, 0.14); add(B(0.04, 0.12, 0.12), 'hat', 'Head', 0.145, 1.66, -0.02); add(B(0.04, 0.12, 0.12), 'hat', 'Head', -0.145, 1.66, -0.02); break;
+    case 'hardhat': dome(0.155, 0.16, 'hat', 1.745); { const c = new THREE.CylinderGeometry(0.17, 0.175, 0.014, 18); c.scale(0.95, 1, 1.15); add(c, 'hat', 'Head', 0, 1.747, -0.015); } break;
+    case 'peak': { const c = new THREE.CylinderGeometry(0.172, 0.135, 0.075, 16); c.scale(0.95, 1, 1.08); add(c, 'hat', 'Head', 0, 1.82, -0.03, -0.08); const v = new THREE.CylinderGeometry(0.12, 0.13, 0.015, 12, 1, false, -Math.PI / 2, Math.PI); add(v, 'eye', 'Head', 0, 1.775, 0.08, 0.2); add(B(0.045, 0.045, 0.02), 'metal', 'Head', 0, 1.82, 0.135); } break;
+    case 'shades': add(B(0.165, 0.042, 0.03), 'eye', 'Head', 0, 1.715, 0.095); break;
+    case 'long': { const b = S(0.14); b.scale(1.0, 1.45, 0.85); add(b, 'hair', 'Head', 0, 1.655, -0.085); const t = S(0.135, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.1); add(t, 'hair', 'Head', 0, 1.745, -0.035); } break;
+    case 'bun': add(S(0.075), 'hair', 'Head', 0, 1.9, -0.09); { const t = S(0.137, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); } break;
+    case 'skirt': { const c = new THREE.CylinderGeometry(0.17, 0.3, 0.48, 14, 1, true); add(c, 'top', 'Hips', 0, 0.86, 0); const d = new THREE.CylinderGeometry(0.165, 0.295, 0.48, 14, 1, true); d.scale(-1, 1, 1); add(d, 'top2', 'Hips', 0, 0.86, 0); } break;
+    case 'vest': add(B(0.36, 0.4, 0.27), 'acc', 'Torso', 0, 1.27, -0.01); add(B(0.365, 0.05, 0.275), 'metal', 'Torso', 0, 1.2, -0.01); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', -0.09, 1.16, 0.14); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', 0.09, 1.16, 0.14); break;
+    case 'belt': { const c = new THREE.CylinderGeometry(0.175, 0.175, 0.055, 14, 1, true); c.scale(1, 1, 0.75); add(c, 'eye', 'Hips', 0, 1.02, 0); add(B(0.06, 0.12, 0.08), 'eye', 'Hips', -0.18, 0.96, 0); add(B(0.05, 0.05, 0.02), 'metal', 'Torso', 0.08, 1.36, 0.125); } break;
+    case 'apron': add(B(0.3, 0.62, 0.03), 'acc', 'Torso', 0, 1.08, 0.135); break;
+  }
+  return g;
+}
+
+const GUNS = { // barrel along +y, up along -x in wrist space, metres
+  pistol: [[0.03, 0.03, 0.2, 0.075, 0.13, 0x1c1d20], [0.1, 0.028, 0.045, 0.02, 0.075, 0x2c2a28]],
+  smg: [[0.055, 0.045, 0.3, 0.075, 0.18, 0x222428], [0.1, 0.03, 0.045, 0.02, 0.09, 0x2c2a28], [0.17, 0.028, 0.04, -0.02, 0.22, 0x141416], [0.025, 0.025, 0.14, 0.08, 0.38, 0x111]],
+  shotgun: [[0.045, 0.045, 0.62, 0.075, 0.32, 0x26282c], [0.05, 0.05, 0.2, 0.045, 0.4, 0x7a4d2c], [0.08, 0.04, 0.24, 0.05, -0.1, 0x7a4d2c]],
+  launcher: [[0.11, 0.11, 0.95, 0.1, 0.18, 0x49583a], [0.15, 0.15, 0.1, 0.1, 0.62, 0x2c3324], [0.12, 0.03, 0.04, 0.0, 0.1, 0x222]],
+};
+const guns = {}; let gunMat;
+export function gunMesh(k) {
+  if (!guns[k]) guns[k] = mergeGeometries(GUNS[k].map(([h, w, l, up, f, c]) => { const g = new THREE.BoxGeometry(h, l, w); g.translate(-up, f, 0); const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; })).scale(0.013, 0.013, 0.013);
+  gunMat ||= patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 }), { name: 'gun' });
+  const m = new THREE.Mesh(guns[k], gunMat); m.castShadow = true; return m;
+}
+
+const SKIN = [0xf0c4a0, 0xdca67c, 0xc48a5e, 0x9a6440, 0x70452c, 0x52311f], HAIR = [0x1c1512, 0x3a2418, 0x6a4425, 0xb98b4a, 0x8d8a86, 0x7a2b1c, 0x24242c], TOPS = [0xc8443c, 0x2f7f8a, 0xe0a83a, 0x35508a, 0xe8e2d4, 0x5d7a4a, 0x7d4a7a, 0xd8764a, 0x24262c, 0x8fb4c8, 0xe28aa0], PANTS = [0x2f3d5a, 0x4a5a78, 0x23242a, 0x6b5a44, 0x8a7d68, 0x3c4038];
+const hex = (h) => new THREE.Color(h);
+export function randomLook(o = {}) { const t = rnd.pick(TOPS), p = rnd.pick(PANTS); return { skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), top: t, top2: rnd.chance(0.5) ? t : rnd.pick(TOPS), pants: p, pants2: p, shoe: rnd.pick([0xe8e4da, 0x22242a, 0x8a4a34, 0x5a5e66]), sole: 0xe8e4da, acc: rnd.pick(TOPS), eye: 0x14110f, metal: 0xc8b070, hat: rnd.pick(TOPS), ...o }; }
+export const LOOKS = {
+  hero: { skin: 0xc98e64, hair: 0x1a1310, top: 0xd8412f, top2: 0xf1e6cf, pants: 0x27324a, pants2: 0x27324a, shoe: 0xf4f0e6, sole: 0xd8412f, acc: 0xf1e6cf, eye: 0x101012, metal: 0xe0b04c, hat: 0x222222 },
+  cop: { skin: 0xd09a72, hair: 0x2a1c14, top: 0x2a4a80, top2: 0x213c6a, pants: 0x161d30, pants2: 0x161d30, shoe: 0x101114, sole: 0x101114, acc: 0x101114, eye: 0x101114, metal: 0xf0c850, hat: 0x141c34 },
+  swat: { skin: 0xc08a64, hair: 0x201612, top: 0x272c34, top2: 0x272c34, pants: 0x20242b, pants2: 0x14171c, shoe: 0x0e0f12, sole: 0x0e0f12, acc: 0x14171c, eye: 0x4a90c8, metal: 0xe8e8e8, hat: 0x14171c },
+  gang: { skin: 0xb07a52, hair: 0x1a1310, top: 0x6d2f8f, top2: 0x232028, pants: 0x232028, pants2: 0x232028, shoe: 0xeae6dc, sole: 0x6d2f8f, acc: 0x6d2f8f, eye: 0x111111, metal: 0xe0b04c, hat: 0x6d2f8f },
+  lou: { skin: 0xe2b48c, hair: 0x8f8c8a, top: 0xc8443c, top2: 0xc8443c, pants: 0x3a3a42, pants2: 0x3a3a42, shoe: 0x2a2a2e, sole: 0x2a2a2e, acc: 0xf4efe4, eye: 0x1a1512, metal: 0xccaa66, hat: 0xffffff },
+  vin: { skin: 0xd09a72, hair: 0x3a2418, top: 0x3c5a78, top2: 0x3c5a78, pants: 0x5a4c3a, pants2: 0x5a4c3a, shoe: 0x3a2a20, sole: 0x222222, acc: 0xe8762a, eye: 0x111111, metal: 0xf4f0e0, hat: 0xf0c22c },
+  dice: { skin: 0x70452c, hair: 0x181210, top: 0xf0c22c, top2: 0x1f8a83, pants: 0x1d1f26, pants2: 0x1d1f26, shoe: 0xf4f0e6, sole: 0x1f8a83, acc: 0x1f8a83, eye: 0x111111, metal: 0xe0b04c, hat: 0x1f8a83 },
+  baron: { skin: 0xe6bd98, hair: 0xe8e4dc, top: 0xf0eadc, top2: 0xf0eadc, pants: 0xe6dfce, pants2: 0xe6dfce, shoe: 0x6a3a22, sole: 0x3a2014, acc: 0x8a1f2a, eye: 0x101012, metal: 0xe0b04c, hat: 0x222222 },
+};
+
+export class People {
+  async load(url) {
+    const g = this.gltf = await new GLTFLoader().loadAsync(url); this.clips = Object.fromEntries(g.animations.map((a) => [a.name, a]));
+    // clips never move the root sideways: the simulation owns position
+    for (const a of g.animations) for (const t of a.tracks) if (/^Root\.position/.test(t.name)) for (let i = 0; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 2] = t.values[2]; }
+    this.pieces = {}; let skel; g.scene.traverse((o) => { if (o.isSkinnedMesh) { this.pieces[o.name] = o; skel ||= o.skeleton; } });
+    this.names = skel.bones.map((b) => b.name); const first = Object.values(this.pieces)[0]; for (const o of Object.values(this.pieces)) if (o !== first) o.removeFromParent(); this.rig = g.scene; first.name = 'body';
+    this.outfits = {}; for (const k in OUTFITS) this.outfits[k] = this.build(...OUTFITS[k]); return this;
+  }
+  build(list, extras) {
+    const geos = list.map((n) => { const src = this.pieces[n].geometry, map = SLOTS[n], slot = src.attributes._slot, idx = src.index.array, keep = []; for (let i = 0; i < idx.length; i += 3) if (map[slot.getX(idx[i])]) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+      const g = new THREE.BufferGeometry(), nrm = src.attributes.normal, nf = new Float32Array(nrm.count * 3), ch = new Float32Array(slot.count); for (let i = 0; i < nrm.count; i++) { nf[i * 3] = nrm.getX(i); nf[i * 3 + 1] = nrm.getY(i); nf[i * 3 + 2] = nrm.getZ(i); ch[i] = CH[map[slot.getX(i)]] ?? 0; }
+      const sw = src.attributes.skinWeight, wf = new Float32Array(sw.count * 4), si = src.attributes.skinIndex, sf = new Uint16Array(si.count * 4); for (let i = 0; i < sw.count; i++) { wf.set([sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], i * 4); sf.set([si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], i * 4); }
+      g.setAttribute('position', src.attributes.position); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(sf, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wf, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(ch, 1)); g.setIndex(keep); return g.toNonIndexed(); });
+    for (const e of extras) for (const [g, ch, bone] of extra(e)) { const n = g.attributes.position.count, bi = this.names.indexOf(bone), a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = bi; w[i * 4] = 1; } g.scale(0.01, 0.01, 0.01); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(n).fill(ch), 1)); geos.push(g); }
+    return mergeGeometries(geos);
+  }
+  make(outfit, look, scale = 1.18) { return new Actor(this, outfit, look, scale); }
+}
+
+export class Actor {
+  constructor(P, outfit, look, scale) {
+    this.P = P; this.root = new THREE.Group(); const c = clone(P.rig); this.root.add(c); this.root.scale.setScalar(scale);
+    c.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; if (o.name === 'WristR') this.hand = o; if (o.name === 'Head') this.head = o; });
+    this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 };
+    this.mesh.material = patch(new THREE.MeshStandardMaterial({ roughness: 0.72, envMapIntensity: 0.8 }), { name: 'person', uniforms: { uPal: this.pal, uHurt: this.hurt, uSelf: this.self }, vhead: 'attribute float aCh; varying vec3 vPal; uniform vec3 uPal[12];', vert: [['#include <begin_vertex>', '#include <begin_vertex>\n vPal=uPal[int(aCh+.5)];']], head: 'varying vec3 vPal; uniform float uHurt, uSelf;', frag: [['#include <color_fragment>', 'diffuseColor.rgb=vPal;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vPal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=vPal*pow(1.-max(dot(rv,normalize(vNormal)),0.),3.)*(.35+uNight*.3); }']] });
+    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mixer = new THREE.AnimationMixer(c); this.acts = {}; this.cur = null; this.dress(outfit, look);
+  }
+  dress(outfit, look) { this.mesh.geometry = this.P.outfits[outfit]; const l = typeof look === 'string' ? LOOKS[look] : look; for (const k in CH) this.pal.value[CH[k]].copy(hex(l[k] ?? 0x888888)); }
+  play(name, { fade = 0.16, speed = 1, once = false, force = false } = {}) {
+    if (this.cur === name && !force) { this.acts[name].timeScale = speed; return; }
+    const a = this.acts[name] || (this.acts[name] = this.mixer.clipAction(this.P.clips[name])); const prev = this.acts[this.cur];
+    a.reset(); a.timeScale = speed; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.setEffectiveWeight(1); a.play(); if (prev && prev !== a) { a.fadeIn(fade); prev.fadeOut(fade); } this.cur = name;
+  }
+  reset() { this.mixer.stopAllAction(); this.cur = null; this.hurt.value = 0; }
+  gun(k) { if (this.gunK === k) return; this.gunK = k; if (this.gunM) this.hand.remove(this.gunM); this.gunM = k && GUNS[k] ? gunMesh(k) : null; if (this.gunM) this.hand.add(this.gunM); }
+}
+
+/** render a head-and-shoulders portrait of a character to a data URL */
+export function portrait(gfx, P, outfit, look, bg) {
+  const r = gfx.renderer, s = new THREE.Scene(); s.background = new THREE.Color(bg); s.environment = gfx.envDay; s.environmentIntensity = 0.7; const l = new THREE.DirectionalLight(0xfff0dd, 3.2); l.position.set(1.5, 2, 2.5); const k = new THREE.DirectionalLight(0x7fa8ff, 2.2); k.position.set(-2, 1, -1); s.add(l, k);
+  const a = P.make(outfit, look, 1); a.play('idle'); a.mixer.update(0.4); s.add(a.root); const c = new THREE.PerspectiveCamera(22, 1, 0.1, 10); c.position.set(0.55, 1.78, 1.75); c.lookAt(0.02, 1.6, 0); const rt = new THREE.WebGLRenderTarget(192, 192, { samples: 4, colorSpace: THREE.SRGBColorSpace }), px = new Uint8Array(192 * 192 * 4);
+  r.setRenderTarget(rt); r.autoClear = true; r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, 192, 192, px); r.setRenderTarget(null); rt.dispose(); const cv = document.createElement('canvas'); cv.width = cv.height = 192; const g = cv.getContext('2d'), im = g.createImageData(192, 192);
+  for (let y = 0; y < 192; y++) for (let x = 0; x < 192; x++) { const i = ((191 - y) * 192 + x) * 4, o = (y * 192 + x) * 4; for (let q = 0; q < 3; q++) { const v = px[i + q] / 255; im.data[o + q] = 255 * Math.pow(v, 1 / 1.35); } im.data[o + 3] = 255; } g.putImageData(im, 0, 0); return cv.toDataURL('image/jpeg', 0.85);
+}
