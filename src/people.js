@@ -109,24 +109,37 @@ export class People {
     for (const e of extras) for (const [g, ch, bone] of extra(e)) { const n = g.attributes.position.count, bi = this.names.indexOf(bone), a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = bi; w[i * 4] = 1; } g.scale(0.01, 0.01, 0.01); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(n).fill(ch), 1)); geos.push(g); }
     return mergeGeometries(geos);
   }
+  /** a loose limb: same material as people, not attached to anyone */
+  loose() { const pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }, bld = { value: 0.5 }, m = new THREE.Mesh(this.outfits.hero, skinOf(pal, { value: 0 }, { value: 0.12 }, bld)); m.userData = { pal, bld }; m.castShadow = true; m.frustumCulled = false; return m; }
+  /** cut the triangles that belong to some bones out of an outfit, centred on themselves */
+  part(outfit, has) {
+    const g = this.outfits[outfit], n = g.attributes.position.count, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ok = new Uint8Array(n), keep = []; for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let q = 0; q < 4; q++) { const v = sw.getComponent(i, q); if (v > w) { w = v; b = si.getComponent(i, q); } } ok[i] = has.test(this.names[b]) ? 1 : 0; } for (let i = 0; i < n; i += 3) if (ok[i] + ok[i + 1] + ok[i + 2] > 1) keep.push(i, i + 1, i + 2); if (!keep.length) return null;
+    const o = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['aCh', 1]]) { const src = g.attributes[k], a = new Float32Array(keep.length * s); keep.forEach((v, i) => { for (let q = 0; q < s; q++) a[i * s + q] = src.getComponent(v, q); }); o.setAttribute(k, new THREE.BufferAttribute(a, s)); } o.center(); return o;
+  }
   make(outfit, look, scale = 1.18) { return new Actor(this, outfit, look, scale); }
 }
+
+const _v = new THREE.Vector3(), skinOf = (pal, hurt, self, bld) => patch(new THREE.MeshStandardMaterial({ roughness: 0.72, envMapIntensity: 0.8 }), { name: 'person', uniforms: { uPal: pal, uHurt: hurt, uSelf: self, uBld: bld }, vhead: 'attribute float aCh; varying vec3 vPal, vB; uniform vec3 uPal[12];', vert: [['#include <begin_vertex>', '#include <begin_vertex>\n vPal=uPal[int(aCh+.5)]; vB=position*100.;']], head: 'varying vec3 vPal, vB; uniform float uHurt, uSelf, uBld;', frag: [['#include <color_fragment>', 'float bn=sin(vB.x*31.+sin(vB.y*23.)*2.)*sin(vB.y*27.+vB.z*35.)*.5+.5; vec3 pal=mix(vPal,vec3(.21,.003,.006),smoothstep(1.-uBld*1.1,1.12-uBld*1.1,bn)*step(.01,uBld)); diffuseColor.rgb=pal;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-max(dot(rv,normalize(vNormal)),0.),3.)*(.35+uNight*.3); }']] });
 
 export class Actor {
   constructor(P, outfit, look, scale) {
     this.P = P; this.root = new THREE.Group(); const c = clone(P.rig); this.root.add(c); this.root.scale.setScalar(scale);
     c.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; if (o.name === 'WristR') this.hand = o; if (o.name === 'Head') this.head = o; });
-    this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 };
-    this.mesh.material = patch(new THREE.MeshStandardMaterial({ roughness: 0.72, envMapIntensity: 0.8 }), { name: 'person', uniforms: { uPal: this.pal, uHurt: this.hurt, uSelf: this.self }, vhead: 'attribute float aCh; varying vec3 vPal; uniform vec3 uPal[12];', vert: [['#include <begin_vertex>', '#include <begin_vertex>\n vPal=uPal[int(aCh+.5)];']], head: 'varying vec3 vPal; uniform float uHurt, uSelf;', frag: [['#include <color_fragment>', 'diffuseColor.rgb=vPal;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vPal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=vPal*pow(1.-max(dot(rv,normalize(vNormal)),0.),3.)*(.35+uNight*.3); }']] });
+    this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 }; this.bld = { value: 0 }; this.cut = {}; this.bones = Object.fromEntries(this.mesh.skeleton.bones.map((b) => [b.name, b]));
+    this.mesh.material = skinOf(this.pal, this.hurt, this.self, this.bld);
     this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mixer = new THREE.AnimationMixer(c); this.acts = {}; this.cur = null; this.dress(outfit, look);
   }
-  dress(outfit, look) { this.mesh.geometry = this.P.outfits[outfit]; const l = typeof look === 'string' ? LOOKS[look] : look; for (const k in CH) this.pal.value[CH[k]].copy(hex(l[k] ?? 0x888888)); }
+  dress(outfit, look) { this.outfit = outfit; this.mesh.geometry = this.P.outfits[outfit]; const l = typeof look === 'string' ? LOOKS[look] : look; for (const k in CH) this.pal.value[CH[k]].copy(hex(l[k] ?? 0x888888)); }
   play(name, { fade = 0.16, speed = 1, once = false, force = false } = {}) {
     if (this.cur === name && !force) { this.acts[name].timeScale = speed; return; }
     const a = this.acts[name] || (this.acts[name] = this.mixer.clipAction(this.P.clips[name])); const prev = this.acts[this.cur];
     a.reset(); a.timeScale = speed; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.setEffectiveWeight(1); a.play(); if (prev && prev !== a) { a.fadeIn(fade); prev.fadeOut(fade); } this.cur = name;
   }
-  reset() { this.mixer.stopAllAction(); this.cur = null; this.hurt.value = 0; }
+  /** lose a part: the joint closes up and a wet stump covers it */
+  sever(part, P, geo, mat) { const b = this.bones[P.at], s = this.stumps?.[part] || new THREE.Mesh(geo, mat), r = part === 'head' ? 0.0013 : 0.0015; (this.stumps ||= {})[part] = s; b.scale.setScalar(1e-3); s.position.copy(b.position); s.scale.setScalar(r); b.parent.add(s); this.cut[part] = P; }
+  /** feet hang from the root of this rig, so a lost leg has to pull its foot up to the knee */
+  mend() { for (const k in this.cut) { const f = this.cut[k].foot; if (!f) continue; const b = this.bones[f]; this.bones[this.cut[k].at].getWorldPosition(_v); b.parent.worldToLocal(_v); b.position.copy(_v); b.scale.setScalar(1e-3); } }
+  reset() { this.mixer.stopAllAction(); this.cur = null; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; }
   gun(k) { if (this.gunK === k) return; this.gunK = k; if (this.gunM) this.hand.remove(this.gunM); this.gunM = k && GUNS[k] ? gunMesh(k) : null; if (this.gunM) this.hand.add(this.gunM); }
 }
 

@@ -1,4 +1,5 @@
 // HUD, minimap, dialogue, menus. Plain DOM over the canvas.
+import { simple } from './assist.js';
 import * as City from './city.js';
 import { WEAPONS } from './sim.js';
 import { clamp, money, TAU } from './util.js';
@@ -36,8 +37,9 @@ export class UI {
   }
 
   /* ---------- HUD ---------- */
-  layout(kind, weapon, near, armed, rage) { // which buttons are on screen
-    const key = [kind, weapon, near, armed, rage].join(); if (this.c.lay === key) return; this.c.lay = key; const el = $('#btns');
+  layout(kind, weapon, near, armed, rage, one, out) { // which buttons are on screen
+    const key = [kind, weapon, near, armed, rage, one, out].join(); if (this.c.lay === key) return; this.c.lay = key; const el = $('#btns');
+    el.classList.toggle('one', !!one); if (one) { el.innerHTML = kind === 'car' ? btn('a boost', 'boost', 'boost', 'Boost') + (out ? btn('c', 'car', 'exit', 'Get out') : rage ? btn('c rg', 'rage', 'rage', 'Rampage') : '') : kind === 'foot' ? btn('a fire', 'fire', weapon === 'fists' ? 'fists' : 'gun', weapon === 'fists' ? 'Punch' : 'Fire') + (near ? btn('c drive', 'car', 'car', near) : rage ? btn('c rg', 'rage', 'rage', 'Rampage') : '') + (armed ? '<button class="w" data-act="swap"><span id="am"></span></button>' : '') : ''; return; }
     el.innerHTML = (rage && kind ? btn('r', 'rage', 'rage', 'Rampage') : '') + (kind === 'car' ? btn('a boost', 'boost', 'boost', 'Boost') + btn('b', 'drift', 'drift', 'Drift') + btn('c', 'car', 'exit', 'Get out') + (armed ? btn('d fire', 'fire', 'gun', 'Fire') : '') : kind === 'foot' ? btn('a fire', 'fire', weapon === 'fists' ? 'fists' : 'gun', weapon === 'fists' ? 'Punch' : 'Fire') + btn('b', 'roll', 'roll', 'Roll') + (near ? btn('c drive', 'car', 'car', near) : '') + (armed ? btn('d', 'swap', 'swap', '<span id="am"></span>') : '') : '');
   }
   hud(G, dt) {
@@ -45,7 +47,7 @@ export class UI {
     if (c.st !== s.stars) { c.st = s.stars; this.starEls.forEach((e, i) => e.classList.toggle('on', i >= 5 - s.stars)); $('#stars b').textContent = s.stars ? '×' + G.mult() : ''; } this.set('evc', $('#stars'), 'className', s.stars && !s.seen ? 'evade' : '');
     this.set('hp', $('#bars .hp u').style, 'transform', `scaleX(${clamp(P.hp / P.maxHp, 0, 1).toFixed(2)})`); this.set('ar', $('#bars .ar u').style, 'transform', `scaleX(${clamp(P.armor / 100, 0, 1).toFixed(2)})`); this.set('arv', $('#bars .ar').style, 'visibility', P.armor > 0 ? '' : 'hidden');
     this.set('xp', $('#bars .xp u').style, 'transform', `scaleX(${clamp(G.save.xp / xpFor(G.save.lvl), 0, 1).toFixed(2)})`); const bust = s.busting > 0.06, ev = s.stars && s.evade > 0.01, m = $('#meter'); this.set('mc', m, 'className', bust ? 'on bust' : ev ? 'on' : ''); if (bust || ev) { this.set('mt', m.firstElementChild, 'textContent', bust ? 'Arrest' : 'Losing them'); this.set('mv', m.querySelector('u').style, 'transform', `scaleX(${(bust ? s.busting : s.evade).toFixed(2)})`); }
-    const car = P.car ? null : s.room ? null : s.nearCar(), owner = car && (car.role === 'traffic' || car.role === 'cop' || (car.role === 'parked')); this.layout(P.car ? 'car' : 'foot', P.w, car ? (owner ? 'Steal' : 'Drive') : '', P.car ? P.w !== 'fists' && P.w !== 'launcher' : Object.keys(P.guns).length > 1, s.rage >= 1); { const f = $('#btns .fire'); if (f) { f.style.setProperty('--n', (s.rageT > 0 ? Math.min(1, s.rageT / 7) : s.rage).toFixed(2)); f.classList.toggle('hot', s.rageT > 0); } }
+    const car = P.car ? null : s.room ? null : s.nearCar(), one = simple(G), hot = one && s.rage >= 1 && G.foe && !G.foe.dead, owner = car && !hot && (car.role === 'traffic' || car.role === 'cop' || (car.role === 'parked')); this.layout(P.car ? 'car' : 'foot', P.w, car && !hot ? (owner ? 'Steal' : 'Drive') : '', P.car ? P.w !== 'fists' && P.w !== 'launcher' : Object.keys(P.guns).length > 1, s.rage >= 1, one, P.car && (this.out = P.car.fuse > 0 || P.car.speed < (this.out ? 11 : 7))); { const f = $('#btns .fire'); if (f) { f.style.setProperty('--n', (s.rageT > 0 ? Math.min(1, s.rageT / 7) : s.rage).toFixed(2)); f.classList.toggle('hot', s.rageT > 0); } }
     if (P.car) { const b = $('#btns .boost'); if (b) { b.style.setProperty('--n', s.nitro.toFixed(2)); b.classList.toggle('dim', s.nitro < 0.06); } } else { const a = $('#am'); if (a) this.setText(a, P.w === 'fists' ? 'Fists' : WEAPONS[P.w].name + ' ' + P.guns[P.w]); }
     this.mt = (this.mt || 0) - dt; if (this.mt <= 0) { this.mt = 0.05; const F = s.room ? G.outside : s.focus(); this.paint(this.mctx, 224, 224, F.x, F.z, P.car ? 0.95 : 1.25, G); this.set('dis', $('#district'), 'textContent', s.room ? G.roomName() : City.districtAt(F.x, F.z)); }
   }

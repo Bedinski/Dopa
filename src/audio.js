@@ -41,6 +41,7 @@ export class Audio {
   door(x, z) { this.fx(x, z, 0.5, (o, t) => { this.noise(o, t, 0.06, 'bandpass', 900, 500, 0.8); this.tone(o, t + 0.1, 0.12, 'sine', 130, 60, 0.9); this.noise(o, t + 0.1, 0.07, 'lowpass', 900, 200, 0.8); }); }
   horn(x, z) { this.fx(x, z, 0.35, (o, t) => { const k = 0.9 + Math.random() * 0.25; for (const f of [392, 494]) this.tone(o, t, 0.42, 'sawtooth', f * k, f * k, 0.22, 0.02); }, 0.6, 'horn'); }
   scream(x, z) { this.fx(x, z, 0.2, (o, t) => { const f = 520 + Math.random() * 400; this.tone(o, t, 0.4, 'sawtooth', f * 1.35, f * 0.8, 0.22, 0.03); this.tone(o, t, 0.4, 'triangle', f * 2.7, f * 1.7, 0.14, 0.03); }, 0.5, 'scream'); }
+  gib(x, z) { this.fx(x, z, 1, (o, t) => { this.noise(o, t, 0.16, 'lowpass', 2600, 240, 1); this.tone(o, t, 0.2, 'sine', 150, 42, 0.9); for (let i = 0; i < 4; i++) this.noise(o, t + 0.06 + i * 0.05 + Math.random() * 0.03, 0.05, 'bandpass', 500 + Math.random() * 900, 260, 0.45); }, 0.07, 'gib'); }
   punch(x, z) { this.fx(x, z, 0.8, (o, t) => { this.noise(o, t, 0.09, 'lowpass', 1500, 180, 0.9); this.tone(o, t, 0.11, 'sine', 190, 55, 0.9); }, 0.04, 'punch'); }
   swish() { this.fx(undefined, 0, 0.24, (o, t) => this.noise(o, t, 0.13, 'bandpass', 700, 2200, 0.8, 1.5)); }
   whoosh() { this.fx(undefined, 0, 0.5, (o, t) => this.noise(o, t, 0.7, 'bandpass', 350, 2600, 0.8, 1.2)); }

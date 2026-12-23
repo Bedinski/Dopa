@@ -21,11 +21,12 @@ Any static server works, for example `python3 -m http.server`, then open the add
 
 | | On foot | Driving |
 |---|---|---|
-| Left thumb | Move | Point where you want to go |
-| Right thumb | Hold to lock on and fire, drag to aim by hand, roll, swap weapon, steal car | Boost, drift, get out, fire |
+| Stick (either side) | Move. You shoot back, dodge and pick the right gun by yourself | Point where you want to go. Sharp turns drift by themselves |
+| Big button | Hold to start a fight, drag to aim by hand | Boost |
+| Second button, only when useful | Steal or drive a car, Rampage | Get out, Rampage |
 | Yellow button | Enter, talk, buy | Respray, sell, bank, start a job |
 
-Tap the minimap for the full map, settings and stats. Auto-fire, left-handed buttons and button size are in there. The phone next to it holds calls, side bets, gear and skills.
+Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
 
 ## Code
 
@@ -38,6 +39,8 @@ Tap the minimap for the full map, settings and stats. Auto-fire, left-handed but
 | `src/script.js` | Dialogue: briefings, phone calls and barks |
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
+| `src/gore.js` | Blood, severed limbs, gibs, footprints |
+| `src/assist.js` | Simple controls: automatic shooting, dodging, drifting and gun choice |
 | `src/people.js` | Character wardrobe and animation |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | HUD and menus, touch, synthesised sound and radio |
 
