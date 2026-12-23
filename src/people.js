@@ -4,7 +4,7 @@ import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { patch } from './gfx.js';
-import { rnd } from './util.js';
+import { asset, rnd } from './util.js';
 
 // palette channels
 const CH = { skin: 0, hair: 1, top: 2, top2: 3, pants: 4, pants2: 5, shoe: 6, sole: 7, acc: 8, eye: 9, metal: 10, hat: 11 };
@@ -93,8 +93,8 @@ export const LOOKS = {
 };
 
 export class People {
-  async load(url) {
-    const g = this.gltf = await new GLTFLoader().loadAsync(url); this.clips = Object.fromEntries(g.animations.map((a) => [a.name, a]));
+  async load() {
+    const g = this.gltf = await new GLTFLoader().parseAsync(await asset('people.glb'), ''); this.clips = Object.fromEntries(g.animations.map((a) => [a.name, a]));
     // clips never move the root sideways: the simulation owns position
     for (const a of g.animations) for (const t of a.tracks) if (/^Root\.position/.test(t.name)) for (let i = 0; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 2] = t.values[2]; }
     this.pieces = {}; let skel; g.scene.traverse((o) => { if (o.isSkinnedMesh) { this.pieces[o.name] = o; skel ||= o.skeleton; } });

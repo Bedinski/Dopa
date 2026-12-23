@@ -1,7 +1,7 @@
 // Renderer, shared material patch, time of day and the post stack.
 import * as THREE from 'three';
 import { EXRLoader } from '../vendor/addons/loaders/EXRLoader.js';
-import { clamp, lerp, damp } from './util.js';
+import { asset, clamp, lerp, damp } from './util.js';
 
 export const WORLD = 512; // metres covered by the baked city-light map
 
@@ -99,9 +99,9 @@ export class Gfx {
     this.buildPost(); this.resize();
   }
 
-  async loadEnv(base) {
+  async loadEnv() {
     const pm = new THREE.PMREMGenerator(this.renderer), L = new EXRLoader();
-    const load = async (f) => { const t = await L.loadAsync(base + f); t.mapping = THREE.EquirectangularReflectionMapping; const e = pm.fromEquirectangular(t).texture; t.dispose(); return e; };
+    const load = async (f) => { const d = L.parse(await asset(f)), t = new THREE.DataTexture(d.data, d.width, d.height, d.format, d.type); t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; const e = pm.fromEquirectangular(t).texture; t.dispose(); return e; };
     [this.envDay, this.envNight] = await Promise.all([load('sunset.exr'), load('night.exr')]);
     pm.dispose(); this.scene.environment = this.envDay; this.scene.environmentRotation.y = 2.2;
   }

@@ -18,4 +18,6 @@ export function makeRng(seed) {
   return r;
 }
 export const rnd = makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+/** a binary asset packed by tools/pack.mjs, as an ArrayBuffer */
+export async function asset(name) { const s = atob((await import(`../assets/${name}.js`)).default), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');

@@ -37,4 +37,6 @@ Tap the minimap for the full map, settings and stats.
 - [three.js](https://threejs.org), MIT (`vendor/three.LICENSE`); its bundled fflate, MIT
 - Anton and Barlow Condensed fonts, SIL Open Font License 1.1
 
+`node tools/pack.mjs` rewraps the binary assets after you change one.
+
 City, vehicles, props, textures, music and sound are all made in code.
