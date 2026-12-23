@@ -21,6 +21,8 @@ Any static server works, for example `python3 -m http.server`, then open the add
 
 Strangers have moods and opinions. Around them work food vendors, builders, buskers, beggars, dealers, night-time street workers, tourists, joggers, preachers, gang members and beat cops, placed by neighbourhood and time of day. Vendors heal you, dealers fill Rampage, street workers (fur, knee boots, big hair, street corners, after dark) sell pillow talk: secrets worth having. The wild ones fill in the rest: shirtless bodybuilders flexing on the beach among the bikinis, party girls in crop tops and miniskirts, camo survivalists, bikers, punks and sunburnt drunks. Touch one gang member and the whole corner turns on you. Robbing people back to back pays more each time, until somebody calls it in.
 
+Around 60 people fill the few blocks near you (38 on Low graphics), many of them in groups at cafes, benches and beach umbrellas. Anyone hidden by a tree, an awning or a nearby wall is painted through it, and enemies glow red.
+
 ## Cutscenes and conversations
 
 Story moments and conversations cut to a close-up with detailed faces, expressions and a few answers to pick from. Answers matter: they change your pay, trust, respect, gear or Rampage, and one decides what happens to the Baron. Walk up to a street person and tap Talk for theirs. Skip jumps to the end. Close-up people load only when needed, and a conversation still works as plain text if one fails to load.

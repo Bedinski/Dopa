@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { patch } from './gfx.js';
+import { patch, U } from './gfx.js';
 import { asset, rnd } from './util.js';
 
 // palette channels
@@ -155,15 +155,33 @@ export class People {
 
 const _v = new THREE.Vector3(), skinOf = (pal, hurt, self, bld) => patch(new THREE.MeshStandardMaterial({ roughness: 0.72, envMapIntensity: 0.8 }), { name: 'person', uniforms: { uPal: pal, uHurt: hurt, uSelf: self, uBld: bld }, vhead: 'attribute float aCh; varying vec3 vPal, vB; uniform vec3 uPal[12];', vert: [['#include <begin_vertex>', '#include <begin_vertex>\n vPal=uPal[int(aCh+.5)]; vB=position*100.;']], head: 'varying vec3 vPal, vB; uniform float uHurt, uSelf, uBld;', frag: [['#include <color_fragment>', 'float bn=sin(vB.x*31.+sin(vB.y*23.)*2.)*sin(vB.y*27.+vB.z*35.)*.5+.5; vec3 pal=mix(vPal,vec3(.21,.003,.006),smoothstep(1.-uBld*1.1,1.12-uBld*1.1,bn)*step(.01,uBld)); diffuseColor.rgb=pal;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-max(dot(rv,normalize(vNormal)),0.),3.)*(.35+uNight*.3); }']] });
 
+/* people behind leaves, awnings and walls are painted over whatever hides them: same colours, flat light */
+const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
+  uniforms: { uPal: pal, uSee: see, uTint: tint, uNight: U.uNight }, depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: `#include <common>
+    #include <skinning_pars_vertex>
+    attribute float aCh; uniform vec3 uPal[12]; varying vec3 vPal, vN; varying float vUp;
+    void main(){ vPal=uPal[int(aCh+.5)];
+      #include <beginnormal_vertex>
+      #include <skinbase_vertex>
+      #include <skinnormal_vertex>
+      #include <begin_vertex>
+      #include <skinning_vertex>
+      vec4 w=modelMatrix*vec4(transformed,1.); vUp=w.y-modelMatrix[3][1]; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform float uSee, uNight; uniform vec3 uTint; varying vec3 vPal, vN; varying float vUp;
+    void main(){ if(vUp<.14) discard; vec3 n=normalize(vN); float l=.5+.35*n.y+.25*max(dot(n,vec3(.57,.5,.57)),0.); float rim=pow(1.-max(dot(n,vec3(.4056,.8192,.4056)),0.),3.); gl_FragColor=vec4(vPal*l*mix(1.15,.7,uNight)+uTint*(.12+rim*.8),uSee); }`,
+});
+
 export class Actor {
   constructor(P, outfit, look, scale) {
     this.P = P; this.root = new THREE.Group(); const c = clone(P.rig); this.root.add(c); this.root.scale.setScalar(scale);
     c.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; if (o.name === 'WristR') this.hand = o; if (o.name === 'Head') this.head = o; });
     this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 }; this.bld = { value: 0 }; this.cut = {}; this.bones = Object.fromEntries(this.mesh.skeleton.bones.map((b) => [b.name, b]));
     this.mesh.material = skinOf(this.pal, this.hurt, this.self, this.bld);
-    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mixer = new THREE.AnimationMixer(c); this.acts = {}; this.cur = null; this.dress(outfit, look);
+    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mixer = new THREE.AnimationMixer(c); this.acts = {};
+    this.see = { value: 0 }; this.tint = { value: new THREE.Color(0x333333) }; const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, ghostOf(this.pal, this.see, this.tint)); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.position.copy(this.mesh.position); g.quaternion.copy(this.mesh.quaternion); g.scale.copy(this.mesh.scale); g.frustumCulled = false; g.visible = false; g.renderOrder = 1; this.mesh.renderOrder = 2; this.mesh.parent.add(g); this.cur = null; this.dress(outfit, look);
   }
-  dress(outfit, look) { this.outfit = outfit; this.mesh.geometry = this.P.outfits[outfit]; const l = typeof look === 'string' ? LOOKS[look] : look; for (const k in CH) this.pal.value[CH[k]].copy(hex(l[k] ?? 0x888888)); }
+  dress(outfit, look) { this.outfit = outfit; this.mesh.geometry = this.P.outfits[outfit]; if (this.ghost) this.ghost.geometry = this.mesh.geometry; const l = typeof look === 'string' ? LOOKS[look] : look; for (const k in CH) this.pal.value[CH[k]].copy(hex(l[k] ?? 0x888888)); }
   play(name, { fade = 0.16, speed = 1, once = false, force = false } = {}) {
     if (this.cur === name && !force) { this.acts[name].timeScale = speed; return; }
     const a = this.acts[name] || (this.acts[name] = this.mixer.clipAction(this.P.clips[name])); const prev = this.acts[this.cur];
