@@ -38,15 +38,15 @@ export const SKILLS = {
 const POWER = [1, 1.5, 2.2, 3.2, 1];
 export const xpFor = (lvl) => 70 + lvl * 45;
 /** three different cards. A combo you qualify for takes a slot about a third of the time. */
-export function draft(have, luck) {
-  const base = Object.keys(SKILLS).filter((k) => !SKILLS[k].need), combo = Object.keys(SKILLS).filter((k) => SKILLS[k].need && !have[k] && SKILLS[k].need.every((q) => have[q])), out = [];
+export function draft(have, luck, only) {
+  const base = Object.keys(SKILLS).filter((k) => !SKILLS[k].need && (!only || only.includes(k))), combo = Object.keys(SKILLS).filter((k) => SKILLS[k].need && !have[k] && SKILLS[k].need.every((q) => have[q])), out = [];
   if (combo.length && rnd() < 0.35 + luck * 0.3) out.push({ k: rnd.pick(combo), r: 4 }); while (out.length < 3) { const k = rnd.pick(base); if (!out.some((c) => c.k === k)) out.push({ k, r: Math.min(3, rollRarity(luck + 0.4)) }); } return out;
 }
 export const cardValue = (c) => SKILLS[c.k].v * POWER[c.r];
 
 /** everything worn and learned, folded into the numbers the simulation reads */
-export function build(save) {
+export function build(save, temp) {
   const B = { dmg: 0, rate: 0, crit: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {} };
-  for (const k in save.skills) B[k] += save.skills[k]; for (const s in save.gear) { const i = save.gear[s], t = trait(i); if (!i) continue; if (SLOTS[s].gun) B.gun[s] = { dmg: gunBonus(i), rate: 0, crit: 0, heal: 0, pop: 0, ...(t ? t[2] : {}) }; else { if (s === 'vest') B.hp += (i.p - 10) * 1.2 + 6; if (s === 'shoes') B.speed += (i.p - 10) * 0.0028 + 0.02; if (s === 'chain') B.cash += (i.p - 10) * 0.005 + 0.03; if (t) for (const q in t[2]) B[q] += t[2][q]; } }
+  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; for (const s in save.gear) { const i = save.gear[s], t = trait(i); if (!i) continue; if (SLOTS[s].gun) B.gun[s] = { dmg: gunBonus(i), rate: 0, crit: 0, heal: 0, pop: 0, ...(t ? t[2] : {}) }; else { if (s === 'vest') B.hp += (i.p - 10) * 1.2 + 6; if (s === 'shoes') B.speed += (i.p - 10) * 0.0028 + 0.02; if (s === 'chain') B.cash += (i.p - 10) * 0.005 + 0.03; if (t) for (const q in t[2]) B[q] += t[2][q]; } }
   B.evade = Math.min(B.evade, 0.5); B.speed = Math.min(B.speed, 0.35); B.armor = Math.min(B.armor, 0.4); B.crit = Math.min(B.crit, 0.6); B.hp = Math.round(B.hp); return B;
 }

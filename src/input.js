@@ -6,8 +6,8 @@ export class Input {
   constructor(zone, stick, buttons) {
     this.zone = zone; this.stick = stick; this.knob = stick.firstElementChild; this.held = {}; this.tapped = {}; this.id = null; this.sx = 0; this.sy = 0; this.enabled = false; this.R = 56;
     this.I = { stick: true, stickMode: true, auto: true, wx: 0, wz: 0, mag: 0, run: false, aimAng: 0, thr: 0, steer: 0 };
-    // the right 40% belongs to the buttons, so a missed tap there never moves you
-    zone.addEventListener('pointerdown', (e) => { if (this.id !== null || !this.enabled || e.clientX > innerWidth * 0.6) return; e.preventDefault(); this.id = e.pointerId; try { zone.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } this.ox = e.clientX; this.oy = e.clientY; stick.style.transform = `translate(${this.ox}px,${this.oy}px)`; stick.classList.add('on'); this.move(e); });
+    // the 40% nearest the buttons is theirs, so a missed tap there never moves you
+    zone.addEventListener('pointerdown', (e) => { if (this.id !== null || !this.enabled || (this.left ? e.clientX < innerWidth * 0.4 : e.clientX > innerWidth * 0.6)) return; e.preventDefault(); this.id = e.pointerId; try { zone.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } this.ox = e.clientX; this.oy = e.clientY; stick.style.transform = `translate(${this.ox}px,${this.oy}px)`; stick.classList.add('on'); this.move(e); });
     zone.addEventListener('pointermove', (e) => { if (e.pointerId === this.id) this.move(e); });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, (e) => { if (e.pointerId === this.id) this.release(); });
     buttons.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-act]'); if (!b || !this.enabled) return; e.preventDefault(); const a = b.dataset.act; this.held[a] = e.pointerId; this.tapped[a] = true; if (a === 'fire') { this.fb = b; this.fx = e.clientX; this.fy = e.clientY; this.ax = this.ay = 0; } b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } });
@@ -24,6 +24,6 @@ export class Input {
   /** read the current frame of input in world space; taps are consumed */
   poll(heading) {
     const I = this.I, T = this.tapped, H = this.held, y = this.sy / 0.86, m = clamp((Math.hypot(this.sx, this.sy) - 0.14) / 0.8, 0, 1), l = Math.hypot(this.sx, y) || 1; I.mag = m; I.wx = (this.sx + y) / l * S * (m ? 1 : 0); I.wz = (y - this.sx) / l * S * (m ? 1 : 0); I.run = m > 0.92; const drag = !!(this.ax || this.ay) && (H.fire || this.up); I.auto = !drag; I.aimAng = drag ? Math.atan2(this.ax + this.ay / 0.86, this.ay / 0.86 - this.ax) : m > 0 ? Math.atan2(I.wx, I.wz) : heading; I.up = !!this.up; I.hold = !!H.fire; this.up = false;
-    I.fire = !!(H.fire || T.fire); I.roll = !!T.roll; I.enter = !!T.car; I.hb = !!H.drift; I.boost = !!H.boost; I.gas = I.rev = false; I.use = !!T.use; I.swap = !!T.swap; this.tapped = {}; return I;
+    I.fire = !!(H.fire || T.fire); I.roll = !!T.roll; I.enter = !!T.car; I.hb = !!H.drift; I.boost = !!H.boost; I.gas = I.rev = false; I.use = !!T.use; I.swap = !!T.swap; I.rage = !!T.rage; this.tapped = {}; return I;
   }
 }

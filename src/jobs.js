@@ -2,12 +2,13 @@
 import * as City from './city.js';
 import { JOB_TALK } from './script.js';
 import { DIR } from './sim.js';
+import { SKILLS, draft, cardValue } from './loot.js';
 import { randomLook, LOOKS } from './people.js';
 import { clamp, dist, rnd, money } from './util.js';
 const { cellC, roadC, spots, N } = City;
 export const WHO = { lou: { id: 'lou', name: 'Lou', c: '#ff8f6b' }, vin: { id: 'vin', name: 'Vin', c: '#ffa53a' }, dice: { id: 'dice', name: 'Dice', c: '#4fd6c4' }, baron: { id: 'baron', name: 'The Baron', c: '#e9e2d4' } };
-const at = (i, j, dx = 0, dz = 20.8) => ({ x: cellC(i) + dx, z: cellC(j) + dz }), S = (id) => ({ x: spots[id][0], z: spots[id][1] }), lane = (i, j, d, f = 14) => { const [dx, dz] = DIR[d]; return { x: roadC(i) - dx * f - dz * 2.4, z: roadC(j) - dz * f + dx * 2.4, h: Math.atan2(dx, dz) }; };
-const gang = (o) => ({ role: 'gang', outfit: rnd.pick(['hoodie', 'beanie', 'jacket', 'cap']), look: { ...LOOKS.gang, skin: randomLook().skin }, ...o });
+export const at = (i, j, dx = 0, dz = 20.8) => ({ x: cellC(i) + dx, z: cellC(j) + dz }), S = (id) => ({ x: spots[id][0], z: spots[id][1] }), lane = (i, j, d, f = 14) => { const [dx, dz] = DIR[d]; return { x: roadC(i) - dx * f - dz * 2.4, z: roadC(j) - dz * f + dx * 2.4, h: Math.atan2(dx, dz) }; };
+export const gang = (o) => ({ role: 'gang', outfit: rnd.pick(['hoodie', 'beanie', 'jacket', 'cap']), look: { ...LOOKS.gang, skin: randomLook().skin }, ...o });
 
 class Run {
   constructor(G, def, lvl) { Object.assign(this, { G, sim: G.sim, ui: G.ui, def, lvl, own: [], marks: [], drops: [], time: null, t: 0, guards: [] }); this.gen = def.run(this); }
@@ -30,6 +31,14 @@ class Run {
   }
   *steal(c, text) { this.obj(text); this.target(c, { beam: false }); c.mark = '#f5bd2b'; while (this.sim.player.car !== c) yield; c.mark = null; this.target(null); }
   *kill(list, text) { const n = list.length; for (;;) { const l = list.filter((p) => !p.dead && !p.gone); if (!l.length) break; this.obj(`${text} <em>${n - l.length}/${n}</em>`); const F = this.sim.focus(); this.T = l.reduce((a, b) => (dist(a.x, a.z, F.x, F.z) < dist(b.x, b.z, F.x, F.z) ? a : b)); yield; } this.T = null; }
+  /** between waves: three boosts for this fight only, or walk away with the money */
+  *deal(w, pot) {
+    const G = this.G, S = this.sim; let pick = null; const cards = draft({}, 0.3 + w * 0.06, ['dmg', 'rate', 'crit', 'hp', 'heal', 'speed', 'roll', 'boom']); G.mode('pause'); this.ui.sheet(`Wave ${w} down`, (b) => {
+      this.ui.text(b, 'Pick one for this fight, or take the money and go.'); for (const c of cards) this.ui.card(b, c, SKILLS[c.k].f(cardValue(c) * 2), () => { pick = c; G.audio.loot(c.r); this.ui.close(); });
+      this.ui.row(b, 'Walk away', 'The money is yours', money(pot), () => { pick = 'out'; this.ui.close(); });
+    }, () => { pick ||= 'on'; G.mode('play'); });
+    while (!pick) yield; yield; if (pick === 'out') return false; if (pick !== 'on') { G.temp ||= {}; G.temp[pick.k] = (G.temp[pick.k] || 0) + cardValue(pick) * 2; G.fit(); } S.player.hp = Math.min(S.player.maxHp, S.player.hp + S.player.maxHp * 0.35); return true;
+  }
   *escape() { while (this.sim.stars) { this.obj('Lose the cops'); this.T = null; yield; } }
   clean(ok) { this.target(null); for (const o of this.own) { o.keep = false; o.mark = null; if (o.gone) continue; if (o.model) { o.god = false; if (o === this.sim.player.car) o.role = 'player'; else { o.role = 'left'; o.leftT = this.sim.t; if (o.mode === 'ai') o.mode = 'free'; } } else if (!o.dead && !ok) this.sim.removePed(o); else if (!o.dead) { o.role = 'ped'; o.state = 'flee'; o.t = 30; o.fx = o.x; o.fz = o.z; o.home = [o.x, o.z]; o.lim = [-210, 210, -210, 210]; } } for (const p of this.drops) if (this.sim.pickups.includes(p)) p.keep = false; this.ui.objective(''); this.ui.timer(null); this.ui.foe(null); this.sim.density = 1; }
 }
@@ -45,7 +54,7 @@ export const STORY = [
   { id: 'borrowed', who: 'vin', name: 'Borrowed Time', pay: 600, *run(J) {
     yield* J.say('vin', ...JOB_TALK.borrowed);
     const p = { x: cellC(6) + 12, z: roadC(3) - 4.9 }, c = J.car('sport', p.x, p.z, Math.PI / 2, { color: 0xe8b414, hp: 240, maxHp: 240 }); J.sim.maxStar = 2; J.need(() => c.dead, 'The car is scrap.'); while (J.sim.player.car !== c) { yield* J.steal(c, 'Steal the <em>yellow Vantage GT</em>'); } J.sim.setHeat(28); J.sim.spawnCop(); J.G.call('tail'); J.G.tip('evade', 'Break line of sight to lose them. More stars also means bigger pay.', 6);
-    yield* J.go(S('chop'), { r: 6, car: c, slow: 9, clean: true, text: 'Take it to <em>Vin</em>' }); const k = clamp(c.hp / c.maxHp, 0, 1); J.bonus = Math.round(k * 400); J.note = `${money(J.bonus)} for condition (${Math.round(k * 100)}%)`; if (J.sim.player.car === c) J.sim.leaveCar(true); J.sim.removeCar(c); } },
+    yield* J.go(S('chop'), { r: 8, car: c, slow: 13, clean: true, text: 'Take it to <em>Vin</em>' }); const k = clamp(c.hp / c.maxHp, 0, 1); J.bonus = Math.round(k * 400); J.note = `${money(J.bonus)} for condition (${Math.round(k * 100)}%)`; if (J.sim.player.car === c) J.sim.leaveCar(true); J.sim.removeCar(c); } },
   { id: 'review', who: 'lou', name: 'Bad Review', pay: 500, *run(J) {
     yield* J.say('lou', ...JOB_TALK.review);
     const L = S('laundry'); J.need(() => dist(J.sim.focus().x, J.sim.focus().z, L.x, L.z) > 130 && J.near, 'You walked away.'); const l = J.crew(4, L.x, L.z, 3.4, { grp: 'rev', w: 'fists', hp: 52 }); yield* J.go(L, { r: 13, text: 'Find the crew at the <em>laundry</em>', color: 0xff5a46 }); J.near = true; l.forEach((p) => (p.alert = true)); J.G.call('fists'); yield* J.kill(l, 'Beat them down');
@@ -85,6 +94,14 @@ export const GIGS = {
   boost: { name: 'Shopping List', sub: 'Vin wants a specific car', spot: () => ({ x: spots.chop[0] + 12, z: spots.chop[1] + 9 }), c: '#ffa53a', t: 'B', need: 2, *run(J) { const id = rnd.pick(['muscle', 'sport', 'suv', 'pickup', 'taxi', 'van', J.lvl > 2 ? 'police' : 'sport']), [i, j] = [rnd.int(0, 6), rnd.int(0, 4)], s = lane(i, j + 1, rnd.pick([0, 2]), 30), c = J.car(id, clamp(s.x, -215, 215), s.z + 2.4, s.h, {}); J.need(() => c.dead, 'It burned.'); yield* J.steal(c, `Steal the <em>${c.model.name}</em>`); J.sim.setHeat(Math.max(J.sim.heat, Math.min(46, 12 + J.lvl * 8))); yield* J.go(S('chop'), { r: 6, car: c, slow: 10, clean: true, text: 'Bring it to <em>Vin</em>' }); const k = clamp(c.hp / c.maxHp, 0.1, 1); J.pay = Math.round((c.model.price * 0.35 + 200 + J.lvl * 90) * k); J.note = `Condition ${Math.round(k * 100)}%`; if (J.sim.player.car === c) J.sim.leaveCar(true); J.sim.removeCar(c); } },
   sprint: { name: 'Night Sprint', sub: 'Three rivals, one winner', spot: () => ({ x: spots.dice[0], z: spots.dice[1] }), c: '#4fd6c4', t: 'R', need: 4, *run(J) { yield* race(J, J.lvl, 'sport'); J.pay = 500 + J.lvl * 150; } },
   hit: { name: 'Wet Work', sub: 'Put a crew in the ground, then vanish', spot: () => at(5, 0, 6, 21), c: '#ff6a55', t: 'H', need: 3, *run(J) { const T = rnd.pick([S('yard'), S('hq'), S('cargo'), at(0, 3, 6), at(4, 6, 0, 2), at(2, 0, 0)]), n = Math.min(9, 2 + J.lvl), l = J.crew(n, T.x, T.z, 5 + n * 0.6, (i) => ({ grp: 'hit', w: J.lvl > 2 && i % 3 === 2 ? 'smg' : i % 4 === 1 ? 'shotgun' : 'pistol', hp: 38 + J.lvl * 5 })); yield* J.go(T, { r: 26, text: 'Find the <em>crew</em>', color: 0xff5a46 }); yield* J.kill(l, 'Leave nobody'); J.sim.setHeat(Math.max(J.sim.heat, 28)); yield* J.escape(); J.pay = 350 + J.lvl * 170; } },
+  stand: { name: 'Last Stand', sub: 'Hold the yard as long as you dare', spot: () => at(4, 5, 6, 21), c: '#d27bff', t: 'W', need: 4, endless: true, *run(J) {
+    const Y = S('yard'), P = J.sim.player, G = J.G; let pot = 0, w = 0; J.sim.setHeat(0); J.sim.maxStar = 0; yield* J.go(Y, { r: 14, foot: true, text: 'Get to the <em>container yard</em> on foot', color: 0xd27bff }); G.call('stand'); J.need(() => dist(P.x, P.z, Y.x, Y.z) > 75, 'You ran.');
+    for (;;) {
+      w++; G.pop(`Wave ${w}`, null, 'hot'); G.audio.star(Math.min(5, w)); G.gun(P.guns.smg !== undefined ? 'smg' : 'pistol', 45); const n = Math.min(11, 3 + w), boss = w % 4 === 0, base = Math.atan2(Y.x - P.x, Y.z - P.z), l = [];
+      for (let i = 0; i < n; i++) { const a = base + (i / n - 0.5) * 4.4, r = 15 + rnd() * 5; l.push(...J.crew(1, P.x + Math.sin(a) * r, P.z + Math.cos(a) * r, 0.1, { grp: 'wave', alert: true, w: i % 5 === 4 ? 'fists' : w > 2 && i % 4 === 2 ? 'smg' : i % 4 === 1 ? 'shotgun' : 'pistol', hp: 30 + w * 6 + Math.max(0, w - 5) * 8 })); if (i % 3 === 2) yield* J.wait(0.8); }
+      if (boss) { const b = J.ped(gang({ grp: 'wave', outfit: 'boss', x: P.x + Math.sin(base) * 17, z: P.z + Math.cos(base) * 17, w: 'shotgun', hp: 150 + w * 18, alert: true, mark: true, boss: true })); if (b) l.push(b); }
+      yield* J.kill(l, `Wave ${w}`); J.pot = pot += 100 + w * 70; J.lvl = w; G.save.stats.wave = Math.max(G.save.stats.wave || 0, w); yield* J.wait(1.8); if (!(yield* J.deal(w, pot))) break;
+    } J.pay = pot; J.note = `${w} wave${w > 1 ? 's' : ''} survived`; } },
 };
 
 export class Jobs {
@@ -95,7 +112,7 @@ export class Jobs {
     const J = this.cur; if (!J) return; J.dt = dt; J.t += dt; if (J.time != null) { J.time -= dt; this.G.ui.timer(Math.max(0, J.time)); if (J.time <= 0) J.failed = 'Out of time.'; const s = Math.ceil(J.time); if (s < 6 && s !== J.ls) { J.ls = s; this.G.audio.tick(); } }
     for (const g of J.guards) if (g.fn()) J.failed = g.why; if (J.failed) return this.fail(J.failed); const r = J.gen.next(); if (J.failed) return this.fail(J.failed); if (r.done) this.done(J);
   }
-  drop() { const J = this.cur; this.cur = null; J.clean(false); this.G.sim.locked = false; this.G.sim.maxStar = 5; return J; }
+  drop() { const J = this.cur; this.cur = null; this.G.temp = null; J.clean(false); this.G.sim.locked = false; this.G.sim.maxStar = 5; return J; }
   fail(why) { if (!this.cur) return; const J = this.drop(); this.G.failed(J, why); }
-  done(J) { this.cur = null; J.clean(true); this.G.sim.locked = false; this.G.sim.maxStar = 5; this.G.passed(J); }
+  done(J) { this.cur = null; this.G.temp = null; J.clean(true); this.G.sim.locked = false; this.G.sim.maxStar = 5; this.G.passed(J); }
 }
