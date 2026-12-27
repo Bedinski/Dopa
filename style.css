@@ -146,7 +146,7 @@ body:not(.loading) #load{display:none}
   #use,#hud.arc #use{bottom:calc(var(--pb) + 14px);right:calc(var(--pr) + 214px*var(--bs,1));max-width:36vw}#hud.arc #use{right:calc(var(--pr) + 246px*var(--bs,1))}.left #hud.arc #use{right:auto;left:calc(var(--pl) + 246px*var(--bs,1))}  .left #tip{margin-left:40px}.left #use{left:calc(var(--pl) + 214px*var(--bs,1))}
   #title h1{font-size:min(30vh,120px)}#title h1 br{display:none}.go{max-width:330px}
 }
-@media (orientation:portrait) and (max-height:640px){#call{z-index:2}#hud:has(#call.on) #tip{opacity:0}}
+@media (orientation:portrait) and (max-height:640px){#call{z-index:2}#hud:has(#call.on) #tip{opacity:0}#map,#map canvas{width:88px;height:88px}#phone{left:calc(var(--pl) + 96px)}#district{top:93px}#obj{top:calc(var(--pt) + 113px)}#call,#tip{top:calc(var(--pt) + 152px)}#foe{top:calc(var(--pt) + 150px)}}
 @media (max-width:359px){#phone b{display:none}}
 @media (prefers-reduced-motion:reduce){#phone.new svg{animation:none}#pops div,#big>b{animation-duration:.01s;animation-delay:0s}#pops div{animation:none}}
 

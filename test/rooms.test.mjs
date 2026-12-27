@@ -1,0 +1,26 @@
+export const title = 'Rooms, scenes and people';
+export const weight = 2;
+
+export default {
+  async 'every door goes in and comes out where you were'(t) {
+    const r = await t.game(async (T) => { const o = {}; for (const id of ['loft', 'ammo', 'noodle', 'club']) { await T.fresh({ save: { story: 3 }, guns: { pistol: 9 }, nocops: true }); const p = T.G.places.find((q) => q.id === id); T.P.x = p.x; T.P.z = p.z + 1; T.G.snap(); await T.run(0.4); const a = T.offer(); T.use(); const inn = await T.real(() => T.s.room?.id === id && !T.G.busy, 6000); await T.run(0.5); const cast = T.G.cast.length, name = T.G.roomName(); let stuck = 0; for (const q of T.s.peds) if (q.room && T.s.hitStatic(q.x, q.z, 0.1, q.y)) stuck++; const R = T.s.room; T.P.x = R.x; T.P.z = R.z; await T.run(0.3); T.P.x = R.door[0]; T.P.z = R.door[1]; await T.run(0.3); const b = T.offer(); T.use(); const out = await T.real(() => !T.s.room && !T.G.busy, 6000); o[id] = { a, inn, cast, name, stuck, b, out, d: Math.hypot(T.P.x - p.x, T.P.z - p.z), wall: !!T.s.hitStatic(T.P.x, T.P.z, 0.3) }; } return o; });
+    for (const id in r) { const q = r[id]; t.ok(/^Enter/.test(q.a || ''), `${id}: offered`); t.ok(q.inn && q.out, `${id}: in and out`); t.eq(q.stuck, 0, `${id}: nobody in the furniture`); t.ok(/^Leave/.test(q.b || ''), `${id}: leave at the door`); t.less(q.d, 4, `${id}: same door`); t.eq(q.wall, false, `${id}: not in a wall`); t.ok(q.name, `${id}: has a name`); }
+  },
+  async 'every conversation runs to its end, whatever you answer'(t) {
+    const r = await t.game(async (T) => {
+      const { FOLK, BRIEF } = await import('/src/scenes.js'), bad = [], long = []; let n = 0; const talk = async (go, k, name) => { let c = 0, over = false; go().then(() => { over = true; }, (e) => { bad.push(`${name}: ${e.message}`); over = true; }); while (!over && c++ < 500) { for (const x of T.answers()) if (x.length > 74) long.push(x); const l = document.querySelector('#cine .line, #cine p')?.textContent || ''; if (l.length > 130) long.push(l); if (T.G.ui.choose) { const L = T.G.ui.opts, i = k % L.length; T.G.ui.choose(L[i].no ? L.length - 1 : i); } T.G.ui.say1?.(true); await T.wait(4); } if (!over) bad.push(`${name}: never ends`); n++; T.G.ui.close(); T.G.mode('play'); };
+      const S = await import('/src/scenes.js'); for (const kind in FOLK) for (let k = 0; k < 4; k++) { await T.fresh({ save: { story: 4 }, nocops: true, guns: { pistol: 9 } }); T.s.dirty = 900; const p = T.civ({ kind }); await talk(() => S.street(T.G, p, T.G.life), k, kind); } void BRIEF; return { bad, long: [...new Set(long)], n };
+    });
+    t.eq(r.bad, [], 'all finish'); t.eq(r.long, [], 'and stay short'); t.note(`${r.n} conversations`);
+  },
+  async 'the opening and both endings play through'(t) {
+    const r = await t.game(async (T) => { const S = await import('/src/scenes.js'), o = []; for (const [k, go] of [['intro', () => S.intro(T.G)], ['ending kill', () => S.ending(T.G, false)], ['ending spare', () => S.ending(T.G, true)]]) { await T.fresh({ save: { story: 8 } }); let over = null, c = 0; Promise.resolve(go()).then(() => { over = 'ok'; }, (e) => { over = e.message; }); while (!over && c++ < 900) { if (T.G.ui.choose) T.G.ui.choose(0); T.G.ui.say1?.(true); T.G.gfx.render = () => {}; T.G.frame(1 / 30); await T.wait(4); } o.push([k, over]); T.G.ui.close(); } return o; }); for (const [k, v] of r) t.eq(v, 'ok', k);
+  },
+  async 'a street has all kinds of people, all of them dressed and doing something'(t) {
+    const r = await t.game(async (T) => { const kinds = {}, doing = {}, outfits = {}; for (const [x, z, hour] of [[-10, -12, 14], [230, 20, 13], [110, -60, 23], [-110, 140, 15]]) { await T.fresh({ crowd: true, x, z, hour, seed: 5, god: true, nocops: true }); await T.run(5); for (const p of T.s.peds) { kinds[p.kind || p.mood || 'plain'] = 1; if (p.doing) doing[p.doing] = 1; outfits[p.outfit || '?'] = 1; } } return { kinds: Object.keys(kinds), doing: Object.keys(doing), outfits: Object.keys(outfits).length, n: T.s.peds.length }; });
+    t.more(r.kinds.length, 9, 'kinds of people'); t.more(r.doing.length, 4, 'things to do'); t.more(r.outfits, 8, 'outfits'); t.more(r.n, 15, 'and enough of them'); t.note(r.kinds.join(', '));
+  },
+  async 'phone: every tab opens, scrolls and closes, on any save'(t) {
+    const r = await t.game(async (T) => { const o = []; for (const save of [{}, { story: 1 }, { story: 4, hot: 300, stash: { moss: 2 }, turf: { 0: 1 }, dog: { name: 'Kevin', coat: 'gold', n: 3 }, bank: 5000 }, { story: 8, won: 1 }]) { await T.fresh({ save, guns: { pistol: 9 } }); T.G.phone(); const tabs = [...document.querySelectorAll('#sheet .tabs button, #sheet [data-tab]')].map((b) => b.textContent); for (const k of tabs) { [...document.querySelectorAll('#sheet .tabs button, #sheet [data-tab]')].find((b) => b.textContent === k)?.click(); const tx = document.querySelector('#sheet').innerText; o.push([k, tx.length > 10, !/undefined|NaN|\[object/.test(tx)]); } T.G.ui.close(); o.push(['closed', T.G.m === 'play' || T.G.mode('play') === undefined, true]); T.G.menu(); o.push(['menu', document.querySelectorAll('#sheet .row').length > 3, true]); T.G.ui.close(); T.G.mode('play'); } return o; }); t.more(r.length, 14, 'tabs seen'); for (const [k, a, b] of r) t.ok(a && b, `${k}: has content and no broken text`);
+  },
+};

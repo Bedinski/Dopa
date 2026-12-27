@@ -14,9 +14,13 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 - **Guns** learn tricks as you use them: three each for the pistol, SMG and shotgun, at 20, 60 and 140 kills. Your phone's Bag tab shows the progress.
 - **Named enemies** wear armour, fire long bursts or blow up when they drop. They have a gold ring, a health bar and better loot.
 - **Corners:** twelve of them, held by four crews. Beat the crew at the flag and the corner pays you every minute, with two of your people standing guard. Rivals try to take corners back: go there, pay to send people, or lose it.
-- **Trading:** six neighbourhoods, three products, prices that drift and move as you buy and sell. Shortages pay double. A bust costs you the bag.
+- **Trading:** six neighbourhoods, five products, prices that drift and move as you buy and sell. Shortages pay double. A bust costs you the bag.
 - **The dog:** a stray turns up. Pet it, name it, and it bites whoever attacks you, fetches loot and rides along. A close friend sniffs out mixtapes.
 - **Throwables:** grenades and molotovs from Ammo or off the dead.
+- **Shop heists:** four shops you can walk into: a deli, a pawn shop, a pharmacy and a jeweller. Look around first, then pick your way: pull a gun and work through staff, guard and glass before the cops arrive; slip behind the counter, find the code and empty the safe with nobody the wiser (pays half as much again); or grab somebody and make the others fill your bag. Sell stolen jewelry at the pawn shop or to Vin.
+- **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
+- **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
+- **Drugs:** five of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch.
 - **Daily contracts:** three a day, with something rare for doing them all.
 - **Side bets** (three small goals), **shipments** (guarded crates, purple on the map) and **Last Stand** (waves, a pick after each, walk away with the pot) fill the time between jobs.
 
@@ -55,6 +59,12 @@ In a fight the camera pulls back and slides over to keep you and the nearest att
 
 Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
 
+## Tests
+
+`npm install && npx playwright install chromium && npm test` runs the whole game in a real browser: every system, a full story played by a bot that can only do what a thumb can, six phone sizes, old and broken saves, and speed. It takes about two minutes.
+
+`node test/run.mjs heist` runs one file, `--only "words"` one test, `--shots` keeps pictures in `test/out`, `--list` shows everything there is. A test gets the running game as `T` (`test/page.js`): `T.fresh()` for a clean street, `T.run(2)` for two seconds of play, `T.press('Rob')` for a button.
+
 ## Code
 
 | File | What it does |
@@ -70,6 +80,9 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
 | `src/toss.js`, `src/dog.js`, `src/turf.js`, `src/trade.js` | Throwables, the dog, corners and raids, buying and selling |
+| `src/shops.js`, `src/heist.js` | The four shops; suspicion, alarms, staff, safes, cases, raids and getaways |
+| `src/hostage.js`, `src/mug.js`, `src/deal.js` | Human shields and bargaining with the police; robbing and threatening |
+| `src/drugs.js` | What each drug does, to you and to them |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |

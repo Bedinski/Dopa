@@ -17,6 +17,7 @@ const T = window.T = {
   async real(fn, most = 9000) { const t0 = performance.now(); while (performance.now() - t0 < most) { if (fn()) return true; G.gfx.render = () => {}; G.frame(1 / 30); G.gfx.render = paint; await wait(16); } return !!fn(); },
   /** a clean street. o: { save, x, z, h, crowd, traffic, guns, w, seed, god, nocops, ctl } */
   async fresh(o = {}) {
+    if (G.m === 'dead') await T.real(() => G.m !== 'dead'); // somebody died in the last test: let the hospital finish first
     G.ui.close(); G.ui.unbig(); if (G.film) { G.ui.cine(false); G.scene.close(); G.zoom = null; } G.busy = false; if (G.jobs.cur) G.jobs.drop?.(); G.mode('play'); if (s.room) G.goOut(); if (P.car) s.leaveCar(true); s.locked = false; G.hostage?.reset?.(); G.heist?.reset?.(); G.drugs?.reset?.(); G.input.clear(); G.input.lb = G.input.out = null; G.input.duo = -1e9;
     for (const k in localStorage) if (k.startsWith('dopa')) localStorage.removeItem(k); G.load(); const S = G.save; Object.assign(S, o.save); if (!o.seen) S.seen = seen(); S.set.ctl = o.ctl || 'simple'; S.set.gore = true; G.gore.k = 1; G.input.wide = o.ctl !== 'full';
     s.cheat = { god: !!o.god, nocops: !!o.nocops }; s.dismiss(); s.setHeat(0); s.busting = 0; s.rage = s.rageT = 0; s.slowT = 0; s.chain = 0; s.bodies = 0; s.favour = 0; s.assist = 0; if (s.heli) { s.heli.g.visible = false; s.heli.g.userData.spot.visible = s.heli.g.userData.cone.visible = false; s.heli = null; }
