@@ -1,5 +1,5 @@
 // Hustles: three small side bets that are always running. They count by themselves, pay by themselves and never expire.
-import { rnd } from './util.js';
+import { rnd, makeRng } from './util.js';
 
 export const HUSTLES = {
   gang: { t: "Drop # of the Baron's people", n: [6, 10, 14], need: (S) => S.story > 2 }, copcar: { t: 'Wreck # cop cars', n: [3, 5, 8] }, drift: { t: 'Drift # times', n: [6, 10, 15] }, near: { t: 'Get # near misses', n: [5, 8, 12] }, air: { t: 'Catch air # times', n: [2, 4] },
@@ -9,3 +9,17 @@ export const HUSTLES = {
 export const hustleText = (h) => HUSTLES[h.k].t.replace('#', h.of);
 /** keep three on the list, never two alike, only ones you can do right now */
 export function fillHustles(S) { S.hustles = (S.hustles || []).filter((h) => HUSTLES[h.k]); while (S.hustles.length < 3) { const k = rnd.pick(Object.keys(HUSTLES).filter((q) => !S.hustles.some((h) => h.k === q) && q !== S.lastHustle && (!HUSTLES[q].need || HUSTLES[q].need(S)))), n = HUSTLES[k].n; S.hustles.push({ k, n: 0, of: n[Math.min(n.length - 1, Math.floor((S.lvl - 1) / 5 + rnd()))] }); } return S.hustles; }
+
+
+/* ---------- today's contracts ---------- */
+// three a day, picked by the date, harder and better paid from left to right. Miss a day and nothing happens
+const DAILY = {
+  easy: { kill: ['Drop # people who had it coming', 12], drift: ['Drift # times', 15], near: ['Get # near misses', 14], air: ['Catch air # times', 4], rob: ['Rob # people', 5], gear: ['Pick up # pieces of gear', 6], dodge: ['Dodge # bullets', 5] },
+  mid: { escape: ['Lose the cops # times', 3], sell: ['Sell Vin # cars', 3], copcar: ['Wreck # cop cars', 6], rage: ['Go on a Rampage # times', 3], boom: ['Blow up # people', 6, (S) => S.story > 2], dog: ['Let the dog bite # people', 12, (S) => S.dog && !S.dog.home], gig: ['Finish # side jobs', 2, (S) => S.story > 1] },
+  hard: { turf: ['Take or defend a corner', 1, (S) => S.story > 2], trade: ['Make $# moving product', 900, (S) => S.story > 1], elite: ['Kill # with a name', 3, (S) => S.story > 2], hot: ['Shake off three stars or more', 1], triple: ['Kill three in one breath, # times', 3, (S) => S.story > 2], gang: ["Drop # of anybody's crew", 25, (S) => S.story > 2] },
+};
+const TIER = Object.keys(DAILY);
+export const today = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+export const dailyText = (c) => DAILY[TIER[c.r]][c.k][0].replace('#', c.of);
+/** the list for a given day, only things you can already do */
+export function fillDaily(S, day = today()) { if (S.day?.d === day && S.day.L.every((c) => DAILY[TIER[c.r]]?.[c.k])) return S.day; let h = 2166136261; for (const c of day + '!dopa') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const R = makeRng(h), used = []; S.day = { d: day, L: TIER.map((t, r) => { const K = Object.keys(DAILY[t]).filter((k) => !used.includes(k) && (!DAILY[t][k][2] || DAILY[t][k][2](S))), k = K[Math.floor(R() * K.length)]; used.push(k); return { r, k, n: 0, of: DAILY[t][k][1], got: false }; }) }; return S.day; }

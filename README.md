@@ -13,6 +13,11 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 - **Rampage** charges as you land hits. One tap for seven seconds of free bullets, more damage and less pain.
 - **Guns** learn tricks as you use them: three each for the pistol, SMG and shotgun, at 20, 60 and 140 kills. Your phone's Bag tab shows the progress.
 - **Named enemies** wear armour, fire long bursts or blow up when they drop. They have a gold ring, a health bar and better loot.
+- **Corners:** twelve of them, held by four crews. Beat the crew at the flag and the corner pays you every minute, with two of your people standing guard. Rivals try to take corners back: go there, pay to send people, or lose it.
+- **Trading:** six neighbourhoods, three products, prices that drift and move as you buy and sell. Shortages pay double. A bust costs you the bag.
+- **The dog:** a stray turns up. Pet it, name it, and it bites whoever attacks you, fetches loot and rides along. A close friend sniffs out mixtapes.
+- **Throwables:** grenades and molotovs from Ammo or off the dead.
+- **Daily contracts:** three a day, with something rare for doing them all.
 - **Side bets** (three small goals), **shipments** (guarded crates, purple on the map) and **Last Stand** (waves, a pick after each, walk away with the pot) fill the time between jobs.
 
 ## Run it
@@ -41,6 +46,7 @@ One thumb is enough. The street itself is the button.
 | Tap a car | Run over and get in, even if somebody is driving it | |
 | Tap the ground | Run there | |
 | Flick, either thumb | Dodge that way. Dodge as the red line lights up for a moment of slow motion | |
+| Press and hold a spot or an enemy | A ring fills. Let go to throw what you carry. Slide back onto yourself to cancel | The same, out of the window |
 | Drag a second finger, anywhere | Aim and fire by hand while you keep moving | |
 | Big button | Tap to attack the nearest target, hold to keep firing, drag to aim | Boost |
 | Other buttons, only when useful | Rob, Threaten, Talk, Rampage, enter, buy | Get out, Rampage, respray, sell, bank |
@@ -63,6 +69,7 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/cast.js`, `src/faces.js` | Close-up people and their expressions; small portraits for phone calls |
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
+| `src/toss.js`, `src/dog.js`, `src/turf.js`, `src/trade.js` | Throwables, the dog, corners and raids, buying and selling |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |

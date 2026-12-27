@@ -38,7 +38,7 @@ export class Gore {
   /** h: how it happened { kind, dx, dz, d, crit, rage, near } */
   death(p, h = {}) {
     const dx = h.dx || 0, dz = h.dz || 0, R = h.rage ? 0.35 : 0, u = rnd() - R, y = p.y + 1.3; p.actor.bld.value = Math.max(p.actor.bld.value, 0.45); this.spray(p.x, y, p.z, 26, dx, dz, 6, 6, 0.34); this.streaks(p.x, p.z, 4, dx, dz, 5); if (this.k < 1) return;
-    if (h.kind === 'blast') return this.burst(p, dx, dz, 9); if (h.kind === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); if (h.d > 19 && u < 0.55) return this.burst(p, dx, dz, 9); for (const q of pick(h.d > 13 ? 3 : 1)) this.sever(p, q, dx, dz, 7); }
+    if (h.kind === 'fire') return; if (h.kind === 'bite') { for (const q of pick(1)) this.sever(p, q, dx, dz, 4); this.audio?.gib(p.x, p.z); return; } if (h.kind === 'blast') return this.burst(p, dx, dz, 9); if (h.kind === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); if (h.d > 19 && u < 0.55) return this.burst(p, dx, dz, 9); for (const q of pick(h.d > 13 ? 3 : 1)) this.sever(p, q, dx, dz, 7); }
     else if (h.kind === 'shotgun' && h.near) { if (u < 0.55) return this.burst(p, dx, dz, 8); for (const q of pick(2)) this.sever(p, q, dx, dz, 7); } else if (h.crit) this.sever(p, 'head', dx, dz, 5, rnd() < 0.6); else if (h.kind === 'fists') { if (u < 0.35) this.sever(p, 'head', dx, dz, 6); else this.chunks(p.x, y + 0.3, p.z, 5, dx, dz, 4, 0.06); } else if (h.boss) for (const q of pick(3)) this.sever(p, q, dx, dz, 6);
     else if (u < 0.6) { if (rnd() < 0.45) this.sever(p, 'head', dx, dz, 4, rnd() < 0.55); else for (const q of pick(rnd() < 0.25 ? 2 : 1)) this.sever(p, q, dx, dz, 5); } else this.chunks(p.x, y, p.z, 4, dx, dz, 4, 0.1);
     this.audio?.gib(p.x, p.z);
