@@ -11,6 +11,8 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 - **Levels** give a choice of one skill from three cards. Some pairs of skills unlock a combo.
 - **Friends:** each job for Lou, Vin or Dice counts towards their two favours.
 - **Rampage** charges as you land hits. One tap for seven seconds of free bullets, more damage and less pain.
+- **Guns** learn tricks as you use them: three each for the pistol, SMG and shotgun, at 20, 60 and 140 kills. Your phone's Bag tab shows the progress.
+- **Named enemies** wear armour, fire long bursts or blow up when they drop. They have a gold ring, a health bar and better loot.
 - **Side bets** (three small goals), **shipments** (guarded crates, purple on the map) and **Last Stand** (waves, a pick after each, walk away with the pot) fill the time between jobs.
 
 ## Run it
@@ -29,12 +31,21 @@ Story moments and conversations cut to a close-up with detailed faces, expressio
 
 ## Controls
 
-| | On foot | Driving |
+One thumb is enough. The street itself is the button.
+
+| Touch | On foot | Driving |
 |---|---|---|
-| Stick (either side) | Move. You shoot back, dodge and pick the right gun by yourself | Point where you want to go. Sharp turns drift by themselves |
-| Big button | Hold to start a fight, drag to aim by hand | Boost |
-| Other buttons, only when useful | Rob or Threaten whoever is in front of you, steal or drive a car, Rampage | Get out, Rampage |
-| Yellow button | Enter, talk, buy | Respray, sell, bank, start a job |
+| Hold and drag anywhere | Move. You shoot back, take cover rolls when it goes badly and pick the right gun by yourself | Point where you want to go. Sharp turns drift by themselves |
+| Tap an enemy | Shoot that one until they drop | |
+| Tap a stranger | Walk up to them. Tap again to attack | |
+| Tap a car | Run over and get in, even if somebody is driving it | |
+| Tap the ground | Run there | |
+| Flick, either thumb | Dodge that way. Dodge as the red line lights up for a moment of slow motion | |
+| Drag a second finger, anywhere | Aim and fire by hand while you keep moving | |
+| Big button | Tap to attack the nearest target, hold to keep firing, drag to aim | Boost |
+| Other buttons, only when useful | Rob, Threaten, Talk, Rampage, enter, buy | Get out, Rampage, respray, sell, bank |
+
+In a fight the camera pulls back and slides over to keep you and the nearest attackers in view and out from under your thumbs. Red marks on the edge of the screen point at the rest.
 
 Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
 
@@ -53,7 +64,8 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
-| `src/assist.js` | Simple controls: automatic shooting, dodging, drifting and gun choice |
+| `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
+| `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |
 | `src/life.js`, `src/talk.js` | Street people: who they are, what they do and say, robbing and threatening |
 | `src/people.js` | Character wardrobe and animation |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | HUD and menus, touch, synthesised sound and radio |
@@ -78,3 +90,5 @@ City, vehicles, props, textures, music and sound are all made in code.
 - **People:** about a third of the original triangles on screen, a tenth in shadows and outlines. Anyone off screen or fully behind a building is not animated or drawn.
 - **Simulation:** people and cars are kept sorted by position (`chart()` in `src/sim.js`), so each check only looks at close neighbours.
 - **Resolution:** `adapt()` in `src/gfx.js` lowers it when a phone falls behind and raises it again when that did not help or is no longer needed.
+
+**Battery.** The game draws only what is worth drawing: at least 60 pictures a second in action (on a 120 Hz screen, exactly 60 instead of 120), 30 when you stand still with nobody after you or watch a scene, and none while a menu is open. Settings has Balanced, Smooth (as fast as the screen goes) and Saver (30, softer image, smaller crowds). Balanced switches to Saver under 20% battery on browsers that report the charge. A phone that cannot keep up at its lowest resolution gets a steady 30 for a while.

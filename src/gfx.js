@@ -95,7 +95,7 @@ export class Gfx {
     this.flashes = [0].map(() => { const l = new THREE.PointLight(0xffaa55, 0, 26, 1.6); l.position.y = -50; this.scene.add(l); return l; });
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.hour = 16.4; this.dayLength = 720; this.rain = 0; this.rainTarget = 0; this.rainTimer = 150;
-    this.scale = 1; this.tint = C(0xffffff); this.exposure = 1; this.damage = 0; this.slow = 0; this.avg = 16; this.settle = 0;
+    this.scale = 1; this.tilt = 1; this.tint = C(0xffffff); this.exposure = 1; this.damage = 0; this.slow = 0; this.avg = 16; this.settle = 0;
     this.sunDir = new THREE.Vector3(); this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._p = new THREE.Vector3();
     this.buildPost(); this.resize();
   }
@@ -199,14 +199,14 @@ export class Gfx {
       const u = this.mAO.uniforms; u.tDepth.value = this.depthTex; u.uPx.value.set(1 / this.W, 1 / this.H); u.uProj.value.set(tan * cam.aspect, tan, 0, 0); u.uNF.value.set(cam.near, cam.far); u.uScale.value = 1 / (2 * tan);
       this.pass(this.mAO, this.ao);
     }
-    const d = this.mDown.uniforms; d.t.value = this.main.texture; d.uPx.value.set(1 / this.W, 1 / this.H); d.uThr.value = 0; this.pass(this.mDown, this.soft);
-    d.uThr.value = 1.15; let src = this.soft; // glow starts from the soft copy, at a quarter of the size
+    const glow = this.q.glow !== false || !!set, soft = this.q.tilt && !set && this.tilt > 0.01, d = this.mDown.uniforms; if (glow || soft) { d.t.value = this.main.texture; d.uPx.value.set(1 / this.W, 1 / this.H); d.uThr.value = 0; this.pass(this.mDown, this.soft); }
+    if (glow) { d.uThr.value = 1.15; let src = this.soft; // glow starts from the soft copy, at a quarter of the size
     for (let i = 0; i < 5; i++) { d.t.value = src.texture; d.uPx.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, this.bl[i]); src = this.bl[i]; d.uThr.value = 0; }
     const up = this.mUp.uniforms;
-    for (let i = 4; i > 0; i--) { up.t.value = this.bl[i].texture; up.uPx.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
+    for (let i = 4; i > 0; i--) { up.t.value = this.bl[i].texture; up.uPx.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); } }
     const f = this.mFinal.uniforms; f.tC.value = this.main.texture; f.tB.value = this.bl[0].texture; f.tA.value = this.ao.texture; f.tS.value = this.soft.texture;
-    f.uPx.value.set(1 / this.W, 1 / this.H); f.uPxA.value.set(1 / this.ao.width, 1 / this.ao.height); f.uAO.value = ao ? 0.85 : 0; f.uTilt.value = this.q.tilt && !set ? 0.9 : 0;
-    f.uExp.value = set ? set.exposure : this.exposure; f.uDmg.value = this.damage; f.uSlow.value = this.slow; f.uBloom.value = lerp(0.07, 0.15, U.uNight.value);
+    f.uPx.value.set(1 / this.W, 1 / this.H); f.uPxA.value.set(1 / this.ao.width, 1 / this.ao.height); f.uAO.value = ao ? 0.85 : 0; f.uTilt.value = soft ? 0.9 * this.tilt : 0;
+    f.uExp.value = set ? set.exposure : this.exposure; f.uDmg.value = this.damage; f.uSlow.value = this.slow; f.uBloom.value = glow ? lerp(0.07, 0.15, U.uNight.value) : 0;
     this.pass(this.mFinal, null);
   }
 
@@ -246,13 +246,13 @@ export class Gfx {
    * Hold 60 frames a second by trading resolution, then ambient occlusion. A step down that buys nothing is undone, because
    * then the limit is the phone's own cap or its processor. A step up is tried now and then, less often each time it fails.
    */
-  adapt(ms) {
-    if (ms > 250) return; this.avg = lerp(this.avg, Math.min(ms, 60), 0.05); if (++this.settle < 90) return;
-    if (this.avg < (this.goal ||= 19) * 0.6) this.goal = 19; const s = this.scale, was = this.trial, late = this.avg > this.goal; this.trial = null;
+  adapt(ms, gap = 16.7) {
+    if (ms > 250) return; const par = Math.max(19, gap * 1.14); if (Math.abs(par - (this.par || 0)) > 3) { this.par = par; this.goal = par; this.avg = gap; this.settle = 0; this.trial = null; this.dud = 0; } this.avg = lerp(this.avg, Math.min(ms, 60), 0.05); if (++this.settle < 90) return;
+    if (this.avg < (this.goal ||= par) * 0.6) this.goal = par; const s = this.scale, was = this.trial, late = this.avg > this.goal; this.trial = null;
     if (was?.up && late) { this.wait = Math.min(7200, (this.wait || 900) * 2); this.fit(was.s); return; }
-    if (was && !was.up && late && this.avg > was.avg * 0.94 && ++this.dud >= 3) { this.goal = this.avg * 1.12; this.dud = 0; this.fit(Math.min(1, was.top)); return; }
+    if (was && !was.up && late && this.avg > was.avg * 0.94 && ++this.dud >= 3) { this.goal = this.avg * 1.12; this.dud = 0; if (this.avg > 25 && gap < 25) this.onTired?.(); this.fit(Math.min(1, was.top)); return; }
     if (was && !was.up && this.avg <= was.avg * 0.94) this.dud = 0;
-    if (late && s > 0.55) { this.trial = { s, avg: this.avg, top: was && !was.up ? was.top : s }; this.dud ||= 0; this.fit(Math.max(0.55, s - 0.12)); } else if (late && this.q.ao) { this.q.ao = false; this.settle = 0; this.resize(); } else if (!late && s < 1 && this.settle > (this.wait || 900)) { this.trial = { s, up: true }; this.fit(Math.min(1, s + 0.12)); }
+    if (late && s > 0.55) { this.trial = { s, avg: this.avg, top: was && !was.up ? was.top : s }; this.dud ||= 0; this.fit(Math.max(0.55, s - 0.12)); } else if (late && this.q.ao) { this.q.ao = false; this.settle = 0; this.resize(); } else if (late && this.avg > 25 && gap < 25) { this.settle = 0; this.onTired?.(); } else if (!late && s < 1 && this.settle > (this.wait || 900)) { this.trial = { s, up: true }; this.fit(Math.min(1, s + 0.12)); }
   }
   fit(s) { this.settle = 0; this.scale = s; this.resize(); }
 }

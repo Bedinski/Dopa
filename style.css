@@ -13,10 +13,12 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud button{pointer-events:auto}
 .play #hud{opacity:1}
 body:not(.play) #hud button{pointer-events:none}
-#stick{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .15s}
-#stick.on{opacity:1}
-#stick::before{content:"";position:absolute;width:124px;height:124px;left:-62px;top:-62px;border-radius:50%;background:rgba(20,16,15,.28);border:2px solid rgba(246,237,219,.4)}
-#stick i{position:absolute;width:58px;height:58px;left:-29px;top:-29px;border-radius:50%;background:rgba(246,237,219,.86);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#stick,#aim{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .15s}
+#stick.on,#aim.on{opacity:1}
+#stick::before,#aim::before{content:"";position:absolute;width:124px;height:124px;left:-62px;top:-62px;border-radius:50%;background:rgba(20,16,15,.28);border:2px solid rgba(246,237,219,.4)}
+#stick i,#aim i{position:absolute;width:58px;height:58px;left:-29px;top:-29px;border-radius:50%;background:rgba(246,237,219,.86);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#aim::before{border-color:rgba(255,106,85,.65)}#aim i{background:rgba(224,67,47,.92)}
+#rim i{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden}#rim i.on{visibility:visible}#rim i::before{content:"";position:absolute;left:-12px;top:-11px;border:11px solid transparent;border-right:0;border-left:15px solid var(--red);filter:drop-shadow(0 0 2px #000)}
 
 #map{position:absolute;left:var(--pl);top:var(--pt);width:112px;height:112px}
 #map canvas{width:112px;height:112px;border-radius:50%;display:block;border:3px solid var(--ink);box-shadow:0 0 0 2px rgba(246,237,219,.75),0 4px 14px rgba(0,0,0,.45);background:#2a5560}
@@ -77,9 +79,9 @@ body:has(#big.on) :is(#tip,#call),#hud:has(#call.on) #tip{opacity:0!important;tr
 #btns .b{inset-inline-end:102px;bottom:0;width:72px;height:72px}
 #btns .c{inset-inline-end:2px;bottom:104px;width:72px;height:72px}
 #btns .d{inset-inline-end:84px;bottom:86px;width:64px;height:64px}
-#btns .r{inset-inline-end:80px;bottom:158px;width:60px;height:60px;background:linear-gradient(#ffb52e,#e0432f);border-color:#ffe3a0;font-size:12px;animation:pulse .8s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 8px rgba(255,181,46,.28)}}
-#btns .rg{background:linear-gradient(#ffb52e,#e0432f);border-color:#ffe3a0;animation:pulse .8s infinite alternate}
-#btns.one .a{width:112px;height:112px;font-size:17px}#btns.one .a svg{width:46px;height:46px}#btns.one .c{inset-inline-end:14px;bottom:130px;width:84px;height:84px;font-size:14px}#btns .rob{background:rgba(214,152,16,.9)}#btns .th{background:rgba(20,16,15,.72);border-color:var(--taxi)}#btns .go{animation:pulse .5s infinite alternate}#btns.one .d{inset-inline-end:112px;bottom:112px;width:76px;height:76px;font-size:13px}
+#btns .r{inset-inline-end:80px;bottom:158px;width:60px;height:60px;background:linear-gradient(#ffb52e,#e0432f);border-color:#ffe3a0;font-size:12px;}#btns :is(.r,.rg,.go)::after{content:"";position:absolute;inset:-2px;border-radius:50%;box-shadow:0 0 0 8px rgba(255,181,46,.32);animation:pulse .8s infinite alternate}@keyframes pulse{from{opacity:0;transform:scale(.9)}}
+#btns .rg{background:linear-gradient(#ffb52e,#e0432f);border-color:#ffe3a0}
+#btns.one .a{width:112px;height:112px;font-size:17px}#btns.one .a svg{width:46px;height:46px}#btns.one .c{inset-inline-end:14px;bottom:130px;width:84px;height:84px;font-size:14px}#btns .rob{background:rgba(214,152,16,.9)}#btns .th{background:rgba(20,16,15,.72);border-color:var(--taxi)}#btns.one .d{inset-inline-end:112px;bottom:112px;width:76px;height:76px;font-size:13px}
 #btns.one .w{inset-inline-end:124px;bottom:6px;width:auto;min-width:66px;height:44px;padding:0 12px;border-radius:22px;white-space:nowrap;background:rgba(20,16,15,.45);border-width:1px}
 #btns .fire{background:rgba(190,48,32,.78)}#btns .drive{background:rgba(214,152,16,.86)}
 #btns .fire.hot::before{background:conic-gradient(#ff5a2e calc(var(--n,0)*1turn),rgba(20,16,15,.5) 0)}#btns .fire::before{background:conic-gradient(#ffb52e calc(var(--n,0)*1turn),rgba(20,16,15,.35) 0)}#btns .fire::before,#btns .boost::before{content:"";position:absolute;inset:-7px;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 86%,#000 88%);mask:radial-gradient(closest-side,transparent 86%,#000 88%)}

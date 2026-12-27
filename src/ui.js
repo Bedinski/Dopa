@@ -83,6 +83,11 @@ export class UI {
     const cx = w / 2, cy = (Tp + B) / 2, dx = x - cx, dy = y - cy, k = Math.min((R - cx) / Math.abs(dx || 1), (B - cy) / Math.abs(dy || 1)); el.style.display = 'block'; el.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`; this.setText(el.lastElementChild, Math.round(Math.hypot(T.x - F.x, T.z - F.z)) + ' m');
   }
 
+  /** red marks on the rim of the screen for the ones you cannot see */
+  edges(L, cam) {
+    const E = this.rim ||= [...Array(4)].map(() => { const e = document.createElement('i'); $('#rim').append(e); return { e, on: false }; }), w = innerWidth, h = innerHeight, v = cam.position.clone();
+    E.forEach((q, i) => { const p = L[i]; if (!!p !== q.on) { q.on = !!p; q.e.className = p ? 'on' : ''; } if (!p) return; v.set(p.x, 1, p.z).project(cam); const x = v.x * w / 2, y = -v.y * h / 2, k = Math.min((w / 2 - 14) / Math.abs(x || 1), (h / 2 - 14) / Math.abs(y || 1), 1); q.e.style.transform = `translate(${(w / 2 + x * k).toFixed(0)}px,${(h / 2 + y * k).toFixed(0)}px) rotate(${Math.atan2(y, x).toFixed(2)}rad)`; });
+  }
   /* ---------- dialogue ---------- */
   talk(who, lines, done) { this.q = { who, lines, i: -1, done }; $('#dlg').classList.add('on'); this.advance(true); }
   /* ---------- cutscenes ---------- */

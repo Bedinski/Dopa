@@ -35,6 +35,19 @@ export const SKILLS = {
   nitro: { n: 'Lead Foot', v: 0.15, f: (v) => `Boost lasts ${pct(v)} longer` }, ram: { n: 'Battering Ram', v: 0.2, f: (v) => `Ram ${pct(v)} harder` }, boom: { n: 'Bigger Bang', v: 0.12, f: (v) => `+${pct(v)} explosions` }, evade: { n: 'Ghost', v: 0.07, f: (v) => `Lose cops ${pct(v)} faster` }, crew: { n: 'Good People', v: 0.2, f: (v) => `Crew ${pct(v)} stronger` }, ammo: { n: 'Deep Pockets', v: 0.2, f: (v) => `+${pct(v)} ammo` },
   redmist: { n: 'Red Mist', v: 1, need: ['heal', 'crit'], f: () => 'Every kill makes the next 3 seconds all crits' }, executioner: { n: 'Executioner', v: 1, need: ['dmg', 'rate'], f: () => 'Every sixth shot hits three times as hard' }, getaway: { n: 'Getaway Artist', v: 1, need: ['nitro', 'evade'], f: () => 'Boost barely drains at three stars or more' }, warlord: { n: 'Warlord', v: 1, need: ['crew', 'hp'], f: () => 'One more gun in your crew' }, wrecker: { n: 'Wrecking Ball', v: 1, need: ['ram', 'boom'], f: () => 'Cop cars you wreck always drop loot' },
 };
+/** the more people a gun has put down, the more it can do. Kept for good */
+export const TRICKS = {
+  pistol: [['Through and through', 'Bullets carry on into the next person'], ['Quick hands', 'Fires 20% faster'], ['Dead eye', 'The first hit on anyone counts double']],
+  smg: [['Ricochet', 'Some bullets bounce to somebody else'], ['Light trigger', 'Fires 15% faster'], ['Pinball', 'Half the bullets bounce']],
+  shotgun: [['Kickback', 'Up close it knocks them flying'], ['Wide load', 'Two more pellets a shot'], ['Chain reaction', 'Kills blow up']],
+};
+export const TRICK_AT = [20, 60, 140];
+export const tier = (n = 0) => TRICK_AT.filter((q) => n >= q).length;
+/** people worth remembering: a name, one nasty habit, better loot */
+export const ELITES = {
+  plate: { names: ['Tin Can Tony', 'Fridge', 'Big Sal'], habit: 'Armoured' }, wild: { names: ['Itchy', 'Mad Annie', 'Ricky Two Clips'], habit: 'Long bursts' }, bomb: { names: ['Boom Boom', 'Uncle Fuse', 'Short Wick'], habit: 'Goes off when dropped' },
+};
+export function elite(o, lvl) { const k = rnd.pick(Object.keys(ELITES)), hp = (o.hp || 40) * 4 + 60 + lvl * 10; return { ...o, elite: k, title: rnd.pick(ELITES[k].names), hp, maxHp: hp, scale: 1.36, plate: k === 'plate' ? 60 + lvl * 4 : 0, w: k === 'wild' ? 'smg' : o.w && o.w !== 'fists' ? o.w : 'pistol' }; }
 const POWER = [1, 1.5, 2.2, 3.2, 1];
 export const xpFor = (lvl) => 70 + lvl * 45;
 /** three different cards. A combo you qualify for takes a slot about a third of the time. */
@@ -46,7 +59,8 @@ export const cardValue = (c) => SKILLS[c.k].v * POWER[c.r];
 
 /** everything worn and learned, folded into the numbers the simulation reads */
 export function build(save, temp) {
-  const B = { dmg: 0, rate: 0, crit: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {} };
+  const B = { dmg: 0, rate: 0, crit: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {}, trick: {} };
   for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; for (const s in save.gear) { const i = save.gear[s], t = trait(i); if (!i) continue; if (SLOTS[s].gun) B.gun[s] = { dmg: gunBonus(i), rate: 0, crit: 0, heal: 0, pop: 0, ...(t ? t[2] : {}) }; else { if (s === 'vest') B.hp += (i.p - 10) * 1.2 + 6; if (s === 'shoes') B.speed += (i.p - 10) * 0.0028 + 0.02; if (s === 'chain') B.cash += (i.p - 10) * 0.005 + 0.03; if (t) for (const q in t[2]) B[q] += t[2][q]; } }
+  for (const k in TRICKS) { const n = B.trick[k] = tier(save.mast?.[k]); if (n > 1 && k !== 'shotgun') (B.gun[k] ||= { dmg: 0, rate: 0, crit: 0, heal: 0, pop: 0 }).rate += k === 'pistol' ? 0.2 : 0.15; }
   B.evade = Math.min(B.evade, 0.5); B.speed = Math.min(B.speed, 0.35); B.armor = Math.min(B.armor, 0.4); B.crit = Math.min(B.crit, 0.6); B.hp = Math.round(B.hp); return B;
 }

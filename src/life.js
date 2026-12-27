@@ -1,4 +1,5 @@
 // Street life: moods, small talk, phone calls, rows on the corner, and what people do when you rob or threaten them.
+import { elite } from './loot.js';
 import * as THREE from 'three';
 import { rnd, dist, clamp, dampA } from './util.js';
 import { FOLK, street } from './scenes.js';
@@ -71,7 +72,7 @@ export class Life {
   scatter(p) { for (const q of this.G.sim.peds) if (q.kind === 'thug' && q.role === 'ped' && (q === p || q.grp === p.grp)) { q.home = null; q.lim = null; this.flee(q); } }
   stash(p) { const G = this.G; if (G.jobs.cur || G.way) return false; const T = G.sim.pickups.filter((q) => q.kind === 'tape').sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z))[0]; if (T) G.way = { x: T.x, z: T.z }; return !!T; }
   /** touch one of them and the whole corner wakes up */
-  turn(p) { const s = this.G.sim; let said = 0; for (const q of s.peds) if (!q.dead && q.kind === 'thug' && q.role === 'ped' && (q === p || q.grp === p.grp || dist(q.x, q.z, p.x, p.z) < 7)) { q.role = 'gang'; q.alert = true; q.deal = null; q.doing = null; q.pin = false; q.mouthy = false; q.state = 'walk'; q.w = rnd() < 0.55 ? 'pistol' : 'fists'; q.hp = Math.max(q.hp, 42); q.cd = rnd.range(0.5, 1.3); if (!said++) this.G.ui.say(q, rnd.pick(WORK.turn), 2.2); } if (this.mark === p) this.mark = null; }
+  turn(p) { const s = this.G.sim; let said = 0; for (const q of s.peds) if (!q.dead && q.kind === 'thug' && q.role === 'ped' && (q === p || q.grp === p.grp || dist(q.x, q.z, p.x, p.z) < 7)) { q.role = 'gang'; q.alert = true; q.deal = null; q.doing = null; q.pin = false; q.mouthy = false; q.state = 'walk'; q.w = rnd() < 0.55 ? 'pistol' : 'fists'; q.hp = Math.max(q.hp, 42); q.cd = rnd.range(0.5, 1.3); if (!said && this.G.save.story > 2 && rnd() < 0.3) { Object.assign(q, elite({ hp: q.hp, w: 'pistol' }, this.G.save.lvl)); q.actor.root.scale.setScalar(q.scale); } if (!said++) this.G.ui.say(q, rnd.pick(WORK.turn), 2.2); } if (this.mark === p) this.mark = null; }
   /** a beat cop has seen enough */
   arrest(p) { const s = this.G.sim; if (p.role !== 'ped' || p.dead) return; p.role = 'cop'; p.w = 'pistol'; p.hp = 55; p.deal = null; p.doing = null; p.mouthy = false; p.state = 'walk'; this.G.ui.say(p, rnd.pick(WORK.freeze), 2.4); if (s.maxStar > 0 && !s.stars) s.setHeat(Math.max(s.heat, 11)); if (this.mark === p) this.mark = null; }
   seen(x, z) { const s = this.G.sim; if (this.G.save.story < 1) return; const c = s.peds.find((p) => p.kind === 'beat' && p.role === 'ped' && !p.dead && dist(p.x, p.z, x, z) < 13 && s.los(p.x, p.z, x, z)); if (c) this.arrest(c); }
@@ -87,7 +88,7 @@ export class Life {
   /* ---------- robbing and threatening ---------- */
   /** who the Rob button is about: the nearest person in arm's reach, and it sticks to them */
   choose() {
-    const s = this.G.sim, P = s.player, foe = this.G.foe; if (P.car || P.dead || s.room || s.locked || (foe && !foe.dead && !foe.gone)) return null; const ok = (p, r) => p && p.role === 'ped' && !p.dead && !p.gone && !p.fly && p.state !== 'fight' && p.kind !== 'jogger' && dist(p.x, p.z, P.x, P.z) < r; const M = this.mark; if (ok(M, M?.deal ? 6 : 3.4) && !(M.state === 'flee' && !M.deal)) return M;
+    const s = this.G.sim, P = s.player, foe = this.G.foe; if (P.car || P.dead || s.room || s.locked || (foe && !foe.dead && !foe.gone)) return null; const ok = (p, r) => p && p.role === 'ped' && !p.dead && !p.gone && !p.fly && p.state !== 'fight' && p.kind !== 'jogger' && dist(p.x, p.z, P.x, P.z) < r; const Q = this.G.picked; if (Q && s.t - this.G.pickT < 8 && Q !== this.mark && !this.mark?.deal && ok(Q, 3) && Q.state !== 'flee') return Q; const M = this.mark; if (ok(M, M?.deal ? 6 : 3.4) && !(M.state === 'flee' && !M.deal)) return M;
     let b = null, bd = 2.7; for (const p of s.peds) if (ok(p, bd) && p.state !== 'flee') { bd = dist(p.x, p.z, P.x, P.z); b = p; } return b;
   }
   /** they stop and put their hands up, you square up to them */
