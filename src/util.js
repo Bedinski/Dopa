@@ -15,8 +15,10 @@ export function makeRng(seed) {
   r.int = (a, b) => Math.floor(r.range(a, b + 1));
   r.pick = (arr) => arr[Math.floor(r() * arr.length)];
   r.chance = (p) => r() < p;
+  r.reseed = (n) => { a = n >>> 0; };
   return r;
 }
+/** the city's dice. The tests load them with reseed() */
 export const rnd = makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
 /** a binary asset packed by tools/pack.mjs, as an ArrayBuffer */
 export async function asset(name) { const s = atob((await import(`../assets/${name}.js`)).default), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }

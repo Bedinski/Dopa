@@ -1,4 +1,4 @@
-// Moving product. Three made-up goods, six neighbourhoods, prices that wander. Buy where it is cheap, sell where it is dear.
+// Moving product. Five made-up goods, six neighbourhoods, prices that wander. Buy where it is cheap, sell where it is dear.
 // Get busted and the bag is gone.
 import { cellC, kindAt } from './city.js';
 import { clamp, dist, rnd, money } from './util.js';
@@ -8,6 +8,8 @@ const HOODS = { docks: ['The Docks', 1, 6], old: ['Old Town', 0, 2], park: ['Sun
 export const GOODS = {
   moss: { name: 'Moss', sub: 'Smells like a wet dog', base: 24, c: '#8fd077', k: { park: 0.55, docks: 0.85, old: 1, mid: 1.2, centre: 1.35, beach: 1.6 } },
   eye: { name: 'Red-eye', sub: 'Pills. Nobody blinks', base: 60, c: '#ff7a62', k: { old: 0.6, mid: 0.85, docks: 1, park: 1.05, beach: 1.3, centre: 1.6 } },
+  knock: { name: 'Knock', sub: 'Lights out', base: 42, c: '#9aa8e8', k: { mid: 0.6, beach: 0.9, docks: 1, centre: 1.05, park: 1.35, old: 1.6 } },
+  jelly: { name: 'Jelly', sub: 'The walls wave back', base: 82, c: '#e58cff', k: { beach: 0.6, park: 0.85, old: 0.95, centre: 1.1, docks: 1.35, mid: 1.6 } },
   snow: { name: 'Snowcone', sub: 'Not for children', base: 115, c: '#9fd8ff', k: { docks: 0.6, centre: 0.9, park: 0.95, mid: 1, old: 1.2, beach: 1.55 } },
 };
 export const MARKETS = Object.keys(HOODS).map((id) => { const [name, i, j] = HOODS[id], e = id === 'old' ? [20.8, 0] : [0, 20.8]; return { id, name, x: cellC(i) + e[0], z: cellC(j) + e[1] }; });
@@ -50,10 +52,9 @@ export class Trade {
         const P = d.lastElementChild, add = (t, sub, fn, cls = '') => { const q = document.createElement('button'), z = document.createElement('small'); q.textContent = t; z.textContent = sub; q.append(z); q.className = cls + (fn ? '' : ' no'); q.onclick = () => { if (!fn) return G.audio.click(); fn(); ui.refresh(); }; P.append(q); };
         add(`Buy ${five || 5}`, five ? money(this.quote(g, h, five).sum) : this.cap > this.held ? 'Too dear' : 'Bag full', five ? () => this.buy(g, h, 5) : null); if (all > 5) add(`Buy ${all}`, money(this.quote(g, h, all).sum), () => this.buy(g, h, 99)); if (n) add(`Sell ${n}`, money(this.quote(g, h, n, true).sum), () => { const v = this.sell(g, h); this.late = { h, v }; }, 'sell'); b.append(d);
       }
-      if (this.bag.eye && G.sim.rage < 1) ui.row(b, 'Take a Red-eye yourself', 'Rampage, ready now', '1 pill', () => this.pop()); const T = this.trip(h); if (T) ui.row(b, `Take it to ${HOODS[T.h][0]}`, `The bag is worth ${money(T.v)} there`, 'Route', () => { const m = this.spot(T.h); G.way = { x: m.x, z: m.z, trade: true }; G.plan(); ui.close(); });
+      const T = this.trip(h); if (T) ui.row(b, `Take it to ${HOODS[T.h][0]}`, `The bag is worth ${money(T.v)} there`, 'Route', () => { const m = this.spot(T.h); G.way = { x: m.x, z: m.z, trade: true }; G.plan(); ui.close(); });
     }, () => { G.mode('play'); G.store(); this.after(h); });
   }
-  pop() { if (!this.bag.eye || this.G.sim.rage >= 1) return; this.bag.eye--; this.G.life.high(); }
   /** the neighbourhood that would pay most for everything in the bag */
   trip(not) { if (!this.held) return null; return Object.keys(HOODS).filter((h) => h !== not).map((h) => ({ h, v: Object.keys(this.bag).reduce((a, g) => a + this.quote(g, h, this.bag[g], true).sum, 0) })).sort((a, b) => b.v - a.v)[0]; }
   /** big sales get noticed: now and then somebody would rather have the money back */

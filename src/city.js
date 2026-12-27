@@ -113,13 +113,15 @@ function roofStuff(x0, z0, x1, z1, y, style) {
 const lampsRed = [];
 const AWN = [[0xc8443c, 0xf3ead8], [0x2f7f74, 0xf3ead8], [0xe0a13a, 0xf7f0e0], [0x36558c, 0xf0ece2], [0x7b3f6b, 0xf3e4ea]];
 let signN = 0;
+/** the shops you can rob: [sign, x, z of the door] */
+const DOORS = [[16, cellC(2) + 6, cellC(5) + 20.8], [17, cellC(2) + 4, cellC(1) + 20.8], [18, cellC(4) - 6, cellC(2) + 20.8], [19, cellC(3) + 6, cellC(4) + 20.8]];
 function shopfront(x0, z0, x1, z1, y0, y1, streets, named, back) {
   for (let s = 0; s < 4; s++) { const len = s % 2 ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(len / 4.4)), u = rng.int(0, 7) / 4, v = rng.int(0, 3) / 4; if (!streets[s]) { wall(back, s, x0, z0, x1, z1, y0, y1, [0, 0, n / 4, 0, n / 4, 0.25, 0, 0.25], [0.55, 0.53, 0.5], [0.8, 0.78, 0.75]); continue; } wall('shop', s, x0, z0, x1, z1, y0, y1, [u, v, u + n / 4, v, u + n / 4, v + 0.25, u, v + 0.25], [0.75, 0.75, 0.75], [1, 1, 1]);
     if (s > 1) { continue; }
     lights.push(s ? [x1 + 2.5, (z0 + z1) / 2, 9, '#ffc27a', 0.5] : [(x0 + x1) / 2, z1 + 2.5, 9, '#ffc27a', 0.5]);
     const aw = rng.pick(AWN), a0 = (s ? z0 : x0) + 0.6, a1 = (s ? z1 : x1) - 0.6, m = Math.max(4, Math.round((a1 - a0) / 0.7)), b = B('solid'), h0 = y1 - 1.25, h1 = y1 - 0.45, D = 1.5;
     if (rng.chance(0.75)) for (let i = 0; i < m; i++) { const p = a0 + (a1 - a0) * i / m, q = a0 + (a1 - a0) * (i + 1) / m, c = col(aw[i % 2]); if (s === 0) { b.quad([p, h0, z1 + D], [q, h0, z1 + D], [q, h1, z1], [p, h1, z1], [0, 0.88, 0.47], U4, c); b.quad([p, h0 - 0.28, z1 + D], [q, h0 - 0.28, z1 + D], [q, h0, z1 + D], [p, h0, z1 + D], [0, 0, 1], U4, sh(c, 0.85)); } else { b.quad([x1 + D, h0, q], [x1 + D, h0, p], [x1, h1, p], [x1, h1, q], [0.47, 0.88, 0], U4, c); b.quad([x1 + D, h0 - 0.28, q], [x1 + D, h0 - 0.28, p], [x1 + D, h0, p], [x1 + D, h0, q], [1, 0, 0], U4, sh(c, 0.85)); } }
-    const id = named ?? (signN++ % 12), w = Math.min(6.4, len * 0.62); s === 0 ? sign(id, 0, (x0 + x1) / 2, y1 - 0.25, z1, w, w / 4.4) : sign(id, 1, x1, y1 - 0.25, (z0 + z1) / 2, w, w / 4.4);
+    const own = s === 0 ? DOORS.find(([, x, z]) => x > x0 - 1 && x < x1 + 1 && Math.abs(z - z1) < 4) : null, id = named ?? (signN++ % 12), w = Math.min(6.4, len * 0.62); s === 0 ? sign(own ? own[0] : id, 0, own ? clamp(own[1], x0 + w / 2 + 0.2, x1 - w / 2 - 0.2) : (x0 + x1) / 2, y1 - 0.25, z1, w, w / 4.4) : sign(id, 1, x1, y1 - 0.25, (z0 + z1) / 2, w, w / 4.4);
     if (named == null && rng.chance(0.5)) { const id2 = signN++ % 12; s === 0 ? sign(id2, 0, x1 - 0.8, y1 + 1.4, z1, 5.6, 1.4, true) : sign(id2, 1, x1, y1 + 1.4, z0 + 0.8, 5.6, 1.4, true); }
   }
 }
@@ -271,7 +273,7 @@ export function buildCity(scene, q) {
     const open = 'GWAC'.includes(k); for (let s = 0; s < 4; s++) for (const t of [-13.5, -7, -0.5, 6, 12.5]) { if (open && s === 0) continue; if (!rng.chance(0.4)) continue; const d = 28.35 - 4.45, x = [cx + t, cx + 24.35, cx - t, cx - 24.35][s], z = [cz + 24.35, cz - t, cz - 24.35, cz + t][s]; parking.push({ x, z, a: [Math.PI / 2, 0, -Math.PI / 2, Math.PI][s], kind: k, d }); }
   }
   edge();
-  spots.pier = [292, 0]; spots.beach = [244, 60]; spots.lou = [cellC(5) + 2, cellC(4) + 20.8]; spots.dice = [cellC(3) + 4, cellC(5) + 20.8]; spots.arcade = [cellC(3) - 6, cellC(1) + 20.8]; spots.laundry = [cellC(1) + 8, cellC(4) + 20.8]; spots.club = [cellC(5) - 6, cellC(2) + 20.8]; spots.cargo = [cellC(6) - 2, cellC(6) - 20.8]; spots.hq = [cellC(2) - 4, cellC(2) + 20.8];
+  spots.pier = [292, 0]; spots.beach = [244, 60]; spots.lou = [cellC(5) + 2, cellC(4) + 20.8]; spots.dice = [cellC(3) + 4, cellC(5) + 20.8]; spots.arcade = [cellC(3) - 6, cellC(1) + 20.8]; spots.laundry = [cellC(1) + 8, cellC(4) + 20.8]; spots.club = [cellC(5) - 6, cellC(2) + 20.8]; spots.cargo = [cellC(6) - 2, cellC(6) - 20.8]; spots.hq = [cellC(2) - 4, cellC(2) + 20.8]; ['deli', 'pawn', 'pharm', 'jewel'].forEach((id, i) => { spots[id] = DOORS[i].slice(1); });
 
   spots.loft = [cellC(1) - 5, cellC(1) - 1.7]; spots.ammoDoor = [cellC(4) - 5, cellC(5) - 1.7]; spots.vin = [cellC(2) + 4, cellC(6) + 1.5];
   const M = materials(q, S, PS), group = new THREE.Group(); scene.add(group);

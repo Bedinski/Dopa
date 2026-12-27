@@ -4,6 +4,8 @@ import { clamp, dist, d2, rnd } from './util.js';
 import { under } from './assist.js';
 import { pickupMesh } from './fx.js';
 import { groundY } from './city.js';
+import { DOPE, REACH as WIDE } from './drugs.js';
+import { GOODS } from './trade.js';
 
 export const TOSS = {
   nade: { name: 'Grenades', one: 'Grenade', R: 5.6, dmg: 150, max: 9, price: 180, sub: 'Three. Press and hold a spot, then let go' },
@@ -15,8 +17,9 @@ export class Toss {
   constructor(G) { this.G = G; this.air = []; this.fires = []; this.show = null; }
   get have() { return (this.G.save.toss ||= { nade: 0, fire: 0 }); }
   /** the kind you picked up last, or whatever is left */
-  get kind() { const H = this.have; return H[H.k] > 0 ? H.k : H.nade > 0 ? 'nade' : H.fire > 0 ? 'fire' : null; }
-  get left() { const k = this.kind; return k ? this.have[k] : 0; }
+  get kind() { const H = this.have; return (DOPE[H.k] ? this.G.trade.bag : H)[H.k] > 0 ? H.k : H.nade > 0 ? 'nade' : H.fire > 0 ? 'fire' : null; }
+  get left() { const k = this.kind; return k ? (DOPE[k] ? this.G.trade.bag : this.have)[k] : 0; }
+  get label() { const k = this.kind, n = this.left; return !k ? '' : DOPE[k] ? `${GOODS[k].name} ${n}` : n; }
   give(k, n = 1) { const H = this.have; H[k] = Math.min(TOSS[k].max, (H[k] || 0) + n); H.k = k; }
   clear() { for (const o of this.air) o.m.removeFromParent(); this.air.length = this.fires.length = 0; this.show = null; }
 
@@ -27,14 +30,14 @@ export class Toss {
   }
   /** once a frame, before the street moves */
   aim(I) {
-    const G = this.G, s = G.sim, P = s.player, k = this.kind; G.input.lob = k && !s.room && !P.dead && !P.fly && !s.locked ? (P.car ? 1 : 2) : 0; const was = this.show; this.show = null; if (!G.input.lob) return;
+    const G = this.G, s = G.sim, P = s.player, k = this.kind; G.input.lob = k && !G.heist.H?.dial && (!s.room || (G.heist.on && k !== 'fire')) && !P.dead && !P.fly && !s.locked ? (P.car ? 1 : 2) : 0; const was = this.show; this.show = null; if (!G.input.lob) return;
     // one thumb resting on the glass is only a thumb, unless it is resting on somebody who wants you dead
     if (I.press && under(G, I.press.x, I.press.y).kind === 'foe') G.input.grip(); const F = s.focus(), self = (T) => dist(T.x, T.z, F.x, F.z) < 1.8;
-    if (I.lob) { const T = this.spot(I.lob.x, I.lob.y); this.show = { ...T, k: I.lob.k, R: TOSS[k].R, no: self(T) }; if (I.lob.k >= 1 && !(was?.k >= 1)) { this.slow = 2.4; G.buzz(14); G.audio.click(); } if (I.lob.k >= 1 && (this.slow -= G.dt || 0.016) > 0 && G.foe) { s.slowS = 0.4; s.slowT = 0.05; } }
+    if (I.lob) { const T = this.spot(I.lob.x, I.lob.y); this.show = { ...T, k: I.lob.k, R: DOPE[k] ? WIDE : TOSS[k].R, no: self(T) }; if (I.lob.k >= 1 && !(was?.k >= 1)) { this.slow = 2.4; G.buzz(14); G.audio.click(); } if (I.lob.k >= 1 && (this.slow -= G.dt || 0.016) > 0 && G.foe) { s.slowS = 0.4; s.slowT = 0.05; } }
     if (I.toss) { const T = this.spot(I.toss.x, I.toss.y); if (!self(T)) this.send(k, T); }
   }
   send(k, T) {
-    const G = this.G, s = G.sim, P = s.player, F = s.focus(), d = dist(F.x, F.z, T.x, T.z), m = pickupMesh(k); m.scale.setScalar(1.1); s.scene.add(m); this.have[k]--; G.audio.swish();
+    const G = this.G, s = G.sim, P = s.player, F = s.focus(), d = dist(F.x, F.z, T.x, T.z), m = pickupMesh(DOPE[k] ? 'd_' + k : k); m.scale.setScalar(1.1); s.scene.add(m); (DOPE[k] ? G.trade.bag : this.have)[k]--; G.audio.swish();
     if (!P.car) { P.h = Math.atan2(T.x - P.x, T.z - P.z); P.swing = 0.3; P.actor.play('punchR', { once: true, force: true, speed: 2.2, fade: 0.05 }); }
     this.air.push({ k, m, x0: F.x, z0: F.z, y0: (F.y || 0) + (P.car ? 1.4 : 1.9), x: T.x, z: T.z, y: groundY(T.x, T.z) + 0.12, t: 0, T: 0.3 + d * 0.026, up: 1.1 + d * 0.11 });
   }
@@ -46,6 +49,7 @@ export class Toss {
     const G = this.G, s = G.sim, P = s.player, fx = s.fx;
     for (let i = this.air.length - 1; i >= 0; i--) {
       const o = this.air[i]; o.t += dt; const q = o.t / o.T; if (q < 1) { o.m.position.set(o.x0 + (o.x - o.x0) * q, o.y0 + (o.y - o.y0) * q + 4 * o.up * q * (1 - q), o.z0 + (o.z - o.z0) * q); o.m.rotation.set(o.t * 9, 0, o.t * 6); if (o.k === 'fire') fx.fire.add({ x: o.m.position.x, y: o.m.position.y + 0.2, z: o.m.position.z, life: 0.16, s0: 0.5, s1: 0.2, r: 5, gr: 2, b: 0.4 }); continue; }
+      if (DOPE[o.k]) { this.air.splice(i, 1); o.m.removeFromParent(); G.drugs.burst(o.k, o.x, o.z); continue; }
       if (o.k === 'fire') { this.air.splice(i, 1); o.m.removeFromParent(); this.burn(o.x, o.z); continue; }
       if (!o.down) { o.down = true; o.m.position.set(o.x, o.y, o.z); G.audio.clank(o.x, o.z, 0.4); s.bombs.push({ x: o.x, z: o.z, t: 0.6, R: TOSS.nade.R, d: TOSS.nade.dmg, by: P }); this.scatter(o.x, o.z, TOSS.nade.R + 1.5); } if (o.t > o.T + 0.6) { this.air.splice(i, 1); o.m.removeFromParent(); }
     }

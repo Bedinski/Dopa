@@ -172,14 +172,15 @@ export function leaves(palm) {
 /* ---------- signs ---------- */
 // every business in town is invented
 export const SIGNS = [
-  ['LUCKY NOODLE', '#ff4d3d', '#2a0d12'], ['HOTEL CORAL', '#ff7ab8', '#1c1030'], ['PAWN & LOAN', '#ffd23f', '#1d1a10'], ['CLUB NEON', '#46e6ff', '#0d1526'],
-  ['EL RAYO TACOS', '#ffb02e', '#3a1410'], ['THE VINYL ROOM', '#c58bff', '#1a1026'], ['24H DELI', '#7dff9a', '#0f2016'], ['ARCADE', '#ff5fd2', '#140f2c'],
+  ['LUCKY NOODLE', '#ff4d3d', '#2a0d12'], ['HOTEL CORAL', '#ff7ab8', '#1c1030'], ['BIG GUY GYM', '#ffd23f', '#1d1a10'], ['CLUB NEON', '#46e6ff', '#0d1526'],
+  ['EL RAYO TACOS', '#ffb02e', '#3a1410'], ['THE VINYL ROOM', '#c58bff', '#1a1026'], ['FRESH CUTS', '#7dff9a', '#0f2016'], ['ARCADE', '#ff5fd2', '#140f2c'],
   ['CINEMA PARADISO', '#ffe08a', '#35101a'], ['BLUE NOTE BAR', '#6aa8ff', '#0c1428'], ['SUDS LAUNDRY', '#9be8ff', '#12303a'], ['OCEAN SPA', '#5ff0d0', '#0d2a2c'],
   ['MOTOR WORKS', '#ff8a3c', '#24201d'], ['AMMO DEPOT', '#ff5a4a', '#20211c'], ['SPRAY SHOP', '#8aff5c', '#182215'], ['CARGO CO.', '#ffffff', '#20435c'],
+  ['24H DELI', '#7dff9a', '#0f2016'], ['2ND CHANCE PAWN', '#ffb347', '#24170c'], ['FEELGOOD', '#6fe0ff', '#0c2230'], ['KARAT & SONS', '#ffe08a', '#33101c'], // these four have a door you can use
 ];
 export function signAtlas() {
-  const c = cv(1024, 1024), g = ctx(c), cells = []; g.textAlign = 'center'; g.textBaseline = 'middle';
-  SIGNS.forEach(([t, col, bg], i) => { const x = (i % 2) * 512, y = (i >> 1) * 128; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.strokeStyle = col; g.lineWidth = 6; g.shadowColor = col; g.shadowBlur = 14; g.strokeRect(x + 12, y + 12, 488, 104); let fs = 78; do { g.font = `400 ${fs}px Anton, Impact, sans-serif`; fs -= 3; } while (g.measureText(t).width > 440); g.fillStyle = col; g.fillText(t, x + 256, y + 69); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(t, x + 256, y + 69); cells.push([x / 1024, 1 - (y + 128) / 1024, 0.5, 0.125]); });
+  const rows = Math.ceil(SIGNS.length / 2), H = rows * 128, c = cv(1024, H), g = ctx(c), cells = []; g.textAlign = 'center'; g.textBaseline = 'middle';
+  SIGNS.forEach(([t, col, bg], i) => { const x = (i % 2) * 512, y = (i >> 1) * 128; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.strokeStyle = col; g.lineWidth = 6; g.shadowColor = col; g.shadowBlur = 14; g.strokeRect(x + 12, y + 12, 488, 104); let fs = 78; do { g.font = `400 ${fs}px Anton, Impact, sans-serif`; fs -= 3; } while (g.measureText(t).width > 440); g.fillStyle = col; g.fillText(t, x + 256, y + 69); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(t, x + 256, y + 69); cells.push([x / 1024, 1 - (y + 128) / H, 0.5, 128 / H]); });
   return { tex: texOf(c, true, false), cells };
 }
 export function posterAtlas() { // four billboards, 512x256 each

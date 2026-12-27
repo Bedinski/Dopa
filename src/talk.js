@@ -44,6 +44,14 @@ export const ME = {
   rob: ['Wallet. Now.', 'Empty your pockets, fucker.', 'Cash. Quick. Smile.', "This is a robbery. You're doing great.", "Everything you've got."],
   threat: ['Look at me again. I dare you.', "I'll wear your teeth.", 'You know who I am?', 'Kneecaps. Left or right?', "I've had a very bad day."],
   push: ['Did I fucking stutter?', 'Last chance, hero.', 'Wallet, or teeth. Pick.', 'Say no one more time.'],
+  warn: ['The next one has your name on it.', 'Oops. Missed. Want me to try again?', 'That was the polite bullet.', 'I only miss once.'],
+  exec: ['Anybody else?', 'Told you.', 'And that was me being nice.', 'Clean that up.'],
+  grab: ['You and me are going for a walk.', 'Congratulations. You are a shield.', 'Stay close. Closer.', "Don't take it personally."],
+  grabcop: ['Badge first, handsome.', 'Tell your friends to be nice.', "Now you're MY partner."],
+  breach: ['Oh, come ON!', 'Well. Shit.', 'So much for diplomacy.'],
+  heist: ['Nobody be a hero!', 'Hands! Up! You know the drill!', 'This is a robbery. Five stars if you behave.', "Everybody down! Not you, grandma. Fine, you too."],
+  high: ['Oh, that is GOOD.', 'I can hear colours.', 'Woo! Fuck! Woo!', 'Hello, old friend.'],
+  low: ['Oh no. Oh no, here it comes.', 'I want to lie down. Forever.', 'Everything is too loud.'],
 };
 /** two strangers, taking turns */
 export const CHATS = [
@@ -78,4 +86,43 @@ export const WORK = {
   punk: ['Eat the rich! They taste like shit!', 'Nice jacket. Did your mum pick it?', "Fuck you, fuck him, fuck that tree.", 'My band\'s called Tax Fraud.', 'No gods, no masters, got a light?'], punk_refuse: ['Rob a bank, class traitor!', "Property's theft! And so are you!"], punk_comply: ['Take it! Money\'s fake anyway!'],
   // what they say when you deal with them
   sold: ['Pleasure. No refunds.', "Don't chew. Just swallow.", 'Best decision you made today. Low bar.'], high: ["Atta boy. Don't operate a crane.", 'Give it ten seconds. Then run.', "If your teeth hum, that's normal."], tip: ["You didn't hear it from me.", 'Marked it on your map. Now shoo.', 'Go before somebody else does.'], thanks: ["You're alright. I'll tell the pigeons.", 'Finally! A patron of the arts!', "I'd hug you, but the lice."], freeze: ['HEY! Drop it! DROP IT!', 'Robbery? In front of ME?', 'Oh, for fuck\'s sake. FREEZE!'], turn: ['You touched one of ours!', 'Light this bitch up!', 'Oh you are SO dead!'],
+};
+
+/* ---------- robbing people the long way ---------- */
+export const MUG = {
+  stash: ['Okay! There is more in my sock!', 'Shit! Fine! The OTHER wallet!', 'My emergency money! This is the emergency!', "Jesus! Take my wife's too!"],
+  map: ["I know where there's a package! Just stop!", "I'll tell you where they hide the good shit!", 'There is a stash! I will show you! On the map!'],
+  empty: ["That's everything! I swear on my dog!", 'You already HAVE it all, you maniac!', 'I have a coupon! Do you want a coupon?!', 'I pissed myself. Happy?'],
+  leg: ['MY KNEE! You absolute PRICK!', 'AAAH! Take it! Take it all!', "I needed that leg! It was my FAVOURITE!", 'Fuck! FUCK! Here! HERE!'],
+};
+export const HOSTAGE = {
+  civ: ['I have a cat! Who will feed the cat?!', "Please. I'm a Capricorn.", "I'll do whatever you want! Not that! But most things!", 'Your breath smells like gunpowder.', "Not the hair! I just had it done!", 'Is this a prank? Where is the camera?'],
+  cop: ["You're making a big mistake, son.", 'Two weeks from retirement. Two. Weeks.', "They don't pay me enough. They'll tell you that themselves.", 'Easy. EASY. I coach little league.'],
+  gang: ["You're so fucking dead.", 'My boys will shoot right through me. They hate me!', "Okay, that's a good grip. Respect."],
+  robbed: ['Back pocket! BACK pocket!', "It's in the jacket! Ow! The JACKET!", 'You could have just asked!'],
+  hurt1: ['OW! My nose! My beautiful nose!', 'What the FUCK! I was cooperating!', 'They saw that! THEY SAW THAT!'],
+  hurt2: ['MY ARM! WHERE IS MY ARM?!', 'AAAAH! GIVE THEM WHAT THEY WANT!', "THAT'S MY BOWLING ARM!"],
+  hurt3: ["I'm cold. Why is it cold?", 'Tell my mother... tell her I was cool...', 'So much blood. Is that all mine?'],
+  brave: ['You know what? Fuck this.', "I've done two weeks of karate.", 'One... two...', 'I am NOT dying today.'],
+  broke: ['HA! KARATE, BITCH!', 'Get OFF me!', 'Not today, asshole!'],
+  free: ["Oh God. Oh thank God. You're a good person. Kind of.", "I'm telling EVERYONE about this!", 'Running! I am running!', "I'll never leave the house again."], freehurt: ['Hospital! Where is the HOSPITAL?!', 'I need that arm back!', "I'm suing! I'm suing EVERYBODY!"],
+  police: ['Let them go!', 'You have nowhere to run!', 'Nobody shoot! I said NOBODY!', "Put the gun down! Let's talk!", 'Hold your fire!', 'I have no shot!'],
+  me: ["I've got a friend here. They're shy.", 'Here is how this works. You pay, they breathe.', "Let's talk about what this one is worth."], mecop: ["One of yours. Slightly used.", 'Blue looks good on my new shield.', "What's the going rate for a cop?"],
+  deal: ['Pleasure doing business.', 'See? We can all be adults.', 'Leave it on the ground and back up.'], watch: ['Maybe you need motivation.', "You think I'm bluffing?", 'Listen closely. This is what no sounds like.'],
+};
+export const DRUG = {
+  moss: ['Dude. DUDE. Look at my hands.', 'Why are we even fighting?', 'You have a really kind face.', 'Is anybody else SO hungry?', 'I love you, man. Robbing and all.'],
+  eye: ['I WILL EAT YOUR FACE!', 'WHO LOOKED AT ME?!', 'EVERYBODY DIES!', 'I CAN SEE YOUR BONES!'],
+  snow: ['I HAVE A BUSINESS IDEA!', 'WHY IS EVERYBODY SO SLOW?!', 'GO GO GO GO GO!', 'I CAN RUN HOME! I LIVE IN OHIO!'],
+  jelly: ['The pavement is breathing!', 'Hello, tiny grandmother.', 'Get these lizards OFF me!', 'I am a beautiful lamp!', 'Dance with me, street lord!'],
+  knock: ['Ooh. Bedtime.', 'Just five minutes, Mum...', 'I am so... so...', 'Wait, why is the floor...'],
+};
+export const HEIST = {
+  hi: ['What do you need?', 'Touch it, you bought it.', 'Make it quick, I am on my break.'], bye: ['Look with your eyes.', 'Browse faster.', 'The door also works from the inside.'], bait: ['In the back? Give me a minute. Do not touch anything.', "I'll check. If something is missing, I know your face."], fence: ['Where did you... no. Do not tell me.', 'Beautiful. Still warm. I love it.'],
+  where: ["It's 14 digits long! I keep it by the computer. Why?", 'My memory is shit. It lives on the shelf in the back.', 'Written inside my coat. Clever, no? Why are you smiling?'],
+  warn: ['Hey! Staff only back there!', 'Can I HELP you?', 'Wrong door, buddy. Turn around.', 'You lost? The exit is THAT way.'], caught: ['THIEF! We got a fucking THIEF!', 'I KNEW it! I knew that face!', 'Hey! HEY! Hands where I can see them!'], junk: ['Old receipts', 'A sad sandwich', 'Somebody else\'s photo', 'Divorce papers', 'Half a password'],
+  yes: ['Okay! Okay! Insurance covers it!', 'Take it all! I only work here!', "Please! I'm on minimum wage!", 'Not again. Third time this month.'], giveup: ["I'm not dying for eleven bucks an hour.", 'Gun is down! Gun is DOWN!'], fight: ['Not in MY shop!', 'Come on then, motherfucker!', 'I have been WAITING for this!'],
+  brave: ['I can take them. I can take them.', 'Screw this!', 'I saw a video about this!', 'Somebody DO something! Fine, ME!'], dead: ['The button is dead! It is DEAD!', 'Why is nothing happening?!'],
+  till: ['The register! Here! Take the coins too!', 'That is everything from today! And yesterday!'], code: ['Four, one, nine, seven! That is the code! PLEASE!', 'The safe! My birthday! I am a Leo!', 'I will tell you the code! Just stop waving that!'], extra: ['There is a second drawer! Under the first drawer!', 'My boss skims! It is behind the calendar!'], empty: ['There is nothing left! Look at me!', 'You have it ALL! Go home!'], guard: ['Take the bullets. I never liked them.', 'Here! Ammo! I am a painter really!'],
+  dice: ['I saw it on the news. You looked thin. Well done.', 'Karat called me crying. Best call of my week.', 'Now THAT is shopping.'],
 };

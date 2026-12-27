@@ -10,11 +10,12 @@ const PARTS = {
 };
 const LIMBS = Object.keys(PARTS), MEAT = [0x7d0a0c, 0x9a1212, 0x560508, 0x9a1212, 0xb4473f, 0xe9dcc6], _d = new THREE.Object3D(), _c = new THREE.Color(), _v = new THREE.Vector3(), _q = new THREE.Vector3(), SIZE = 122;
 const bin = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, '#fff'); r.addColorStop(0.72, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
-const pick = (n) => LIMBS.slice().sort(() => rnd() - 0.5).slice(0, n);
+/** what comes off next: an arm, a leg, the other arm, the head, the last leg. Never the same order twice, never the same part twice */
+export const order = (cut = {}) => { const s = rnd() < 0.6 ? 'L' : 'R', o = s === 'L' ? 'R' : 'L', l = rnd() < 0.5 ? 'L' : 'R'; return ['arm' + s, 'leg' + l, 'arm' + o, 'head', 'leg' + (l === 'L' ? 'R' : 'L')].filter((k) => !cut[k]); };
 
 export class Gore {
   constructor(scene, fx, people, audio) {
-    this.scene = scene; this.fx = fx; this.people = people; this.audio = audio; this.k = 1; this.cache = {}; this.spurts = []; this.drops = new Sprites(scene, 760, bin(), false); this.ground = (x, z) => fx.ground(x, z);
+    this.scene = scene; this.fx = fx; this.people = people; this.audio = audio; this.k = 1; this.cache = {}; this.spurts = []; this.todo = []; this.drops = new Sprites(scene, 760, bin(), false); this.ground = (x, z) => fx.ground(x, z);
     { const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.8 + 0.25 * Math.sin(p.getX(i) * 9 + p.getY(i) * 7) + 0.15 * Math.sin(p.getZ(i) * 13); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); this.lump = g; this.wet = patch(new THREE.MeshStandardMaterial({ roughness: 0.22 }), { name: 'gun' }); this.N = 150; this.meat = new THREE.InstancedMesh(g, this.wet, this.N); this.meat.setColorAt(0, _c.set(0xffffff)); this.meat.castShadow = true; this.meat.frustumCulled = false; this.lumps = Array.from({ length: this.N }, () => ({ t: 9, life: 0 })); this.li = 0; for (let i = 0; i < this.N; i++) this.meat.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); scene.add(this.meat); this.red = patch(new THREE.MeshStandardMaterial({ color: 0x8c0a0c, roughness: 0.2 }), { name: 'gun' }); }
     // loose limbs, each with its own copy of the clothes and skin colours
     this.limbs = Array.from({ length: 20 }, () => { const m = people.loose(); m.visible = false; scene.add(m); return { m, t: 9, life: 0 }; }); this.bi = 0;
@@ -35,12 +36,28 @@ export class Gore {
   burst(p, dx, dz, sp = 6) {
     const x = p.x, y = p.y + 1.1, z = p.z; for (const q of LIMBS) this.sever(p, q, dx || rnd.range(-1, 1), dz || rnd.range(-1, 1), sp * rnd.range(0.6, 1.2)); this.spurts = this.spurts.filter((s) => s.p !== p); p.gibbed = true; p.pooled = true; p.actor.root.visible = false; this.chunks(x, y, z, 22, dx, dz, sp, 0.21); this.spray(x, y, z, 70, dx * 0.5, dz * 0.5, 8, 9, 0.44); this.streaks(x, z, 9, 0, 0, 5.5); this.fx.blood(x, z, null, rnd.range(3.4, 4.6), 0.5); this.audio?.gib(x, z); this.fx.shake = Math.max(this.fx.shake, 0.35);
   }
-  /** h: how it happened { kind, dx, dz, d, crit, rage, near } */
+  /** the next part goes in t seconds, so a body comes apart piece by piece and not all at once */
+  later(p, t, fn) { this.todo.push({ p, t, fn }); }
+  /** take n parts off one after another, then maybe blow up whatever is left */
+  apart(p, n, dx, dz, sp, gap = 0.13, pop = 0) {
+    const L = order(p.actor.cut).slice(0, n); L.forEach((k, i) => { const f = () => { this.sever(p, k, dx || rnd.range(-1, 1), dz || rnd.range(-1, 1), sp * rnd.range(0.7, 1.2)); this.audio?.gib(p.x, p.z); }; if (i) this.later(p, i * gap, f); else f(); });
+    if (pop) this.later(p, Math.max(1, L.length) * gap + pop, () => this.burst(p, dx, dz, sp));
+  }
+  /** somebody still standing loses a part. Returns which one, or null when they are not that hurt yet */
+  maim(p, share, h = {}) {
+    if (this.k < 1) return null; const cut = p.actor.cut, n = Object.keys(cut).length; if (n > 1 || share > (n ? 0.32 : 0.62) || (p.maimT || -9) > this.fx.time - 0.22) return null; p.maimT = this.fx.time;
+    const L = order(cut), k = n ? L.find((q) => q.startsWith('leg')) : L[0]; if (!k) return null; this.sever(p, k, h.dx || 0, h.dz || 0, 5); this.audio?.gib(p.x, p.z); return k;
+  }
+  /** h: how it happened { kind, dx, dz, d, crit, rage, near, exec } */
   death(p, h = {}) {
-    const dx = h.dx || 0, dz = h.dz || 0, R = h.rage ? 0.35 : 0, u = rnd() - R, y = p.y + 1.3; p.actor.bld.value = Math.max(p.actor.bld.value, 0.45); this.spray(p.x, y, p.z, 26, dx, dz, 6, 6, 0.34); this.streaks(p.x, p.z, 4, dx, dz, 5); if (this.k < 1) return;
-    if (h.kind === 'fire') return; if (h.kind === 'bite') { for (const q of pick(1)) this.sever(p, q, dx, dz, 4); this.audio?.gib(p.x, p.z); return; } if (h.kind === 'blast') return this.burst(p, dx, dz, 9); if (h.kind === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); if (h.d > 19 && u < 0.55) return this.burst(p, dx, dz, 9); for (const q of pick(h.d > 13 ? 3 : 1)) this.sever(p, q, dx, dz, 7); }
-    else if (h.kind === 'shotgun' && h.near) { if (u < 0.55) return this.burst(p, dx, dz, 8); for (const q of pick(2)) this.sever(p, q, dx, dz, 7); } else if (h.crit) this.sever(p, 'head', dx, dz, 5, rnd() < 0.6); else if (h.kind === 'fists') { if (u < 0.35) this.sever(p, 'head', dx, dz, 6); else this.chunks(p.x, y + 0.3, p.z, 5, dx, dz, 4, 0.06); } else if (h.boss) for (const q of pick(3)) this.sever(p, q, dx, dz, 6);
-    else if (u < 0.6) { if (rnd() < 0.45) this.sever(p, 'head', dx, dz, 4, rnd() < 0.55); else for (const q of pick(rnd() < 0.25 ? 2 : 1)) this.sever(p, q, dx, dz, 5); } else this.chunks(p.x, y, p.z, 4, dx, dz, 4, 0.1);
+    const dx = h.dx || 0, dz = h.dz || 0, u = rnd(), y = p.y + 1.3, k = h.kind; p.actor.bld.value = Math.max(p.actor.bld.value, 0.45); if (k === 'bleed') { this.fx.blood(p.x, p.z, null, rnd.range(1.6, 2.4), 0.6); return; }
+    this.spray(p.x, y, p.z, 26, dx, dz, 6, 6, 0.34); this.streaks(p.x, p.z, 4, dx, dz, 5); if (this.k < 1 || k === 'fire') return;
+    if (h.exec) { this.sever(p, 'head', dx, dz, 6, true); this.spray(p.x, p.y + 1.7, p.z, 46, dx, dz, 7, 8, 0.4); this.streaks(p.x, p.z, 7, dx, dz, 6, 0.4); this.audio?.gib(p.x, p.z); return; }
+    if (k === 'blast') return this.apart(p, 3, dx, dz, 8, 0.12, 0.16);
+    if (k === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); return this.apart(p, h.d > 19 ? 3 : h.d > 13 ? 2 : 1, dx, dz, 7, 0.14, h.d > 19 && u < 0.5 ? 0.18 : 0); }
+    if (k === 'shotgun' && h.near) return this.apart(p, u < 0.5 ? 3 : 2, dx, dz, 7, 0.12, u < 0.5 ? 0.16 : 0);
+    if (k === 'bite') return this.apart(p, 1, dx, dz, 4); if (h.boss) return this.apart(p, 5, dx, dz, 6, 0.22, 0.4); if (h.rage) return this.apart(p, 3, dx, dz, 6, 0.12, 0.2);
+    if (k === 'fists') { if (u < 0.3) this.sever(p, 'head', dx, dz, 6); else this.chunks(p.x, y + 0.3, p.z, 5, dx, dz, 4, 0.06); } else if (h.crit) this.sever(p, 'head', dx, dz, 5, u < 0.4); else if (u < 0.7) return this.apart(p, u < 0.3 ? 2 : 1, dx, dz, 5, 0.16); else this.chunks(p.x, y, p.z, 4, dx, dz, 4, 0.1);
     this.audio?.gib(p.x, p.z);
   }
   /** boots and tyres carry it with them */
@@ -50,6 +67,7 @@ export class Gore {
   }
   update(dt, P) {
     this.drops.u.uK.value = this.fx.smoke.u.uK.value; this.drops.u.uAmb.value = this.fx.smoke.u.uAmb.value; this.drops.update(dt); if (dt && P) this.tracks(P); const t = this.fx.time;
+    if (dt && this.todo.length) { const L = this.todo; this.todo = L.filter((q) => (q.t -= dt) > 0); for (const q of L) if (q.t <= 0 && !q.p.gone && !q.p.gibbed) q.fn(); }
     for (const s of this.spurts) { s.t -= dt; if (s.p.gone || s.p.gibbed) { s.t = 0; continue; } if (!s.p.actor.root.visible || !dt) continue; s.n -= dt; if (s.n > 0) continue; s.n = 0.035; const b = s.p.actor.bones[s.b]; b.getWorldPosition(_v); b.parent.getWorldPosition(_q); const pump = 0.35 + 0.65 * Math.max(0, Math.sin(t * 11)), l = _v.distanceTo(_q) || 1, ux = (_v.x - _q.x) / l, uz = (_v.z - _q.z) / l; this.spray(_v.x, _v.y, _v.z, 3, ux, uz, 2.6 * pump, 5.5 * pump * Math.min(1, s.t), 0.24); if (rnd() < 0.09) this.fx.blood(_v.x + ux * pump * 1.6 + rnd.range(-0.3, 0.3), _v.z + uz * pump * 1.6 + rnd.range(-0.3, 0.3), null, rnd.range(0.4, 0.9), 0.2); } this.spurts = this.spurts.filter((s) => s.t > 0);
     this.meat.visible = this.lumps.some((b) => b.t <= b.life + 0.1);
     if (dt) this.lumps.forEach((b, i) => { if (b.t > b.life + 0.1) return; b.t += dt; if (!b.still) { b.vy -= 16 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const g = this.ground(b.x, b.z) + b.s * 0.25; if (b.y < g) { b.y = g; if (b.wet) { b.wet = false; this.fx.blood(b.x, b.z, null, b.s * rnd.range(2.5, 4.5), 0.1); } b.vy = b.vy < -3 ? -b.vy * 0.28 : 0; b.vx *= 0.5; b.vz *= 0.5; b.wx *= 0.3; if (!b.vy && Math.hypot(b.vx, b.vz) < 0.2) b.still = true; } b.rx += b.wx * dt; } const f = b.t > b.life ? 0 : Math.min(1, (b.life - b.t) * 1.5); if (b.t > b.life) b.still = false; _d.position.set(b.x, b.y, b.z); _d.rotation.set(b.rx, b.ry, 0); _d.scale.set(b.s * f, b.s * b.k * f, b.s * 0.8 * f); _d.updateMatrix(); this.meat.setMatrixAt(i, _d.matrix); this.meat.instanceMatrix.needsUpdate = true; });
