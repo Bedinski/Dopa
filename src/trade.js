@@ -3,14 +3,14 @@
 import { cellC, kindAt } from './city.js';
 import { clamp, dist, rnd, money } from './util.js';
 
-const HOODS = { docks: ['The Docks', 1, 6], old: ['Old Town', 0, 2], park: ['Sunset Park', 0, 3], mid: ['Midtown', 3, 0], centre: ['Downtown', 4, 3], beach: ['Ocean Strip', 6, 2] };
+export const HOODS = { docks: ['The Docks', 1, 6], old: ['Old Town', 0, 2], park: ['Sunset Park', 0, 3], mid: ['Midtown', 3, 0], centre: ['Downtown', 4, 3], beach: ['Ocean Strip', 6, 2] };
 // base price, then how each neighbourhood feels about it
 export const GOODS = {
-  moss: { name: 'Moss', sub: 'Smells like a wet dog', base: 24, c: '#8fd077', k: { park: 0.55, docks: 0.85, old: 1, mid: 1.2, centre: 1.35, beach: 1.6 } },
-  eye: { name: 'Red-eye', sub: 'Pills. Nobody blinks', base: 60, c: '#ff7a62', k: { old: 0.6, mid: 0.85, docks: 1, park: 1.05, beach: 1.3, centre: 1.6 } },
-  knock: { name: 'Knock', sub: 'Lights out', base: 42, c: '#9aa8e8', k: { mid: 0.6, beach: 0.9, docks: 1, centre: 1.05, park: 1.35, old: 1.6 } },
-  jelly: { name: 'Jelly', sub: 'The walls wave back', base: 82, c: '#e58cff', k: { beach: 0.6, park: 0.85, old: 0.95, centre: 1.1, docks: 1.35, mid: 1.6 } },
-  snow: { name: 'Snowcone', sub: 'Not for children', base: 115, c: '#9fd8ff', k: { docks: 0.6, centre: 0.9, park: 0.95, mid: 1, old: 1.2, beach: 1.55 } },
+  moss: { name: 'Moss', sub: 'Slows everything down', base: 24, c: '#8fd077', k: { park: 0.55, docks: 0.85, old: 1, mid: 1.2, centre: 1.35, beach: 1.6 } },
+  eye: { name: 'Red-eye', sub: 'Pills. Pure anger', base: 60, c: '#ff7a62', k: { old: 0.6, mid: 0.85, docks: 1, park: 1.05, beach: 1.3, centre: 1.6 } },
+  knock: { name: 'Knock', sub: 'Puts you to sleep', base: 42, c: '#9aa8e8', k: { mid: 0.6, beach: 0.9, docks: 1, centre: 1.05, park: 1.35, old: 1.6 } },
+  jelly: { name: 'Jelly', sub: 'You see things', base: 82, c: '#e58cff', k: { beach: 0.6, park: 0.85, old: 0.95, centre: 1.1, docks: 1.35, mid: 1.6 } },
+  snow: { name: 'Snowcone', sub: 'Fast, then you crash', base: 115, c: '#9fd8ff', k: { docks: 0.6, centre: 0.9, park: 0.95, mid: 1, old: 1.2, beach: 1.55 } },
 };
 export const MARKETS = Object.keys(HOODS).map((id) => { const [name, i, j] = HOODS[id], e = id === 'old' ? [20.8, 0] : [0, 20.8]; return { id, name, x: cellC(i) + e[0], z: cellC(j) + e[1] }; });
 export const hoodOf = (x, z) => { const k = kindAt(x, z); return x > 212 || !k || k === 'B' ? 'beach' : 'IJC'.includes(k) ? 'docks' : 'OG'.includes(k) ? 'old' : 'DP'.includes(k) ? 'centre' : k === 'K' ? 'park' : 'mid'; };
@@ -37,7 +37,7 @@ export class Trade {
 
   update(dt) {
     const G = this.G, s = G.sim; for (const k in this.push) this.push[k] -= this.push[k] * Math.min(1, dt / 110); if (this.rush && (G.jobs.cur || s.room)) this.rush.end += dt; if (!this.open || s.room) return;
-    if (this.rush && s.t > this.rush.end) { if (G.way?.rush) G.way = null; this.rush = null; } if (!this.rush && !G.jobs.cur && !s.stars && (this.rushT -= dt) <= 0) { this.rushT = 330; const F = s.focus(), M = rnd.pick(MARKETS.filter((m) => dist(m.x, m.z, F.x, F.z) > 90)), g = rnd.pick(Object.keys(GOODS)); this.rush = { h: M.id, g, end: s.t + 240 }; G.ui.call('dice', 'Dice', `${M.name} is dry. They will pay double for ${GOODS[g].name}. Four minutes, darling.`); }
+    if (this.rush && s.t > this.rush.end) { if (G.way?.rush) G.way = null; this.rush = null; } if (!this.rush && !G.jobs.cur && !s.stars && (this.rushT -= dt) <= 0) { this.rushT = 330; const F = s.focus(), M = rnd.pick(MARKETS.filter((m) => dist(m.x, m.z, F.x, F.z) > 90)), g = rnd.pick(Object.keys(GOODS)); this.rush = { h: M.id, g, end: s.t + 240 }; G.ui.call('dice', 'Dice', `Nobody in ${M.name} can get ${GOODS[g].name}. They'll pay double for the next four minutes.`); }
     // somebody works every market while you are anywhere near it
     if ((this.scan -= dt) > 0) return; this.scan = 0.5; const F = s.focus(); for (const m of MARKETS) { const d = dist(m.x, m.z, F.x, F.z), p = m.man; if (p && (p.gone || p.dead)) { if (p.dead) m.shut = s.t + 75; m.man = null; continue; } if (p && d > 80) { p.keep = false; s.removePed(p); m.man = null; } if (!p && d < 58 && s.t > (m.shut || 0) && (this.fresh || !s.onScreen(m.x, m.z, 1))) { s.freeActor(); m.man = s.addPed({ ...G.life.make('dealer', { x: m.x, z: m.z }), star: null, keep: true, h: Math.atan2(m.x - cellC(Math.round((m.x + 180) / 60)), m.z - cellC(Math.round((m.z + 180) / 60))) }); } } this.fresh = false;
   }

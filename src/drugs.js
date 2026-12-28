@@ -1,6 +1,7 @@
 // Everything in the bag can be sold, swallowed or thrown. Taking one gives you something and costs you something. Thrown, it
 // bursts into a cloud and does the same to whoever is standing in it. Doses pile up: three quick ones and you are on the floor.
 import { clamp, dist, d2, damp, rnd } from './util.js';
+import { speak } from './moment.js';
 import { groundY } from './city.js';
 import { GOODS } from './trade.js';
 import { TOSS } from './toss.js';
@@ -55,15 +56,15 @@ export class Drugs {
   burst(k, x, z) { const G = this.G, s = G.sim; this.clouds.push({ k, x, z, y: s.room ? 0 : groundY(x, z), R: REACH, t: 4.5, T: 4.5, n: 0 }); if (this.clouds.length > 4) this.clouds.shift(); G.audio.glass(x, z); G.audio.whoosh(); const C = DOPE[k].c; s.fx.puffs?.(x, 0.6, z, 10, { r: C[0], gr: C[1], b: C[2] }); }
   dose(p, k) {
     const G = this.G, s = G.sim; if (p.dead || p.gone || p.isPlayer || p.lame || ['crew', 'npc', 'host'].includes(p.role) || p.high?.k === k || p.god) return false; const boss = p.boss && k !== 'moss'; if (boss) { if (!(p.dizzy > s.t)) { p.dizzy = s.t + 6; p.stun = 1.4; } return false; }
-    if (p.high) this.wake(p, true); p.high = { k, t: DOPE[k].them * (p.boss ? 0.25 : p.elite ? 0.5 : 1), n: rnd() }; p.wind = 0; p.burst = 0; p.aim = 0; p.mouthy = false; p.deal = null; p.waveT = 0; p.wx = undefined; p.mad = k === 'eye'; if (p.role === 'ped') { p.pin = false; p.state = 'idle'; p.t = 1e3; } p.doing = null; G.daily('dose'); G.save.stats.dosed = (G.save.stats.dosed || 0) + 1; if (p.role !== 'gang') s.crime(p.role === 'cop' ? 5 : 1.5); G.heist?.dosed?.(p, k); if (rnd() < 0.6) G.ui.say(p, rnd.pick(SAY[k]), 2.2); return true;
+    if (p.high) this.wake(p, true); p.high = { k, t: DOPE[k].them * (p.boss ? 0.25 : p.elite ? 0.5 : 1), n: rnd() }; p.wind = 0; p.burst = 0; p.aim = 0; p.mouthy = false; p.deal = null; p.waveT = 0; p.wx = undefined; p.mad = k === 'eye'; if (p.role === 'ped') { p.pin = false; p.state = 'idle'; p.t = 1e3; } p.doing = null; G.daily('dose'); G.save.stats.dosed = (G.save.stats.dosed || 0) + 1; if (p.role !== 'gang') s.crime(p.role === 'cop' ? 5 : 1.5); G.heist?.dosed?.(p, k); if (rnd() < 0.6) G.ui.say(p, speak(this.G, SAY[k]), 2.2); return true;
   }
   /** it wears off, and they are not grateful */
   wake(p, soft) { const s = this.G.sim, P = s.player; p.high = null; p.mad = false; p.prey = null; p.doing = null; p.out = false; if (soft) return; p.stun = 0.3; p.cd = 1; if (p.shop) return; if (p.role === 'ped') { p.state = 'flee'; p.t = 7; p.fx = P.x; p.fz = P.z; } }
   /** a dosed person's whole mind. True while it is in charge */
   think(p, dt, D) {
     const s = this.G.sim, H = p.high; if ((H.t -= dt) <= 0) { this.wake(p); return false; } const k = H.k; if (k === 'knock' || (k === 'snow' && H.t < 7)) { if (!p.out) { p.out = true; p.doing = null; this.G.audio.thud?.(p.x, p.z); } return true; } if (p.state === 'held' && p.deal) return true;
-    if (k === 'moss') { p.doing = 'sway'; if (D < 12 && rnd() < dt * 0.12) this.G.ui.say(p, rnd.pick(SAY.moss), 2); return true; }
-    if (k === 'jelly') { p.doing = 'dance'; p.h += dt * 2.4 * (H.n < 0.5 ? 1 : -1); if (p.w !== 'fists' && p.role !== 'ped' && (H.g = (H.g ?? 1.2) - dt) <= 0) { H.g = rnd.range(0.9, 2); const a = Math.atan2(s.player.x - p.x, s.player.z - p.z) + rnd.range(1.2, 5); p.shot = 0.25; p.h = a; s.shoot(p, a, p.w, 0.5); } if (rnd() < dt * 0.12) this.G.ui.say(p, rnd.pick(SAY.jelly), 2); return true; }
+    if (k === 'moss') { p.doing = 'sway'; if (D < 12 && rnd() < dt * 0.12) this.G.ui.say(p, speak(this.G, SAY.moss), 2); return true; }
+    if (k === 'jelly') { p.doing = 'dance'; p.h += dt * 2.4 * (H.n < 0.5 ? 1 : -1); if (p.w !== 'fists' && p.role !== 'ped' && (H.g = (H.g ?? 1.2) - dt) <= 0) { H.g = rnd.range(0.9, 2); const a = Math.atan2(s.player.x - p.x, s.player.z - p.z) + rnd.range(1.2, 5); p.shot = 0.25; p.h = a; s.shoot(p, a, p.w, 0.5); } if (rnd() < dt * 0.12) this.G.ui.say(p, speak(this.G, SAY.jelly), 2); return true; }
     if (k === 'snow') { H.a = (H.a ?? rnd() * 6.28) + Math.sin(s.t * 2 + p.born) * dt * 3; if (s.hitStatic(p.x + Math.sin(H.a) * 1.2, p.z + Math.cos(H.a) * 1.2, 0.4)) H.a += 1.9; s.walkTo(p, p.x + Math.sin(H.a) * 5, p.z + Math.cos(H.a) * 5, 8.4, dt); return true; }
     // Red-eye: whoever is closest, friend or not
     let q = p.prey; if (!q || q.dead || q.gone || q.car || dist(q.x, q.z, p.x, p.z) > 20) { q = null; let bd = 20; for (const o of [...s.peds, s.player]) { if (o === p || o.dead || o.gone || o.car || o.fly || !o.room !== !p.room && !o.isPlayer || o.role === 'npc' || o.role === 'host') continue; const d = dist(o.x, o.z, p.x, p.z) * (o.isPlayer ? 2.2 : 1); if (d < bd && s.los(p.x, p.z, o.x, o.z)) { bd = d; q = o; } } p.prey = q; }
@@ -81,7 +82,7 @@ export class Drugs {
   }
   hand() { const G = this.G; G.audio.click(); G.ui.tip('Press and hold a spot. Let go to throw.', 4); }
   get full() { return this.any || this.G.toss.left > 0; }
-  sheet() { const G = this.G; if (!this.full || G.m !== 'play') return false; G.mode('pause'); G.audio.ui(); G.ui.sheet('Pockets', (b) => { if (this.tox > 40) G.ui.text(b, this.tox + DOSE > 100 ? 'Your heart is a drum solo. One more and you drop.' : 'You are already flying.'); this.rows(b, () => G.ui.close()); }, () => { G.mode('play'); G.store(); }); return true; }
+  sheet() { const G = this.G; if (!this.full || G.m !== 'play') return false; G.mode('pause'); G.audio.ui(); G.ui.sheet('Pockets', (b) => { if (this.tox > 40) G.ui.text(b, this.tox + DOSE > 100 ? 'Your heart is racing. One more and you drop.' : 'You are already flying.'); this.rows(b, () => G.ui.close()); }, () => { G.mode('play'); G.store(); }); return true; }
   /** a thin bar under the others: how long it still works */
   bar() { let b = null; for (const k in this.on) { const o = this.on[k], f = o.t / (o.ebb ? DOPE[k].ebb : DOPE[k].T); if (!b || (b.ebb && !o.ebb) || (b.ebb === o.ebb && f > b.f)) b = { f, ebb: o.ebb, c: o.ebb ? '#8a8078' : GOODS[k].c }; } return b; }
 }

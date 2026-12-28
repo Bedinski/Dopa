@@ -1,158 +1,217 @@
-// What the street says. Keep every line under about 40 characters: it has to fit in a bubble and be read at a run.
+// What the street says. Three rules, because breaking them is how dialogue turns into noise:
+//   1. A line is about something that is happening: you, the place, the hour, or whatever the speaker is busy with.
+//   2. It is what that person would say. Nothing random, no joke that could come from anybody anywhere.
+//   3. It fits in a bubble, 48 characters at most, and can be read at a run.
+// A line may ask for its moment with tags in front: 'night,beach|Beach is better at night.' See src/moment.js.
 // Moods: rude, nervous, friendly, tough, drunk, posh. `any` is mixed in with whatever the mood has.
 export const MOODS = ['rude', 'rude', 'rude', 'nervous', 'nervous', 'friendly', 'friendly', 'tough', 'tough', 'drunk', 'posh'];
 
 export const SAY = {
+  /** you walk past, nothing much going on */
   pass: {
-    any: ['This city smells like piss and money.', 'Nice jacket. Whose is it?', 'You lost?', "It's too hot for this shit.", 'My landlord can choke.'],
-    rude: ['The fuck are you looking at?', 'Move it, dipshit.', 'Nice face. Shame about it.', 'Oh great. Another asshole.', "Walk faster or don't walk.", 'Did you get dressed in the dark?', 'Keep staring, see what happens.', 'You walk like you owe money.'],
-    nervous: ["I don't have any cash. Just saying.", 'Please keep walking. Please.', "I'm not looking at you.", 'Oh god. Oh no. Hi.', 'My therapist said go outside. Idiot.', 'Is it always this shooty here?'],
-    friendly: ['Hey! Love the hair.', 'Try the noodles. Skip the meat.', 'Morning! Or whatever it is.', 'You look like trouble. I like it.', "Stay safe, yeah? It's a shithole.", 'Hey, you dropped your dignity. Kidding!'],
-    tough: ['Wrong block, sweetheart.', "I've buried bigger.", 'Got a problem? Want one?', "You're brave. Or fucking stupid.", 'Eyes front.'],
-    drunk: ['I love you. Who are you?', "I'm not drunk. The street's drunk.", 'Hold this. Wait, hold what?', "I pissed on a cop car! It's still wet!", 'Shhh. The pigeons are listening.', "Where's my other shoe?"],
-    posh: ["I'm on the board. Of everything.", 'Do not breathe on the suit.', "I've paid more for parking.", 'Security? Where is security?', 'How rustic. A criminal.'],
+    any: [
+      "rain|I should've brought a coat.", "rain|It's really coming down.", 'noon,dry,!inside|Ninety-five degrees out here.', 'day,dry|Too hot to argue with anybody.', "late|Nobody good is out at this hour.", 'late|Last bus left an hour ago.', "morning|I haven't even had coffee yet.", 'evening|Finally off work.',
+      "mine|It's been quiet since you took this block.", 'mine,known|Your people walked my mom home last night.', 'rival|Careful. This block belongs to {crew}.', "rival|{crew} run this corner. Keep moving.",
+    ],
+    rude: ['What are you looking at?', "Move. I'm walking here.", 'Do I know you? No? Then fuck off.', "You're in my way.", 'Say something or keep walking.', 'nobody|Another one off the night bus.', "known|I know who you are. I don't care.", 'centre|Stand to the side. How hard is it?', "rain|Splash me and you're buying me shoes.", 'late|What do you want at this hour?'],
+    nervous: ["I don't want any trouble.", "I don't have anything on me.", 'Sorry. You go first.', "I'm just walking home.", "late|I shouldn't have walked tonight.", 'armed|Please point that somewhere else.', 'old|I hate cutting through Old Town.', "known|I'm not looking. I swear.", 'docks|This part of town scares me.', "baron|The Baron's guys were just here."],
+    friendly: ['morning|Morning.', 'evening|Evening.', 'How you doing?', 'day,dry|Good day for the beach.', 'rain|Stay dry, okay?', "day|Lou's place does a good lunch.", 'late|Get home safe.', "nobody|New here? It's not so bad.", 'known|Hey. Good to see you.', 'beach|Water looks good today.', 'park|I come here to clear my head.', 'dog|Can I pet your dog?'],
+    tough: ["You don't want to stop here.", 'Wrong street, friend.', 'baron|This street pays the Baron.', "gone|Baron's gone. We watch this block now.", "armed|Mine's in my waistband. Think about it.", 'known|Respect. Now keep moving.', 'Eyes forward.', 'docks|You work here? No? Then move.', "nobody|I don't know your face."],
+    drunk: ["I'm fine. I just need a wall.", 'late|They stopped serving me. Me!', 'night|One more, then I go home.', "day|It's five o'clock somewhere.", "morning|I haven't been to bed yet.", 'You got a car? I need a ride.', 'Which way is up? I live up.', 'rain|When did it start raining?', "known|I know you! You're... you're somebody."],
+    posh: ['Careful with the suit.', "day|I'm late for a meeting.", "Don't touch me, please.", 'I knew I should have taken a cab.', 'night|My driver is two minutes away.', 'armed|I have a wallet. Be sensible.', 'known|We have a friend in common, I believe.', 'boss|If you need a lawyer, call my office.', 'old|I took a wrong turn.', 'centre|I own the fourteenth floor.'],
   },
-  known: { any: ["It's them. Don't stare.", 'Heard what you did. Fuck me.', 'My cousin wants to work for you.', "I didn't see a damn thing.", 'You need anything, you ask.'] },
-  boss: { any: ['Boss.', 'The whole city is yours, boss.', 'I named my dog after you.', 'Whoever it was, they deserved it.', "Fuck the mayor. You've got my vote."] },
-  bump: { any: ['Watch it!', 'Ow! What the fuck?', "I'm walking here, asshole!", 'Use your fucking eyes!'], nervous: ['Sorry! Sorry. Sorry.', 'My fault! Totally mine!'], tough: ['Do that again. Please.', "You just used up your one."], drunk: ['Are we dancing?', 'Whoa. Did you see that wall?'], posh: ['That was Italian!', "You'll hear from my lawyer."] },
-  carnear: { any: ['Learn to drive, asshole!', 'Holy fucking shit!', 'There are PEOPLE here!', "I'll have your plates, dickhead!", 'Nice driving, grandma!'], drunk: ['Again! Do it again!'] },
-  crash: { any: ['My car! You fucking animal!', 'Are you blind or just stupid?', "I just paid that off!", "You're paying for that, shithead!", 'Who gave you a licence?!'] },
-  jacked: { any: ["That's my fucking car!", 'Not again! That is twice this week!', "There's a baby seat! No baby! But still!", 'Fine! The brakes are shit anyway!', "I hope it stalls, you prick!"] },
-  hit: { any: ['Ow! Fuck!', 'What is wrong with you?!', 'My nose! My fucking nose!', 'Help! Somebody! Anybody!', "I'll sue! I'll fucking sue!"] },
-  body: { any: ['Is that guy dead?', 'Oh fuck. Oh fuck, oh fuck.', "That's a lot of blood.", "I'm gonna be sick.", 'So... is anyone taking his shoes?', 'Nope. Nope. Nope.'], tough: ['Seen worse. Not today, though.'], posh: ['Somebody should clean that up.'], drunk: ["He's sleeping. Shhh.", 'Get up, buddy. Buddy?'] },
-  film: { any: ['This is going online RIGHT now.', 'Do something crazy! I am live!', 'Oh, this is so many views.'] },
-  blood: { any: ['Is that... your blood?', 'You got a little something. Everywhere.', 'Jesus. Rough day at work?', "That won't come out, you know."] },
-  wanted: { any: ["They're over here, officer!", 'You are so fucked.', "Don't stand near me!", 'Run, you idiot!', "I'm not a witness! I'm not!"] },
-  rain: { any: ['Of course it rains. Of fucking course.', "I'm soaked to the arse."] },
-  phone: { any: ['No, YOU hang up. No. Seriously. Bye.', 'I told him: cash, or your knees.', "Mum, I'm fine. Those are fireworks.", 'He left me for his dentist!', "I can't talk, I'm at a funeral.", "Is it legal? What's legal?", 'Tell her the goat is dead.', "It burns when I... I'll call back."], posh: ['Sell it. Sell her, too. The boat.', 'Then fire his whole family.'] },
-  smoke: { any: ["Quitting tomorrow.", 'Got a light? No? Useless.'] },
-  robbed: { any: ['You already took everything!', "I've got lint. Want lint?", 'Again? Fuck me, get a job!'] },
-  comply: { any: ['Okay! Okay! Take it!', 'Jesus, here! Here!', "It's all I've got, I swear!", 'Fuck! Fine! Take it!'], nervous: ["Don't kill me, I have a cat!", 'Take it! Take my shoes!', "I think I've peed. Take it."], rude: ['Hope you choke on it.', 'Buy yourself a personality.'], tough: ["Enjoy it. I'll remember you."], friendly: ['You could have just asked!'], drunk: ['Is this a tip? Do I tip you?'], posh: ["It's a card. Do you take card?", 'Fine. I make that in a minute.'] },
-  refuse: { any: ['No. Fuck off.', "You haven't got the balls."], rude: ['Rob these nuts.', 'Get a job, you sack of shit.', 'With that haircut? No.'], tough: ['Make me.', 'I will feed you that hand.'], posh: ["Don't be absurd.", 'Do you know who I am?'], friendly: ["Aw, no thanks!"], drunk: ["Can't rob me. I'm invisible."], nervous: ['I... no? Is no okay?'] },
-  thought: { any: ["Yeah. That's what I thought.", 'All mouth. Pathetic.', 'Run along, big man.'] },
-  fight: { any: ['Wrong one, bitch!', 'Oh, you want to go?!', "I've been waiting for this all day!", 'Come here, you little shit!'] },
-  gun: { any: ['Mine is bigger, asshole!', 'Surprise, motherfucker!', 'Everybody in this city is armed, dumbass!'] },
-  run: { any: ['Nope! Fuck this!', 'HELP! THIEF! MURDERER!', "You'll never take me alive!", 'AAAAAAH!'] },
-  after: { any: ["I'm telling everyone!", 'Worst. City. Ever.', 'I hate it here!', 'I hope you get crabs!', 'My wife is going to kill me!'] },
-  beg: { any: ["Please! I've got kids! Two! Three!", "I'll do anything! Not that!", 'Not the face! It pays my rent!', "I'm nobody! Ask anyone!"], tough: ['Alright. Alright! We are cool.'], posh: ["I'll wire you money! Name it!"], drunk: ["I'm so sober now."] },
-  snitch: { any: ["There's a stash! I'll show you! Map!", 'Okay! I know where something is!', "I'll tell you where he hides it!"] },
-  tribute: { any: ["Here! We're good, right? Right?", 'Take it. For the... protection.', 'Consider it a gift, you maniac.'] },
-  witness: { any: ['Oh shit, a robbery!', "I'm not getting involved.", 'Somebody call somebody!', 'In broad daylight? Classy.', 'Get his watch too!'] },
-  swing: { any: ["That's for my sister!", 'Say it again! SAY IT AGAIN!'] },
+  bump: { any: ['Hey! Watch it!', "Look where you're going!", 'Jesus, slow down!', 'You almost knocked me over!'], rude: ['Use your eyes, asshole!', 'Say sorry, then!'], nervous: ['Sorry! My fault.', "Sorry, sorry. I'm going."], tough: ['Do that again and see.', 'You got one of those. One.'], drunk: ['Whoa. Who pushed me?', 'Did we just meet?'], posh: ["That's a nine-hundred-dollar jacket!", 'Unbelievable.'], friendly: ['Whoa! You okay?'] },
+  carnear: { any: ['Slow down!', 'You almost killed me!', 'There are kids on this street!', "That's a sidewalk, not a road!", 'Learn to drive, asshole!', 'night|Turn your lights on!', "rain|It's wet out, slow down!"], drunk: ['Taxi! Hey! Taxi!'], posh: ["I'm calling somebody about you!"] },
+  crash: { any: ['Look what you did to my car!', 'Brakes! Ever heard of brakes?', "That's a brand-new bumper!", "You're paying for that!", 'I got your plate number!', 'known|Forget it. I know who you are. Forget it.'] },
+  jacked: { any: ["Hey! That's my car!", 'Get out of my car!', 'Somebody stop them!', 'My phone is in there!', "I've only had it a week!", "armed|Okay! Take it! Don't shoot!"] },
+  hit: { any: ['Ow! What was that for?!', 'Stop! Stop it!', 'You broke my nose!', 'Somebody help me!', 'What did I do to you?!'], tough: ["That's all you got?"], rude: ["You're dead, asshole!"] },
+  hitgun: { any: ["I'm hit! I'm hit!", 'You shot me!', "I'm bleeding! Somebody help!", 'Oh God, oh God, oh God!'] }, hitcar: { any: ['You ran me over!', 'My back! My back!', 'You drove right into me!'] }, hitbite: { any: ['Get it off me! Get it OFF!', 'Call off your dog!'] }, hitfire: { any: ["I'm on fire! I'm on FIRE!", 'Put it out! Put it out!'] },
+  /** somebody finds a body */
+  body: { any: ['Oh my God. Are they dead?', 'Somebody call an ambulance!', "Don't look. Keep walking.", "I'm going to be sick.", "There's so much blood."], tough: ["Seen it before. Keep walking.", 'They must have owed somebody.'], posh: ["I can't be seen here."], drunk: ['Hey. Hey, buddy. Get up.'], nervous: ["I didn't see it. I didn't see anything.", 'I want to go home.'], rude: ['Not my problem.'] },
+  film: { any: ['Are you getting this?', "Nobody's going to believe me.", 'This is going online.', "Stay back, I'm filming."] },
+  wanted: { any: ['Police! Over here!', "They're looking for you!", "Don't come near me!", 'Stay away from me!'], friendly: ['known|Side street. Go. I saw nothing.', "They're right behind you!"], tough: ['Two blocks back. Move.', "Don't bring that here."], nervous: ["I'm not with them! I'm not!", 'Please go somewhere else.'], drunk: ['Run! Run! This is great!'], posh: ['Officer! Officer!'], rude: ['Hope they get you.', 'Ha! You are so screwed.'] },
+  /** half of a phone call: a whole thought, so it makes sense without the other half. Shown with a phone in the bubble */
+  phone: { any: ["I'm two minutes away. Don't start without me.", "I said I'd pay you on Friday.", "I'll be home for dinner. Promise.", "No, I can't talk now. I'm outside.", 'Did you feed the cat?', "I'm not mad. I'm just asking who she is.", "night|I'm walking home. Stay on the line.", "late|I know what time it is. I'm sorry.", "rain|It's pouring. Can you pick me up?", "shots|I just heard gunshots. I'm serious.", "shopnews|{shop} got robbed! I walked right past it!", "armed|Somebody here has a gun. Call you back.", 'casinonews|They robbed the casino. The whole vault!', "copnews|I counted nine police cars. Nine!", "morning|Tell them I'm sick today.", 'evening|What do you want for dinner?'], posh: ['Sell it before they find out.', "Tell them I'll see them in court.", "Move the meeting. I don't care where."] },
+  smoke: { any: ["I'm down to ten a day.", "My wife thinks I quit.", 'Got a light?', 'rain|Can\'t even keep a cigarette lit.', 'late|Can\'t sleep. So I smoke.'] },
+  /** you already emptied their pockets once */
+  robbed: { any: ['You already took it all!', 'I have nothing left. You have it!', 'Twice? Are you serious?'] },
+  comply: { any: ['Okay! Okay, take it!', 'Here. Just take it.', "That's all I have.", "Take it. Please don't hurt me."], nervous: ['Please. I have a kid at home.', 'Take it, take it, take it!'], rude: ['Fine. Take it, asshole.', 'I hope they catch you.'], tough: ['Enjoy it while you can.', "I'll remember your face."], friendly: ["It's okay. It's okay. Here."], drunk: ["That's my drinking money.", "Here. Is that enough?"], posh: ["Take the watch too. It's insured.", 'Fine. Nobody has to get hurt.'] },
+  refuse: { any: ['No.', 'Not a chance.', 'Get lost.'], rude: ['Fuck off.', 'Get a job.', "armed|You won't use that.", 'unarmed|With what? Your hands?'], tough: ['Try it.', 'You picked the wrong one.'], posh: ['Do you know who I work for?', 'Absolutely not.'], friendly: ["Come on. Don't do this."], drunk: ["I've got nothing. Look. Nothing."], nervous: ['I... no. No, please.'] },
+  /** they said no and you let it go */
+  thought: { any: ["That's what I thought.", 'Yeah. Walk away.', 'All talk.'] },
+  fight: { any: ['Come on, then!', 'You picked the wrong one!', "I'm not scared of you!", 'Get away from me!'] },
+  gun: { any: ['I have one too!', 'Back off! Back off!', "You're not the only one armed!", 'Not today!'] },
+  run: { any: ['Help! Somebody help!', 'No, no, no!', 'Leave me alone!', "armed|They've got a gun!"] },
+  beg: { any: ["Please. Please don't.", 'I have a family.', "I didn't do anything to you!", "Whatever you want. Just don't."], tough: ['Okay. Okay. Easy.'], posh: ["I have money. We can fix this."], drunk: ["I'm sober. I'm really sober now."] },
+  /** they tell you where something is hidden */
+  snitch: { any: ["There's a stash near here. I'll show you!", 'I know where something is hidden!', "Wait! I'll tell you where they keep it!"] },
+  tribute: { any: ['Here. Take this and let me go.', 'Is this what you want? Take it!', "Here. We're good, right?"] },
+  witness: { any: ["They're being robbed!", 'Somebody call the police!', "Don't get involved. Keep walking.", 'Hey! Leave them alone!', "That's a robbery. Right there."] },
+  /** you let them go: said over the shoulder */
+  after: { any: ["I'm calling the police!", 'I saw your face!', 'What is wrong with you?!', "I'm never walking home again!"], tough: ["We're not done!"], posh: ['My lawyer will find you!'], nervous: ['Thank you! Thank you!'] },
+  swing: { any: ["That's for lying to me!", "Don't ever talk to me again!"] },
 };
-export const ME = {
-  rob: ['Wallet. Now.', 'Empty your pockets, fucker.', 'Cash. Quick. Smile.', "This is a robbery. You're doing great.", "Everything you've got."],
-  threat: ['Look at me again. I dare you.', "I'll wear your teeth.", 'You know who I am?', 'Kneecaps. Left or right?', "I've had a very bad day."],
-  push: ['Did I fucking stutter?', 'Last chance, hero.', 'Wallet, or teeth. Pick.', 'Say no one more time.'],
-  warn: ['The next one has your name on it.', 'Oops. Missed. Want me to try again?', 'That was the polite bullet.', 'I only miss once.'],
-  exec: ['Anybody else?', 'Told you.', 'And that was me being nice.', 'Clean that up.'],
-  grab: ['You and me are going for a walk.', 'Congratulations. You are a shield.', 'Stay close. Closer.', "Don't take it personally."],
-  grabcop: ['Badge first, handsome.', 'Tell your friends to be nice.', "Now you're MY partner."],
-  breach: ['Oh, come ON!', 'Well. Shit.', 'So much for diplomacy.'],
-  heist: ['Nobody be a hero!', 'Hands! Up! You know the drill!', 'This is a robbery. Five stars if you behave.', "Everybody down! Not you, grandma. Fine, you too."],
-  high: ['Oh, that is GOOD.', 'I can hear colours.', 'Woo! Fuck! Woo!', 'Hello, old friend.'],
-  low: ['Oh no. Oh no, here it comes.', 'I want to lie down. Forever.', 'Everything is too loud.'],
-};
-/** two strangers, taking turns */
-export const CHATS = [
-  ['He said it was a kidney stone.', 'And?', 'It was a bullet, Karen.'], ["I'm thinking of getting out of crime.", "You're a barista.", 'Exactly.'], ['Did you hear about Tony?', 'Which Tony?', 'There are fewer now.'], ['How much for the TV?', 'Is it hot?', "It's a TV. It gets warm."],
-  ['I stopped drinking.', 'Since when?', 'Breakfast.'], ['Do you ever feel watched?', 'From above?', 'At an angle, yeah.'], ['My ex moved in next door.', 'Oh shit.', 'With my other ex.'], ['They found a finger in my soup.', 'Lou\'s place?', 'Extra dollar, too.'], ["You still owe me fifty.", 'I owe a lot of people.', "I'm the one with a bat."], ['Rent went up again.', "There's a hole in your roof.", "'Open plan', he said."],
+/** what anybody would say about the state you are in, or about what just happened here. Nobody says these without a reason */
+export const REACT = [
+  'armed|Is that a real gun?', 'armed|Put that away before somebody calls it in.', "armed|I didn't see a gun. I saw nothing.", 'bloody|You have blood all over you.', 'bloody|Is any of that yours?', "bloody|Wash that off before the cops see it.", 'hurt|You need a hospital.', 'hurt|Sit down before you fall down.', 'high|What are you on?', "high|Your eyes don't look right.",
+  'dog|Does {dog} bite?', 'dog|Beautiful dog. What is it?', 'dog|Keep that dog on a leash.', 'crew|All of you carrying? Jesus.', 'crew|Whose funeral are you going to?',
+  'shots|Did you hear that? Those were shots.', "shots|Get inside, somebody's shooting!", 'killed|Somebody just got killed back there.', 'escaped|Half the police force just drove past.', 'escaped|Were those sirens for you?', 'robbed|I saw what you just did to them.', 'robbed|Please keep walking. I have nothing.',
+  'shopnews|Somebody hit {shop}. Cleaned it out.', "shopnews|{shop} got robbed. Did you hear?", "casinonews|They robbed the Golden Gator. The Gator!", 'casinonews|Whoever did the Gator is set for life.', 'copnews|Whole police force was out chasing somebody.', 'cornernews|{lost} changed hands. I heard the shooting.',
 ];
+/** what you say. Few words, and you mean them */
+export const ME = {
+  rob: ['Wallet. Now.', 'Empty your pockets.', 'Cash. Quickly.', "Everything you've got.", 'armed|You see this? Wallet.', "armed|Money, or I use it.", 'known|You know who I am. Wallet.'],
+  threat: ['Look at me. Look at me.', 'You know who I am?', 'You have something to tell me?', "armed|I'd talk, if I were you.", 'unarmed|You want to keep your teeth?', "known|You've heard what I do."],
+  push: ["I won't ask again.", 'Last chance.', "You think I'm joking?", 'armed|One. Two.'],
+  warn: ["Next one won't miss.", 'That was the warning.', 'I missed on purpose.'],
+  exec: ['Should have listened.', 'I asked nicely.', "That's what no gets you."],
+  grab: ["You're coming with me.", "Don't fight it.", 'Stay still and you go home.'],
+  grabcop: ['Easy, officer.', 'Radio on the ground.', "Tell them to stay back."],
+  breach: ['They\'re coming in!', 'Talking\'s over, then.'],
+  heist: ['Everybody down! Now!', 'Hands where I can see them!', "This is a robbery. Nobody move!", "Do what I say and you all go home!"],
+  high: ['Oh, that works.', 'There it is.', 'Okay. Okay. Here we go.'],
+  low: ["It's wearing off.", 'My head...', 'I need to sit down.'],
+};
+/** two people, taking turns, from the first word to the last. The first line carries the tags for all of it. `any` is for people without a job */
+export const CHATS = {
+  any: [
+    ["Rent's going up again.", 'How much?', 'Two hundred. Starting next month.', 'We should move.'],
+    ['Did you ever call her back?', 'Not yet.', 'You should call her back.'],
+    ['You owe me fifty bucks.', 'Friday.', 'You said that last Friday.'],
+    ["How's your mother?", 'Better. She asks about you.', "Tell her I'll come by Sunday."],
+    ['I got the job.', 'No way. The hotel?', 'I start Monday.', "Then drinks are on you."],
+    ['They towed my car.', 'Where did you park?', 'Where I always park.', "It's always been illegal there."],
+    ['You still seeing the dentist?', 'He went back to his wife.', 'He had a wife?', 'Apparently.'],
+    ['Are you coming to the wedding?', "I wasn't invited.", "Oh. Forget I said anything."],
+    ['My landlord changed the locks.', 'Can he do that?', "He did it."],
+    ['He says he quit gambling.', 'You believe him?', "He asked me to hold his wallet."],
+    ['baron|The Baron raised his rate again.', 'For what?', 'Protection.', 'From who?', 'From him.'],
+    ["baron,!truth|Remember Rae? She drove for Lou.", "Haven't seen her in weeks.", "Nobody has. And nobody's asking."],
+    ['gone|Is the Baron really gone?', "That's what they say.", 'So who do we pay now?', "Don't ask that out loud."],
+    ['gone|Shops are open late again.', 'Nobody to be scared of anymore.', "There's always somebody."],
+    ['shopnews|Did you hear about {shop}?', 'Robbed?', 'Cleaned out.', 'And nobody saw a face?'],
+    ['casinonews|They got the vault at the Gator.', "That's not possible.", 'It was on the news.'],
+    ['copnews|How many cop cars was that?', 'I stopped counting.', 'And they still lost them.'],
+    ['cornernews|There was shooting on {lost}.', 'When?', "Earlier. It's somebody else's block now."],
+    ['shots|Was that a gun?', 'Yes. Keep walking.', "Don't run. Just walk."],
+    ['known|Is that who I think it is?', "Don't point.", "I'm not pointing.", "You're pointing."],
+    ['boss|You know who that is?', 'Everybody knows who that is.', 'Then lower your voice.'],
+    ['rain|Did you bring the umbrella?', 'I thought you had it.', 'Great.'],
+    ['late|We should get a cab.', "It's a ten-minute walk.", "Ten minutes at this hour is a long time."],
+    ['morning|You look terrible.', 'I had a double shift.', 'Go home. Sleep.'],
+    ['evening|You coming out tonight?', 'To Velvet?', "Where else?", "Let me get my shoes."],
+    ['centre|They fired the whole floor.', 'All of them? How?', 'By email.'],
+  ],
+  worker: [["They want it finished by Friday.", "With four people?", 'I told them the same thing.'], ["You see Eddie's hand?", 'He should have worn the glove.', 'He says it only hurts when he works.'], ['docks|What came in last night?', "Didn't see anything.", 'There was a truck here at three.', "I said I didn't see anything."], ['rain|They calling it off?', 'For this? Never.', 'Then hold the light.']],
+  thug: [["You collect from the corner store?", 'He was short again.', 'Then go back tomorrow.'], ['baron|Boss wants a third of everything now.', 'It was a quarter.', "You want to tell him that?"], ["gone|So who's in charge now?", "Whoever's still standing.", "Then stand up straight."], ['known|Is that the one who works for Lou?', "That's the one.", "Doesn't look like much.", "That's what the last guy said."]],
+  party: [["night|My feet are killing me.", 'Take them off. Everybody does.', "It's the street! It's disgusting!"], ["Did you text him?", 'No!', 'You texted him.', 'Once. Twice.'], ['day|What did I do last night?', 'You sang. On the bar.', 'Was I good?', 'You were loud.']],
+  tourist: [["Where's the hotel from here?", 'The map says left.', 'It said left twenty minutes ago.'], ["beach|Is the water cold?", "It's perfect.", "You said that last time."], ["Fourteen dollars for a coffee.", 'You wanted the ocean view.', "I can't see the ocean."], ['shots|Honey, was that a car?', 'That was not a car.', 'Can we go back to the hotel?']],
+  punk: [['Drummer quit.', 'Again?', 'He got a real job.', 'Traitor.'], ['centre|Look at that suit.', 'Four grand, easy.', "And he still looks sad."], ['How much do we get for the gig?', 'Drinks.', 'How many drinks?']],
+  muscle: [['What are you benching?', 'Three-fifteen.', 'With your feet up?', 'Mind your own feet.'], ['You skipped legs again.', "I didn't skip. I moved them.", 'To when?']],
+  biker: [["Hear the noise it's making?", "That's the chain.", "That's not the chain."], ['You coming to the funeral?', "I'll be there. Taking the coast road.", "He'd like that."], ['dry|We riding tonight?', 'If she starts.', "She'll start."]],
+  corner: [['Slow night.', 'Rent night, though.', "Then smile, honey. Here comes one."], ['That guy in the blue car came back.', 'The one who cries?', "He tips, though."]],
+};
 /** these ones end with a punch */
-export const ROWS = [['You slept with my brother!', 'Which one?', 'BOTH?!'], ['You scratched my car!', 'You scratched my LIFE!', "That's it!"], ['Say that to my face.', 'I am. That is your face?', 'Right, come here!']];
+export const ROWS = [['Where were you last night?', 'Working.', 'I called your work.'], ['You told him about the money.', 'I had to!', 'You had to?'], ['Did you sell my guitar?', 'I was going to tell you!', 'You sold my guitar.'], ['Whose number is this?', 'Give me my phone.', 'Whose number is this?!']];
 
-/** people with a job, a corner or a cause. Each has its own voice */
+/** people with a job, a corner or a cause. Each has their own voice */
 export const WORK = {
-  vendor: ["Hot dogs! Don't ask what kind of hot!", 'Get your meat before it gets you!', 'Buy something or fuck off, chief.', 'Fresh today! Today-ish!', 'Health inspector? Never met the man. Buried him.', 'Extra onions, extra sorry.'],
-  worker: ["I'm on break. I'm always on break.", 'Mind the hole. We lost Dave.', 'Union says I can call you a prick.', "Eight guys, one shovel. That's the job.", 'Hard hat area, dickhead!', "Boss wants it by Friday. Didn't say which."],
-  busker: ["This one's about my divorce!", "Any requests? No? Fuck you too!", 'Tips are love! Love is rent!', 'I opened for nobody!'],
-  beggar: ['Spare some change, killer?', 'I used to be a dentist!', "God bless. Or don't. I'm not picky.", "It's for booze. I respect you too much to lie."],
-  dealer: ['Red? Blue? Wake-up? Shut-up?', "First one's not free. It's a recession.", "You a cop? You have to tell me. You don't? Shit.", 'This stuff will let you see God. He owes me money.'],
-  corner: ['Hey, big spender.', "Is that a gun, or are you happy to see me?", "I don't bite. That's extra.", 'Long, hard night, sugar?', 'So... do you drive stick?', "Rates go up when I'm wet. I mean the rain.", 'I do birthdays. And parole hearings.', "Lonely? I take cash, card and secrets.", "Don't be shy. I've seen smaller. Cars.", 'Come here often? You could.', 'My safe word is \'exact change\'.', 'Relax. Nobody lasts long on this corner.', "Honey, I've had harder nights than you.", 'I give a discount for clean socks.', 'Eyes up here. Wallet out there.'],
-  corner_bump: ['Buy me dinner first!', 'Ooh. At least ask my name.', 'Watch the fur, tiger!'], corner_comply: ["Fine! But I'm faking it.", 'Cash first? You ARE a gentleman.', "Take it. That's the fastest anyone finished."], corner_refuse: ["You couldn't afford to rob me.", 'Sugar, I charge double for rough talk.', "Is that all you've got? They all say no."], corner_beg: ["Easy, tiger! Easy! I bruise!", 'Okay! You like it rough. Noted!'], corner_after: ["You didn't even kiss me goodbye!", 'One star! Would not recommend!'], corner_blood: ['Ooh, messy. Want a towel, sugar?'], corner_carnear: ['Park it, then we can talk!'],
-  whisper: ['Closer. Closer. Okay, that is my foot.', "That's all you get for forty, sugar.", 'Best forty you ever spent standing up.', "There. Didn't hurt a bit, did it?"],
-  thug: ['This is our block, bitch.', 'You lost, or stupid?', 'Keep walking while you still can.', 'The Baron says hi. He says it with bullets.', "What're you looking at? Huh? HUH?"],
-  beat: ["Keep moving. I'm three hours from my pension.", "Don't make me write something down.", 'I can smell the warrants on you.', "Nothing to see. I checked. I didn't look.", 'I shot a mailbox once. It had a tone.'],
-  tourist: ['Excuse me! Is this the safe part?', 'Honey, take my picture with the criminal!', "The brochure didn't mention the blood.", 'Everything here is so... stabby!', 'Which way to the beach? Why are you laughing?'],
-  jogger: ['On your left, shitbag!', "Can't stop! Heart rate!", 'Four miles! Zero friends!', 'Move! Personal best!'],
-  preacher: ['The end is nigh! Tuesday, probably!', 'Repent, you horny bastards!', 'The pigeons are spies! SPIES!', 'I have seen Hell! It has better parking!'],
-  muscle: ['Do you even lift, bro? DO YOU?', 'Feel that. FEEL IT. Okay stop.', 'Leg day is a government lie.', "I ate eleven eggs. I'm ANGRY.", "Shirts? Shirts are for cowards.", 'My veins have veins, bro.'], muscle_refuse: ['Bro. BRO. No.', "I'll fold you like laundry."], muscle_comply: ['Not the protein money!', 'Bro! My gains!'],
-  party: ["WOOO! Whose birthday is it?!", "I've lost a shoe. And Kevin.", 'We are SO getting arrested!', "I'm not drunk, you're blurry!", 'Hold my hair. No, HOLD it.', 'Kiss the bride! I dunno, find one!'], party_refuse: ['Ew. No. This is VINTAGE.', 'Rob Kevin! Kevin has money!'], party_comply: ["It's all in fives! Don't ask!", 'Take it! I puked in it!'],
-  surf: ['Water\'s warm. Too warm. Weird warm.', 'Saw a shark. It looked depressed.', 'Sun, sand, and one dead guy. Classic.', 'You\'re blocking my sun, killer.'],
-  swim: ['Eyes up here, tourist.', 'Two mojitos and a small crime, please.', "That's not sunscreen. Don't ask.", 'Sand. Everywhere. EVERYWHERE.'],
-  camo: ["You can't see me.", 'They put trackers in the noodles.', 'Six years of beans, buried. Ask me where.', 'I trained for this. In my mum\'s garage.', "Government's just a gang with parking."], camo_refuse: ['I have been WAITING for this!', "Molon labe, motherfucker."], camo_comply: ['Fine! You\'re on my list now!'],
-  biker: ['Touch the bike, lose the hand.', "Loud pipes save lives. Fuck your sleep.", 'I got shot once. Tickled.', 'Nice wheels. For a child.', "That's not a stain. That's Gary."], biker_refuse: ["Adorable. Fuck off.", "I've passed bigger than you."], biker_comply: ['Alright. Ballsy. Take it.'],
-  loud: ["I'm on HOLIDAY, bitch!", "Is this shirt too much? It's not enough!", "Where's the bar? Where's MY WIFE?", 'I can\'t feel my forehead!', 'All inclusive, my arse!'],
-  punk: ['Eat the rich! They taste like shit!', 'Nice jacket. Did your mum pick it?', "Fuck you, fuck him, fuck that tree.", 'My band\'s called Tax Fraud.', 'No gods, no masters, got a light?'], punk_refuse: ['Rob a bank, class traitor!', "Property's theft! And so are you!"], punk_comply: ['Take it! Money\'s fake anyway!'],
+  vendor: ['Hot dogs! Twelve bucks!', "Fresh off the grill. Who's next?", 'Onions, mustard, no extra charge!', 'hurt|You look awful. Eat something.', 'late|Still open. Somebody has to feed the drunks.', 'rain|Rain or shine, I\'m here. Hot dogs!', 'morning|Breakfast dogs! Egg on top!', 'baron|The Baron takes a third of this. A third.', "gone|First month I've kept my own money.", "armed|Put that away, you're scaring customers.", 'known|For you? Extra onions.', 'noon|Lunch rush. Know what you want?'],
+  worker: ["Watch your step, there's a hole here.", 'Hard hat on, or go around.', "We're two weeks behind already.", 'rain|They never stop for rain. Never.', 'evening|Ten more minutes, then beers.', 'morning|Six a.m. start. Every day.', 'docks|A container fell here last week. Missed me.', 'docks|Night crew unloads stuff we never see.', "night|Overtime. That's the only reason I'm here.", "armed|Not on my site. Take it somewhere else."],
+  busker: ['Any requests?', "Thanks for listening. I'm here all day.", 'That one was about my ex.', 'Every dollar helps.', 'rain|Rain is murder on the strings.', 'known|I wrote one about you. Want to hear it?', 'evening|This is when the good tips start.', "shots|I'll play louder, then."],
+  beggar: ['Spare some change?', "I haven't eaten today.", 'Anything helps.', 'rain|Anything for a dry bed tonight?', "late|Shelter's full again.", 'I used to drive a cab in this city.', "known|I see everything from down here, you know.", "bloody|You're worse off than me today."],
+  dealer: ['Looking for something?', 'I have what you need.', "Cash only. Don't stand there long.", "baron|The Baron's cut keeps going up.", "gone|Baron's gone. Prices are finally mine.", "armed|Easy. I'm just working here.", 'high|You already found somebody, I see.', 'bag|You selling, too? Other corner, please.', "night|Best hours of the day, right now.", 'copnews|Too many cops around today. Be quick.'],
+  corner: ['Hey, you. Looking for company?', "You keep walking past. Make up your mind.", "Don't be shy. I'm not.", 'My feet are killing me in these boots.', 'Slow night. Come talk to me.', "I'm working, honey. Buy something or move on.", 'You look like you could use a warm hand.', "Cold out. I know a way to fix that.", "armed|Big gun. I've heard that before.", "rain|Rain is bad for business. Cheer me up.", 'bloody|Rough night, sugar? Come sit down.', "known|I'd do you a discount. Don't tell the girls.", "late|Last call, honey. For both of us.", 'dog|The dog has to wait outside.', "I'm a good listener. Among other things."],
+  corner_bump: ['Easy, sugar. That costs extra.', 'Hands, honey. Hands.'], corner_comply: ["That's my whole night, you bastard.", 'Take it. I hope you choke on it.'], corner_refuse: ["No. I earned that.", "I've been robbed by scarier people than you."], corner_beg: ['Okay! Okay. I have a kid. Please.'], corner_carnear: ['Park it first, honey!'], corner_wanted: ["Cops? Stand by me. We're a couple.", "Go through the alley. I'll talk to them."],
+  /** forty bucks of pillow talk, by what it bought you */
+  whispercops: ["I'll send them the other way. Go.", "Men in uniform believe anything I say."], whispermap: ["Somebody hid something near here. Go look.", "A client talks in his sleep. It's on your map."], whisper: ['I told people you treat a girl right.', "Good company. I'll spread the word."],
+  thug: ['You lost?', 'Keep walking.', 'Who are you looking at?', "baron|This is the Baron's block. Keep moving.", "gone|The Baron's gone. We're not.", "known|That's the one Lou sends. Watch them.", 'armed|You want to pull that out here? Really?', 'late|Late for a walk, isn\'t it?', 'night|You picked a bad street.', "nobody|I don't know you. That's a problem."],
+  beat_wanted: ['Dispatch, I have eyes on them!', 'You! On the ground!'], beat_witness: ['Hey! Step away from them!'], beat_body: ['I need an ambulance here. Now.', 'Everybody stay back.'], beat_film: ['Stand back, please. All of you.'], beat_bump: ['Watch it.', 'Walk around me, not through me.'], beat_carnear: ['Slow that car down!'], thug_wanted: ['Take your cops somewhere else!', "Don't bring that to our block!"], thug_witness: ['Not on our block.', "Ha. Look at that."], dealer_wanted: ['Get those cops off my corner!', "You're killing my business! Go!"], vendor_wanted: ["Not behind my cart! Go, go!", 'If they ask, you bought a hot dog.'],
+  beat: ['Keep it moving.', 'Hands out of your pockets.', "night,!shots|Quiet night. Let's keep it that way.", 'armed|Put that away. I won\'t ask twice.', 'bloody|Whose blood is that?', 'shots|Shots fired nearby. Get off the street.', "known|I know your face. I'm working on the name.", 'rain|Eight hours in this rain.', 'high|Look at me. How much did you take?', 'shopnews|You know anything about {shop}?', "late|Bars are closed. Go home.", "escaped|We're looking for somebody. Seen anything?"],
+  tourist: ["!beach|Excuse me, which way is the beach?", 'Can you take one of both of us?', 'night|Is it safe to walk here at night?', 'The guidebook said this was the nice part.', 'beach|Look at that water, honey.', "armed|Honey. Honey, that's a gun.", 'shots|Were those fireworks?', "Fourteen dollars for a coffee!", 'rain|We flew nine hours for this weather.', 'casinonews|Wait, the casino got robbed? Our casino?'],
+  jogger: ['On your left!', 'Coming through!', 'Excuse me, excuse me!', 'Two more miles.', 'morning|Best time of day for it.', "rain|Rain doesn't stop me.", "noon,dry|I picked the wrong time for this.", "shots|Nope! Going the other way!"],
+  preacher: ['Repent while you still can!', 'He saw what you did last night!', "It's not too late for you.", 'This city was built on sin!', 'armed|Live by the gun, die by the gun.', "bloody|That blood won't wash off, child.", 'boss|Even kings kneel in the end.', 'killed|Pray for the one lying back there.', 'late|The devil works nights. So do I.', "rain|Let it rain. This city needs washing.", 'casinonews|The house of sin was robbed! Praise be!'],
+  muscle: ['Four plates today. Personal best.', 'You work out? You should.', "Chest day. Don't touch me, I'm sore.", 'beach|Best gym in the city, right on the sand.', 'Feel that. Go on. Like a rock.', 'hurt|You need protein, bro.', 'night,!rain|I train better at night.', 'rain|Pump disappears in the cold.', 'known|I could be your security, you know.'], muscle_refuse: ['Bro. Look at me. No.', "You'd need three of you."], muscle_comply: ["armed|Okay. Muscles don't stop bullets.", 'Okay, chill! Take it!'],
+  party: ["night|We're going to Velvet! Come with us!", "night|Who's buying the next round?", "I can't feel my feet in these heels.", "late|Nobody's going home yet!", 'day|We never went to bed.', "It's my birthday! Say happy birthday!", "rain|My hair! It took me two hours!", "casinonews|The casino got robbed? We were just there!", 'evening|Pre-drinks at mine, then the club.', 'known|Oh my God. Take a picture with me.'], party_refuse: ['No! Get away from me!', 'Girls! Somebody help!'], party_comply: ["Take the bag. Just don't hurt me.", 'Okay! Can I keep my phone? Please?'],
+  surf: ["day|Swell's picking up. Finally.", 'day,dry|Water is perfect today.', 'night|Night swim. You should try it.', "rain|Rain doesn't matter when you're wet.", "You're standing on my towel.", 'evening|One more wave, then food.', 'morning|Best waves are before nine.', "armed|You won't need that in the water."],
+  swim: ['day,dry|The sun is perfect right now.', "day,dry|You're blocking my sun.", 'day|Did you bring sunscreen?', 'night|Beach is better at night. No tourists.', 'rain|Typical. I only just got here.', 'Is there a lifeguard on today?', 'armed|Who brings a gun to the beach?', 'evening|I could stay here all night.', "dog|Aw! Is {dog} allowed on the beach?"],
+  camo: ['Cameras on every corner. Count them.', 'I have six months of food buried.', "When the power goes, you'll look for me.", "Don't use your phone near me.", 'rain|Collect the rainwater. Nobody does.', "armed|Good. At least somebody's prepared.", "cornernews|Gangs trading streets. That's how it starts.", 'known|You have the right idea. Trust nobody.', 'night|I see better in the dark.'], camo_refuse: ['I trained for exactly this.', 'Come and take it.'], camo_comply: ['Fine. I have more buried.'],
+  biker: ["Don't lean on the bike.", 'Thirty years riding. Two broken legs.', 'night,dry|Nice night for a ride.', 'rain|Wet roads. Not riding tonight.', 'You ride?', 'baron|We pay the Baron too. For now.', "gone|Heard you're why the Baron left. Good.", 'docks|Good place to work on an engine.', "dog|That's a real dog. Good."], biker_refuse: ['No. Go home, kid.', "I've done time for less."], biker_comply: ["You've got nerve. Take it."],
+  loud: ['Two weeks, all-inclusive, baby!', "Where's the nearest bar?", "I'm never going back to that office.", "night|My wife went to bed. Don't tell her.", 'day,dry|Am I burning? I feel like I\'m burning.', 'beach|This is the life!', 'rain|I paid for sunshine!', 'late|Is anything still open?', 'casinonews|I lost four grand there. Good!'],
+  punk: ["We're playing Friday. You should come.", 'Got a spare cigarette?', "centre|Look at them all in their suits.", 'baron|The Baron owns the council and the cops.', "gone|New boss, same rent. We'll see.", 'known|You rob the right people. Keep going.', 'rain|Great. There goes the hair.', "beach|I hate the beach. My friends made me."], punk_refuse: ['Rob a banker, not me!', 'I have six dollars. Fuck off.'], punk_comply: ["It's six dollars. Happy?"], punk_wanted: ['Run! Screw the cops!', 'Through the alley! Go!'],
   // what they say when you deal with them
-  sold: ['Pleasure. No refunds.', "Don't chew. Just swallow.", 'Best decision you made today. Low bar.'], high: ["Atta boy. Don't operate a crane.", 'Give it ten seconds. Then run.', "If your teeth hum, that's normal."], tip: ["You didn't hear it from me.", 'Marked it on your map. Now shoo.', 'Go before somebody else does.'], thanks: ["You're alright. I'll tell the pigeons.", 'Finally! A patron of the arts!', "I'd hug you, but the lice."], freeze: ['HEY! Drop it! DROP IT!', 'Robbery? In front of ME?', 'Oh, for fuck\'s sake. FREEZE!'], turn: ['You touched one of ours!', 'Light this bitch up!', 'Oh you are SO dead!'],
+  sold: ["There you go. Careful, it's hot.", 'Enjoy. Napkins are right there.', 'hurt|Eat it slow. You look awful.', 'known|On the house next time.'], high: ["Start with half.", "You didn't get it from me.", "Don't take it all at once."], thanks: ['Thank you. Really.', "God bless you.", "That's dinner. Thank you."], thanksmap: ["I saw somebody hide something. It's on your map.", "Here's a tip back. Look at your map."], freeze: ["Police! Don't move!", 'I saw that! Hands up!', 'Stop right there!'], turn: ['You just made a big mistake!', 'Get them!', 'Nobody touches one of ours!'],
 };
 
 /* ---------- robbing people the long way ---------- */
 export const MUG = {
-  stash: ['Okay! There is more in my sock!', 'Shit! Fine! The OTHER wallet!', 'My emergency money! This is the emergency!', "Jesus! Take my wife's too!"],
-  map: ["I know where there's a package! Just stop!", "I'll tell you where they hide the good shit!", 'There is a stash! I will show you! On the map!'],
-  empty: ["That's everything! I swear on my dog!", 'You already HAVE it all, you maniac!', 'I have a coupon! Do you want a coupon?!', 'I pissed myself. Happy?'],
-  leg: ['MY KNEE! You absolute PRICK!', 'AAAH! Take it! Take it all!', "I needed that leg! It was my FAVOURITE!", 'Fuck! FUCK! Here! HERE!'],
+  stash: ["There's more in my shoe! Take it!", 'Okay! I have another wallet!', "Wait! Inside pocket! There's more!"],
+  map: ["I know where something's hidden! Listen!", "Don't! I can tell you where a stash is!"],
+  empty: ["That's everything! I swear!", 'You have it all already!', "There's nothing else! Look!"],
+  leg: ['AAAH! My leg!', 'You shot me! You shot me!', 'Okay! Take it! Take everything!', "I can't feel my foot!"],
 };
 export const HOSTAGE = {
-  civ: ['I have a cat! Who will feed the cat?!', "Please. I'm a Capricorn.", "I'll do whatever you want! Not that! But most things!", 'Your breath smells like gunpowder.', "Not the hair! I just had it done!", 'Is this a prank? Where is the camera?'],
-  cop: ["You're making a big mistake, son.", 'Two weeks from retirement. Two. Weeks.', "They don't pay me enough. They'll tell you that themselves.", 'Easy. EASY. I coach little league.'],
-  gang: ["You're so fucking dead.", 'My boys will shoot right through me. They hate me!', "Okay, that's a good grip. Respect."],
-  robbed: ['Back pocket! BACK pocket!', "It's in the jacket! Ow! The JACKET!", 'You could have just asked!'],
-  hurt1: ['OW! My nose! My beautiful nose!', 'What the FUCK! I was cooperating!', 'They saw that! THEY SAW THAT!'],
-  hurt2: ['MY ARM! WHERE IS MY ARM?!', 'AAAAH! GIVE THEM WHAT THEY WANT!', "THAT'S MY BOWLING ARM!"],
-  hurt3: ["I'm cold. Why is it cold?", 'Tell my mother... tell her I was cool...', 'So much blood. Is that all mine?'],
-  brave: ['You know what? Fuck this.', "I've done two weeks of karate.", 'One... two...', 'I am NOT dying today.'],
-  broke: ['HA! KARATE, BITCH!', 'Get OFF me!', 'Not today, asshole!'],
-  free: ["Oh God. Oh thank God. You're a good person. Kind of.", "I'm telling EVERYONE about this!", 'Running! I am running!', "I'll never leave the house again."], freehurt: ['Hospital! Where is the HOSPITAL?!', 'I need that arm back!', "I'm suing! I'm suing EVERYBODY!"],
-  police: ['Let them go!', 'You have nowhere to run!', 'Nobody shoot! I said NOBODY!', "Put the gun down! Let's talk!", 'Hold your fire!', 'I have no shot!'],
-  me: ["I've got a friend here. They're shy.", 'Here is how this works. You pay, they breathe.', "Let's talk about what this one is worth."], mecop: ["One of yours. Slightly used.", 'Blue looks good on my new shield.', "What's the going rate for a cop?"],
-  deal: ['Pleasure doing business.', 'See? We can all be adults.', 'Leave it on the ground and back up.'], watch: ['Maybe you need motivation.', "You think I'm bluffing?", 'Listen closely. This is what no sounds like.'],
+  civ: ["Please. I won't tell anyone.", 'I have kids. Please.', "You're hurting me.", "I'll do what you say. Don't shoot.", "Why me? What did I do?", "cops|Don't shoot! Please don't shoot!", 'inside|I just came in to buy something.'],
+  cop: ["You don't want to do this.", "They won't let you walk away.", "There's still a way out of this. Think.", 'cops|Hold your fire! Hold your fire!', 'known|Everybody knows your face now.'],
+  gang: ["You're dead for this.", 'My people will find you.', "They won't trade for me. You know that."],
+  robbed: ['Back pocket. Just take it.', "It's in the jacket. Left side.", 'Okay, okay. Here.'],
+  hurt1: ["Stop! I'm doing what you said!", 'Please! No more!', 'cops|Do what they want! Please!'],
+  hurt2: ['AAAH! My arm!', 'cops|GIVE THEM WHAT THEY WANT!', 'My arm! My arm!'],
+  hurt3: ["I'm so cold.", "I can't stand up. I can't...", 'Tell my mom. Please tell her...'],
+  brave: ['Okay. On three.', "I'm getting out of this.", "Come on. Come on. Do it."],
+  broke: ['Get OFF me!', 'Let GO!', "cops|I'm loose! Shoot!"],
+  free: ['Thank you. Thank you.', "You're letting me go? Okay. Okay!", "I'm going. I'm going!"], freehurt: ['I need a hospital! Somebody!', "Help me! I'm bleeding!"],
+  police: ['Let them go!', 'Put the gun down!', 'Hostage! Hold your fire!', 'Nobody has to die here!', "I don't have a shot!", "Let's talk about this!"],
+  me: ['Back off, or this one dies.', 'Nobody shoots, nobody gets hurt.', "You want them back? Then listen."], mecop: ["I have one of yours. Stay back.", 'Lower the guns. All of you.', 'You want your friend home alive?'],
+  deal: ['Good. Put it down and back away.', "Then we're done here.", 'You keep your word, I keep mine.'], watch: ["You think I won't?", 'Then watch.', "This one's on you."],
 };
+/** people who just got something thrown at them, or took it themselves */
 export const DRUG = {
-  moss: ['Dude. DUDE. Look at my hands.', 'Why are we even fighting?', 'You have a really kind face.', 'Is anybody else SO hungry?', 'I love you, man. Robbing and all.'],
-  eye: ['I WILL EAT YOUR FACE!', 'WHO LOOKED AT ME?!', 'EVERYBODY DIES!', 'I CAN SEE YOUR BONES!'],
-  snow: ['I HAVE A BUSINESS IDEA!', 'WHY IS EVERYBODY SO SLOW?!', 'GO GO GO GO GO!', 'I CAN RUN HOME! I LIVE IN OHIO!'],
-  jelly: ['The pavement is breathing!', 'Hello, tiny grandmother.', 'Get these lizards OFF me!', 'I am a beautiful lamp!', 'Dance with me, street lord!'],
-  knock: ['Ooh. Bedtime.', 'Just five minutes, Mum...', 'I am so... so...', 'Wait, why is the floor...'],
+  moss: ['Why were we fighting?', "I'm so hungry all of a sudden.", 'Slow down, man. Sit down.', "It's all fine. It's all so fine."],
+  eye: ["I'LL KILL YOU!", 'COME HERE!', 'WHO WANTS IT?!', "DON'T LOOK AT ME!"],
+  snow: ["I can't stop! I can't stop!", 'My heart is going so fast!', 'I could run all night!', "Go, go, go, go!"],
+  jelly: ['The walls are moving.', "There's something behind you!", 'Who are all these people?', "Don't let it touch me!"],
+  knock: ['I just need to sit down...', "Can't keep my eyes open...", 'So tired...'],
 };
+/** the four shops */
 export const HEIST = {
-  hi: ['What do you need?', 'Touch it, you bought it.', 'Make it quick, I am on my break.'], bye: ['Look with your eyes.', 'Browse faster.', 'The door also works from the inside.'], bait: ['In the back? Give me a minute. Do not touch anything.', "I'll check. If something is missing, I know your face."], fence: ['Where did you... no. Do not tell me.', 'Beautiful. Still warm. I love it.'],
-  where: ["It's 14 digits long! I keep it by the computer. Why?", 'My memory is shit. It lives on the shelf in the back.', 'Written inside my coat. Clever, no? Why are you smiling?'],
-  warn: ['Hey! Staff only back there!', 'Can I HELP you?', 'Wrong door, buddy. Turn around.', 'You lost? The exit is THAT way.'], caught: ['THIEF! We got a fucking THIEF!', 'I KNEW it! I knew that face!', 'Hey! HEY! Hands where I can see them!'], junk: ['Old receipts', 'A sad sandwich', 'Somebody else\'s photo', 'Divorce papers', 'Half a password'],
-  yes: ['Okay! Okay! Insurance covers it!', 'Take it all! I only work here!', "Please! I'm on minimum wage!", 'Not again. Third time this month.'], giveup: ["I'm not dying for eleven bucks an hour.", 'Gun is down! Gun is DOWN!'], fight: ['Not in MY shop!', 'Come on then, motherfucker!', 'I have been WAITING for this!'],
-  brave: ['I can take them. I can take them.', 'Screw this!', 'I saw a video about this!', 'Somebody DO something! Fine, ME!'], dead: ['The button is dead! It is DEAD!', 'Why is nothing happening?!'],
-  till: ['The register! Here! Take the coins too!', 'That is everything from today! And yesterday!'], code: ['Four, one, nine, seven! That is the code! PLEASE!', 'The safe! My birthday! I am a Leo!', 'I will tell you the code! Just stop waving that!'], extra: ['There is a second drawer! Under the first drawer!', 'My boss skims! It is behind the calendar!'], empty: ['There is nothing left! Look at me!', 'You have it ALL! Go home!'], guard: ['Take the bullets. I never liked them.', 'Here! Ammo! I am a painter really!'],
-  dice: ['I saw it on the news. You looked thin. Well done.', 'Karat called me crying. Best call of my week.', 'Now THAT is shopping.'],
+  hi: { deli: ['What can I get you?', 'late|You\'re lucky, I was about to close.'], pawn: ['Buying or selling?', 'Everything on the shelf has a story. Don\'t ask.'], pharm: ['Do you have a prescription?', 'hurt|Oh. You need a doctor, not a pharmacist.'], jewel: ['Good day. Are you looking for a ring?', "Ask before you touch anything, please."] },
+  bye: ['Take your time.', "Let me know if you need help.", "Don't touch what you won't buy."], bait: ["In the back? Give me a minute. Don't touch anything.", "I'll check. Stay on that side of the counter."], fence: ['I never saw these. Here is your money.', "These are nice. I won't ask."],
+  where: ["It's fourteen digits. I keep it on the computer.", "I can't remember it. It's on the shelf in the back.", "It's in my coat pocket. Why do you ask?"],
+  warn: ['Hey! Staff only back there!', 'Excuse me, you can\'t be here.', 'Wrong door. Customers stay out front.'], caught: ["Thief! We've got a thief!", 'Hey! What do you think you\'re doing?!', 'Stop! Put that back!'], junk: ['Old receipts', 'A cold sandwich', 'Unpaid bills', 'Divorce papers', 'Half a password'],
+  yes: ["Okay! Okay. We're insured.", 'Take it all. I just work here!', "Please! I'm on minimum wage!", "Don't shoot! I'm not moving!"], giveup: ["I'm not dying for this job.", 'Gun is down! See? Gun is down!'], fight: ['Not in my shop!', 'Drop it! Drop it now!', "You picked the wrong store!"],
+  brave: ['!crew|There\'s only one of them...', "They're not looking...", "I'm going for the door!", 'Somebody do something!'], dead: ["The alarm! It's not working!", "Nothing's happening! It's dead!"],
+  till: ['The register! Take it! Coins too!', "That's everything we made today!"], code: ["Four, one, nine, seven! That's the code!", "The safe is my birthday! I'll tell you!"], extra: ["There's a second drawer! Under the first!", 'My boss hides cash behind the calendar!'], empty: ["There's nothing left! I swear!", 'You have it all! Please go!'], guard: ['Take the bullets. I never wanted them.', "Here. Ammo. That's all I carry."],
+  dice: ["{shop}. I saw it on the news. Good work, darling.", "They're saying it was a professional. It was, wasn't it?"],
 };
 // The Golden Gator. DEAL: whoever runs the table you are sitting at, by what just happened to you
 export const DEAL = {
-  all: { hi: ['Welcome, moneybags.', 'Sit. Lose. Tip me.', 'Fresh meat!'], win: ['Beginner\'s luck.', 'Ugh. Fine.', 'Look at you!', 'Even a broken clock.'], lose: ['Ouch.', 'The house thanks you.', 'So close. Not really.', 'My kids need shoes anyway.'], big: ['HOLY SHIT!', 'Somebody call upstairs!', 'You are cut off! Kidding. Mostly.'], broke: ['Your pockets are crying.', 'We buy kidneys on Tuesdays.', 'Go rob somebody. I will wait.'], eye: ['Hands where I can see them.', 'Security is looking at you, hon.', 'What was that? What was THAT?'], roll: ['Come on, baby needs a boat!', 'Hot hands!'] },
-  blackjack: { hi: ['Twenty-one. Even you can count that.', 'Place your bet, handsome mess.', 'Hit, stand, or cry.'], lose: ['Bust. Story of my marriage.', 'Dealer wins. Dealer does not get paid more.', 'Oof. That one hurt ME.'], win: ['Fine, take it.', 'You counting cards? You can count?'] },
-  roulette: { hi: ['Red, black, regret.', 'Round and round it goes, there goes your rent.', 'Pick a number, honey.'], lose: ['Zero sympathy. Get it?', 'Wrong. Beautifully wrong.'], win: ['The ball likes you.', 'Lucky little shit.'] },
-  dice: { hi: ['Throw the bones, big shot!', 'Dice are hot. So is the air con bill.', 'No spitting on the dice!'], lose: ['Seven out! Pay the ugly man!', 'Dead dice!'], win: ['WINNER! Shit, do it again!', 'Feed the shooter!'], roll: ['Again! AGAIN!', 'Baby needs a new liver!'] },
-  poker: { hi: ['No crying on the felt.', 'Phones off, wallets out.', 'Big Earl farted. You have been warned.'], win: ['Ship it.', 'Nice hand. Horrible person.'], lose: ['Next hand.', 'You had THAT?'] },
-  race: { hi: ['Six gators, one steak. Pick.', 'Number four ate my cousin. Good runner.', 'Fast money, slow reptiles.'], go: ['THEY ARE OFF!', 'RELEASE THE STEAK!', 'GO, YOU HANDBAGS!'], lose: ['That one is a handbag tomorrow.', 'He stopped for a nap. He does that.'], win: ['Look at that beautiful bastard swim!', 'Winner! Do not pet it.'] },
-  wheel: { hi: ['Free spin! Nothing here is free!', 'Spin it, sugar.'], big: ['The CAR? Oh, I am getting fired.'] },
+  all: { hi: ['evening|Evening. Have a seat.', 'Table\'s open. Place your bet.', 'Glad you could join us.'], win: ['Nicely done.', 'Congratulations.', "That's yours."], lose: ['Bad luck.', 'The house wins.', 'Next time.'], big: ["That's the best win I've paid all week.", 'They felt that one upstairs.', 'Drinks are on you, I think.'], broke: ['Come back when you\'re funded.', "There's an ATM by the door.", 'Maybe call it a night.'], eye: ['Keep your hands on the table, please.', 'The camera is right above you.', "I'd stop doing that if I were you."], roll: ['Good luck.', "Let's see it."] },
+  blackjack: { hi: ['Blackjack pays three to two.', 'Place your bets, please.', 'Room for one more. Sit down.'], lose: ['Dealer wins.', 'Dealer has it. Sorry.', 'Tough hand.'], win: ['Player wins.', 'Well played.', 'You read that right.'], big: ['Blackjack. Beautiful.', "I don't deal many of those."] },
+  roulette: { hi: ['Place your bets.', 'Red or black?', "The wheel's been kind so far."], lose: ['Not this time.', 'The house takes it.', 'So close.'], win: ['Winner. Well picked.', 'The ball likes you.'], big: ['Straight up! What a hit!', "Nobody's hit that number all night."] },
+  dice: { hi: ['New shooter coming out!', 'Dice are hot. Step up.', 'Place your bets. Who\'s throwing?'], lose: ['Seven out. Line away.', 'Dice are cold. New shooter.'], win: ['Winner! Pay the line!', 'Same shooter! Same dice!'], roll: ['Dice are out!', 'Here we go!'], big: ["Don't leave now, you're on fire!"] },
+  poker: { hi: ['Seat\'s open. Blinds are up.', 'No limit. Good luck.', 'Shuffling up. Take a seat.'], win: ['Pot to the new player.', 'Ship it over.'], lose: ['Next hand.', 'Pot goes the other way.'], big: ["That's the biggest pot I've seen all week."] },
+  race: { hi: ['Six gators, one lane each. Pick one.', 'Next race in a minute. Any bets?', 'Look at the odds, then at the gators.'], go: ["And they're off!", 'Gate is open! Go!'], lose: ['Not your gator today.', 'He started strong, though.'], win: ['Your gator! First at the wall!', 'Photo finish? No. All yours.'], big: ["A long shot! I can't believe it!"] },
+  wheel: { hi: ['One free spin. On the house.', "Give it a good pull."], big: ["The car? They're going to fire me."] },
 };
 export const SCORE = {
-  // people on the gaming floor, to nobody in particular
-  floor: ['I am up two hundred! From minus nine thousand.', 'One more spin and I go home. I live here.', 'My wife thinks I am at church.', 'That machine looked at me first!', 'I bet the car. It was not my car.', 'Is it Tuesday? What MONTH is it?', 'The buffet gave me visions.', 'I can stop whenever I am broke.', 'Blow on my dice. No, not like that.', 'They comped my room. I lost my house.', 'I have a system! It is losing!', 'Somebody peed on machine six.', 'This is my kid\'s college. Go, college!', 'Do NOT touch my lucky machine, bitch.'],
-  staff: ['Smile, they are watching.', 'No refunds. No bathroom. No hope.', 'My feet hurt in two languages.', 'Drinks are free. The hangover is extra.', 'Do not feed the gator. We feed the gator.'], bar: ['House special. Mostly petrol.', 'You look like you need two.', 'That one will take the paint off.', 'Drink up. Judgment goes first.'], cage: ['Clean money in, clean money out.', 'We do not ask. We REALLY do not ask.'], gator: ['*burp*', 'That was somebody\'s watch.', 'He likes you. Sprinkled.'],
-  photo: ['Hey! No pictures!', 'Put the phone DOWN, tourist!'], thrown: ['Out! And stay out until I forget your face!', 'Nice try, Ansel fucking Adams. OUT!'],
-  boss: ['We have a camera over every table, genius.', 'You know what we feed the gator? Guess.', 'My mother cheats better, and she is DEAD.'], fined: ['Pleasure. Cheat better next time.', 'Good. Now lose some honestly.'], joke: ['Ha! Balls on this one. Get back to your table.', 'You are lucky I am hungover.'], nojoke: ['Do I look like I am laughing?', 'That was not even a GOOD lie.'],
+  // people on the gaming floor
+  floor: ["I'm up two hundred. Out of nine thousand.", 'One more spin, then we go.', 'My wife thinks I\'m at work.', "This machine's about to pay. I can feel it.", 'I should have stopped at ten.', "Don't touch that one. It's mine.", 'late|What time is it? There are no clocks.', 'They gave me a free room. I lost the house.', "Who wants to split a cab? I'm out.", "The gator's awake. Look.", "known|Is that who I think it is? At our table?", 'night|Every table is full tonight.'],
+  staff: ['Drinks are free while you play.', 'Cash out at the cage, in the back.', "Please don't tap on the glass.", 'Welcome to the Gator.', 'Twelve-hour shift. Six to go.'], bar: ['House special. Go easy.', "That one's strong. Sip it.", 'hurt|You look like you need it.', 'Same again?'], cage: ['All clean. Have a good one.', "We don't ask. That's the service."], gator: ['He likes you now.', 'Eight hundred pounds. He eats twice a week.'],
+  guard: ['No photos on the floor, please.', 'Keep the aisle clear, folks.', "Staff only behind that door.", 'bloody|You\'re dripping on the carpet.', "known|I know who you are. Behave, and we're fine.", 'Enjoy the evening.'],
+  photo: ['Hey! No pictures in here!', 'Put the phone away. Now.'], thrown: ["That's enough. You're out.", "I said no pictures. Get out."],
+  boss: ["There's a camera over every table.", 'You think you\'re the first to try that?', "I've been watching you for ten minutes."], fined: ["Good. We're done. Now play fair.", 'Smart. Go back to your table.'], joke: ["Ha. You've got nerve. Go on, get out of here.", 'All right. I believe about half of that.'], nojoke: ['Do I look like I\'m laughing?', "Wrong answer."],
   // the job
-  open: ['EVERYBODY ON THE FUCKING FLOOR!', 'NOBODY MOVES! THE HOUSE LOSES TONIGHT!'], power: ['Who turned off the lights?!', 'Not again. Did somebody pay the bill?', 'Nobody move! I hear chips!', 'Hello? I have a torch and a bad knee!'], back: ['Lights are back! Check the vault!', 'Power is up! Eyes open, people!'],
-  jam: ['Drill is stuck! Fix it!', 'It is jammed! Kick the fucking thing!'], vault: ['Holy shit. Look at all that.', 'I could cry. I am crying.', 'Bag it! Bag ALL of it!'], full: ['I am full! Move!', 'Bags are packed! Go go go!'], second: ['Boss? There is ANOTHER pick-up crew out front.', 'Uh. Who are the guys out front, then?'], onto: ['Wait. You are not Jerry.', 'HEY! That is not the pick-up crew!'], run: ['The gator is OUT! THE GATOR IS OUT!', 'IT ATE GREG!', 'WHO LET HIM OUT?!'], mate: ['Watch the door!', 'Clear! Keep moving!', 'I love this job!'], matedown: ['Shit! They got one of ours!'],
-  crewin: ['Copy.', 'Rolling.', 'Born ready.'], done: ['I just heard. The GATOR? You magnificent bastard.', 'They are saying aliens. Let them say aliens.', 'Every crook in this city just stood up straighter.'],
+  open: ['EVERYBODY DOWN! NOW!', "STAY DOWN! WE ONLY WANT THE VAULT!"], power: ['What happened to the lights?', 'Everybody stay where you are!', 'Backup should have started by now.', 'I can\'t see a thing. Check the back.'], back: ['Lights are back! Check the vault!', 'Power\'s up! Everybody look around!'],
+  jam: ['Drill\'s stuck! Get over here!', "It's jammed! Free the bit!"], vault: ['Oh my God. Look at it all.', "That's more than they said.", 'Bags open. Fill them up.'], full: ["I'm full! Let's move!", "Can't carry more! Go!"], second: ["Boss? There's another pick-up crew out front.", "The pick-up crew just got here. So who's that?"], onto: ["Wait. You're not the crew.", "That's not the pick-up crew!"], run: ["The gator's out! It's OUT!", 'Get on the tables! Get up!', 'Who let it out?!'], mate: ['Watch the door!', "We're clear. Keep going!", 'How long?'], matedown: ["They got one of ours!", 'Man down!'],
+  crewin: ['Ready.', 'In position.', "Let's go."], done: ["Nobody has ever robbed the Gator, darling. Until you.", "The whole city's talking about it. I'm saying nothing."],
 };
 /** what the manager wants to know before he opens the vault. The first answer is the right one */
 export const QUIZ = [
-  ['You are early. Where is Jerry?', ['Kidney stones. He named them.', 'Who is Jerry?', 'Dead. Very dead.']],
-  ['How many bags did we say?', ['As many as fit. Like every week.', 'Bags? What bags?', 'All of them. ALL of them.']],
-  ['You boys usually use the front?', ['Loading dock is flooded. Again.', 'We love the carpet.', 'We are not boys, we are robbers. RECEIVERS.']],
-  ['What is that smell?', ['The truck. Do not ask.', 'Fear?', 'Gunpowder. I mean cologne.']],
-  ['Paperwork?', ['In the truck. Under a sandwich.', 'Paper is murder.', 'Here is a drawing of a horse.']],
-  ['You are sweating.', ['You try wearing polyester in this heat.', 'Because I am nervous about the crime.', 'It is blood.']],
+  ["You're early. Where's Jerry?", ["Out sick. You've got us today.", "Who's Jerry?", 'Dead.']],
+  ['How many bags did we agree on?', ['As many as fit. Same as every week.', 'Bags? What bags?', 'All of them.']],
+  ['You people normally use the dock.', ["Dock's blocked. We parked out front.", 'We like the carpet.', "We've never been here before."]],
+  ["That's a new truck.", ["Old one's in the shop. Transmission.", "It's stolen.", 'What truck?']],
+  ['Where\'s the paperwork?', ["In the truck. You'll get it on the way out.", "We don't have any.", 'What paperwork?']],
+  ["You're sweating.", ["Air-con's dead in the truck.", "I'm nervous.", 'No, I\'m not.']],
 ];

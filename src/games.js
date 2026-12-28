@@ -163,6 +163,6 @@ export class Holdem {
 }
 
 /* ---------- how the house treats you ---------- */
-export const TIERS = [{ name: 'Guest', at: 0, max: 100 }, { name: 'Regular', at: 1500, max: 500, gift: 'Free drinks from now on' }, { name: 'High Roller', at: 12000, max: 2500, gift: 'A room upstairs and a present' }, { name: 'Whale', at: 60000, max: 10000, gift: 'They named a cocktail after you' }];
+export const TIERS = [{ name: 'Guest', at: 0, max: 100 }, { name: 'Regular', at: 1500, max: 500, gift: 'Free drinks from now on' }, { name: 'High Roller', at: 12000, max: 2500, gift: 'A room upstairs and a present' }, { name: 'Whale', at: 60000, max: 10000, gift: 'The best table in the house' }];
 export const tierOf = (w) => TIERS.reduce((a, t, i) => (w >= t.at ? i : a), 0);
 export const LADDER = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];

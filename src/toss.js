@@ -11,7 +11,7 @@ export const TOSS = {
   nade: { name: 'Grenades', one: 'Grenade', R: 5.6, dmg: 150, max: 9, price: 180, sub: 'Three. Press and hold a spot, then let go' },
   fire: { name: 'Molotovs', one: 'Molotov', R: 3.2, dmg: 12, max: 9, price: 120, sub: 'Three. They keep burning for a while' },
 };
-const REACH = 22, YELL = ['Grenade!', 'Oh, fuck!', 'Move! Move!', 'Is that a...'];
+const REACH = 22, YELL = ['Grenade!', 'Oh, fuck!', 'Move! Move!', 'Get down!'];
 
 export class Toss {
   constructor(G) { this.G = G; this.air = []; this.fires = []; this.show = null; }

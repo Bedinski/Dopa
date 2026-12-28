@@ -1,6 +1,7 @@
 // The part of the casino you play with one thumb. One panel for every game: the table on top, your bet in the middle, big
 // buttons at the bottom, and never more than two taps to a wager. The rules are in games.js, the pictures in art.js.
 import { clamp, rnd, money, TAU } from './util.js';
+import { speak } from './moment.js';
 import * as R from './games.js';
 import { symbol, picture, cardEl, dieEl, gatorHead, canvas, word, disc } from './art.js';
 import { DEAL } from './talk.js';
@@ -38,7 +39,7 @@ export class Tables {
   top() { const [b, s] = this.e.querySelectorAll('header b, header small'); b.textContent = this.game.name; s.textContent = `${money(this.G.funds)}${this.sum ? `  ${this.sum > 0 ? '+' : '−'}${money(Math.abs(this.sum))}` : ''}`; s.className = this.sum > 0 ? 'up' : ''; }
   say(t, c = '') { this.msgE.textContent = t; this.msgE.className = 'msg ' + c; }
   /** something the dealer cannot keep to themselves */
-  talk(k, p = 0.8) { const G = this.G, D = this.o.npc, L = DEAL[this.id]?.[k] || DEAL.all[k]; if (!D || D.gone || !L || rnd() > p || G.sim.t + this.rounds < (this.hush || 0)) return; G.ui.say(D, rnd.pick(L), 2.6); }
+  talk(k, p = 0.8) { const G = this.G, D = this.o.npc, L = DEAL[this.id]?.[k] || DEAL.all[k]; if (!D || D.gone || !L || rnd() > p || G.sim.t + this.rounds < (this.hush || 0)) return; G.ui.say(D, speak(G, L), 2.6); }
   acts(L) { this.actsE.replaceChildren(...L.filter(Boolean).map((a) => { const b = el('button', a.cls || '', a.t); if (a.sub) b.append(el('small', '', a.sub)); b.disabled = !!a.no; b.onclick = () => { if (a.no) return; this.G.audio.ui(); a.fn(); }; return b; })); this.actsE.dataset.n = this.actsE.children.length; this.cheatShow(); }
   /** the bet row. false hides it */
   bets(on = true, label = 'Bet', list) { this.betE.classList.toggle('off', !on); this.label = label; this.list = list || this.ladder; if (list && !list.includes(this.bet)) this.bet = list.filter((n) => n <= Math.max(this.G.funds, list[0])).pop(); this.betE.querySelector('small').textContent = label; this.betE.querySelector('b').textContent = money(this.bet); const [a, , b] = this.betE.children; a.disabled = this.bet <= this.list[0]; b.disabled = this.bet >= this.list[this.list.length - 1]; }
@@ -139,7 +140,7 @@ class Roulette {
   risk() { return this.total; }
   quit() { const T = this.T; if (this.t === undefined || this.ended) return; const b = R.paid(this.bets, this.n); T.back(b); T.S.net += b - this.total; }
   forfeit() { this.bets = {}; }
-  rules() { return [el('h3', '', 'Guess where the ball lands'), el('p', '', 'Tap a spot to put your chip on it. Tap again for more.'), el('p', '', 'Colours, odd, even and halves double your money. Thirds pay three times. A single number pays 36 times.'), el('p', '', 'Zero is green, and it belongs to the house.')]; }
+  rules() { return [el('h3', '', 'Guess where the ball lands'), el('p', '', 'Tap a spot to put your chip on it. Tap again for more.'), el('p', '', 'Colors, odd, even and halves double your money. Thirds pay three times. A single number pays 36 times.'), el('p', '', 'Zero is green, and it belongs to the house.')]; }
 }
 
 /* ---------- dice ---------- */

@@ -40,6 +40,16 @@ Around 60 people fill the few blocks near you (38 on Low graphics), many of them
 
 Story moments and conversations cut to a close-up with detailed faces, expressions and a few answers to pick from. Answers matter: they change your pay, trust, respect, gear or Rampage, and one decides what happens to the Baron. Walk up to a street person and tap Talk for theirs. Skip jumps to the end. Close-up people load only when needed, and a conversation still works as plain text if one fails to load.
 
+## What people say
+
+Every line lives in `src/talk.js` (the street), `src/script.js` (phone calls, barks, contacts) or `src/scenes.js` (close-ups and the story). Three rules keep it from turning into noise:
+
+1. A line is about something that is happening: you, the place, the hour, or whatever the speaker is busy with.
+2. It is what that person would say. No joke that could come from anybody anywhere.
+3. It fits in a bubble, 48 characters at most.
+
+A line can ask for its moment with tags in front: `'night,beach|Beach is better at night.'` only comes up at night on the beach. `src/moment.js` knows the tags: time, weather, neighbourhood, who you are to people, what you carry, blood, the dog, shots and killings nearby, whose corner this is, how far the story is, and the last few minutes of news (a robbed shop, the casino, a corner, a big chase). `{shop}` and friends are filled in from that news. Conversations between strangers start when you are close enough to listen, run from the first word to the last, and only one plays at a time. `test/talk.test.mjs` fails when a line is too long, is there twice, mentions rain without asking for rain, or turns up at the wrong moment.
+
 ## Controls
 
 One thumb is enough. The street itself is the button.
@@ -91,7 +101,7 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |
-| `src/life.js`, `src/talk.js` | Street people: who they are, what they do and say, robbing and threatening |
+| `src/life.js`, `src/talk.js`, `src/moment.js` | Street people: who they are, what they do and say, robbing and threatening. What is true right now, so a line fits |
 | `src/people.js` | Character wardrobe and animation |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | HUD and menus, touch, synthesised sound and radio |
 

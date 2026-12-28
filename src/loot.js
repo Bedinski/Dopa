@@ -45,7 +45,7 @@ export const TRICK_AT = [20, 60, 140];
 export const tier = (n = 0) => TRICK_AT.filter((q) => n >= q).length;
 /** people worth remembering: a name, one nasty habit, better loot */
 export const ELITES = {
-  plate: { names: ['Tin Can Tony', 'Fridge', 'Big Sal'], habit: 'Armoured' }, wild: { names: ['Itchy', 'Mad Annie', 'Ricky Two Clips'], habit: 'Long bursts' }, bomb: { names: ['Boom Boom', 'Uncle Fuse', 'Short Wick'], habit: 'Goes off when dropped' },
+  plate: { names: ['Tin Can Tony', 'Fridge', 'Big Sal'], habit: 'Armored' }, wild: { names: ['Itchy', 'Mad Annie', 'Ricky Two Clips'], habit: 'Long bursts' }, bomb: { names: ['Boom Boom', 'Uncle Fuse', 'Short Wick'], habit: 'Goes off when dropped' },
 };
 export function elite(o, lvl) { const k = rnd.pick(Object.keys(ELITES)), hp = (o.hp || 40) * 4 + 60 + lvl * 10; return { ...o, elite: k, title: rnd.pick(ELITES[k].names), hp, maxHp: hp, scale: 1.36, plate: k === 'plate' ? 60 + lvl * 4 : 0, w: k === 'wild' ? 'smg' : o.w && o.w !== 'fists' ? o.w : 'pistol' }; }
 const POWER = [1, 1.5, 2.2, 3.2, 1];

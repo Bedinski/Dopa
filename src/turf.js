@@ -6,13 +6,14 @@ import { elite, rollItem, rollRarity } from './loot.js';
 import { LOOKS, randomLook } from './people.js';
 import { patch } from './gfx.js';
 import { dist, rnd, money, clamp } from './util.js';
+import { news } from './moment.js';
 
 // what they wear, what they carry, how hard they are, what a corner is worth
 export const CREWS = {
-  altar: { name: 'the Altar Boys', one: 'Altar Boys', c: '#b06bff', o: ['jacket', 'suit'], w: ['pistol', 'shotgun', 'pistol'], top: 0x2a1838, top2: 0x6b2fa0, hp: 0, inc: 20, boast: ['Say your prayers.', 'Confession is closed.', 'Bless this mess.'] },
-  dock: { name: 'the Longshoremen', one: 'Longshoremen', c: '#4aa8ff', o: ['docker', 'beanie'], w: ['pistol', 'fists', 'shotgun'], top: 0x1f4f8a, top2: 0x16304f, hp: 8, inc: 30, boast: ['You are swimming home.', "Union says we get to hit you.", 'Wrong pier, asshole.'] },
-  sun: { name: 'the Sunburns', one: 'Sunburns', c: '#ff8a3c', o: ['cap', 'tee', 'hoodie'], w: ['smg', 'pistol', 'pistol'], top: 0xff6a2e, top2: 0xf4e8d0, hp: 4, inc: 40, boast: ['Beach is closed!', 'Fuck off, tourist!', 'You are blocking my light.'] },
-  suit: { name: 'the Executives', one: 'Executives', c: '#ff4f6d', o: ['suit', 'jacket'], w: ['smg', 'shotgun', 'smg'], top: 0x17181c, top2: 0xe8e4dc, hp: 18, inc: 60, boast: ['You have no appointment.', 'Legal will hear about this.', "Consider this your exit interview."] },
+  altar: { name: 'the Altar Boys', one: 'Altar Boys', c: '#b06bff', o: ['jacket', 'suit'], w: ['pistol', 'shotgun', 'pistol'], top: 0x2a1838, top2: 0x6b2fa0, hp: 0, inc: 20, boast: ['Say your prayers!', 'You came to the wrong church!', 'Nobody walks off this corner!'] },
+  dock: { name: 'the Longshoremen', one: 'Longshoremen', c: '#4aa8ff', o: ['docker', 'beanie'], w: ['pistol', 'fists', 'shotgun'], top: 0x1f4f8a, top2: 0x16304f, hp: 8, inc: 30, boast: ['Wrong pier, asshole!', "You're going in the water!", 'Close the gate! Nobody leaves!'] },
+  sun: { name: 'the Sunburns', one: 'Sunburns', c: '#ff8a3c', o: ['cap', 'tee', 'hoodie'], w: ['smg', 'pistol', 'pistol'], top: 0xff6a2e, top2: 0xf4e8d0, hp: 4, inc: 40, boast: ['Beach is closed!', 'This is our sand! Get off it!', 'You want this corner? Come get it!'] },
+  suit: { name: 'the Executives', one: 'Executives', c: '#ff4f6d', o: ['suit', 'jacket'], w: ['smg', 'shotgun', 'smg'], top: 0x17181c, top2: 0xe8e4dc, hp: 18, inc: 60, boast: ["You're bad for business.", 'Security! Deal with this!', 'You should have made an offer.'] },
 };
 const E = 20.8, SIDE = { N: [0, -E], S: [0, E], W: [-E, 0], X: [E, 0], SX: [19, 19], SW: [-19, 19] };
 export const BLOCKS = [['Bell Street', 'altar', 0, 0, 'X'], ['Mercy Row', 'altar', 1, 2, 'X'], ['Candle Lane', 'altar', 0, 4, 'X'], ['Pier Nine', 'dock', 0, 6, 'X'], ['Rust Yard', 'dock', 3, 6, 'S'], ['Crane Alley', 'dock', 5, 6, 'X'], ['North Sands', 'sun', 6, 1, 'X'], ['Neon Mile', 'sun', 6, 3, 'X'], ['South Sands', 'sun', 6, 5, 'N'], ['Tower Plaza', 'suit', 4, 1, 'SX'], ['Bank Square', 'suit', 2, 2, 'S'], ['Glass Court', 'suit', 3, 4, 'SW']]
@@ -71,8 +72,8 @@ export class Turf {
   }
   won(b, raid) {
     const G = this.G, s = G.sim, S = G.save, C = CREWS[b.crew], lv = S.lvl; for (const p of this.men) p.keep = false; this.men = []; this.fight = null; this.at = null; const n = Math.round((raid ? 220 : 260 + C.inc * 6) + lv * 25); G.earn(n, null, true); G.xp(raid ? 60 : 90); G.audio.win(); G.buzz([30, 40, 60, 40, 120]); s.drop('item', b.x + 1.5, b.z, rollItem(lv, rollRarity(s.buff.luck, 2)), null, { life: 200 }); G.daily('turf');
-    if (raid) { this.raid = null; this.raidT = 420; G.respect(10); if (G.way?.turf) G.way = null; G.ui.big(`${b.name} holds`, `${money(n)} and a message sent`, 'good', [], 3); } else {
-      this.own[b.id] = 1; this.up = 0; const c = this.count; G.respect(18); G.ui.big(`${b.name} is yours`, `${money(C.inc)} a minute. Your people will hold it`, 'good', [], 3.4); if (c === 1) setTimeout(() => G.call('turf1'), 4200); if (BLOCKS.filter((q) => q.crew === b.crew).every((q) => this.own[q.id])) { const x = G.earn(C.inc * 50, null, true); setTimeout(() => { G.pop(`${C.one} are finished`, x, 'hot'); G.loot(rollItem(lv, 3)); }, 4000); } if (c === BLOCKS.length) { G.earn(6000, null, true); setTimeout(() => G.call('turfall'), 5200); } this.raidT = Math.max(this.raidT, 260); }
+    if (raid) { this.raid = null; this.raidT = 420; G.respect(10); if (G.way?.turf) G.way = null; G.ui.big(`${b.name} holds`, `${money(n)} and nobody will try that again`, 'good', [], 3); } else {
+      this.own[b.id] = 1; this.up = 0; news(G, 'corner', { lost: b.name }); const c = this.count; G.respect(18); G.ui.big(`${b.name} is yours`, `${money(C.inc)} a minute. Your people will hold it`, 'good', [], 3.4); if (c === 1) setTimeout(() => G.call('turf1'), 4200); if (BLOCKS.filter((q) => q.crew === b.crew).every((q) => this.own[q.id])) { const x = G.earn(C.inc * 50, null, true); setTimeout(() => { G.pop(`${C.one} are finished`, x, 'hot'); G.loot(rollItem(lv, 3)); }, 4000); } if (c === BLOCKS.length) { G.earn(6000, null, true); setTimeout(() => G.call('turfall'), 5200); } this.raidT = Math.max(this.raidT, 260); }
     this.post(b, true); G.store();
   }
 
