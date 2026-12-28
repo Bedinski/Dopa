@@ -93,8 +93,8 @@ export class Life {
   /* ---------- robbing and threatening ---------- */
   /** who the Rob button is about: the nearest person in arm's reach, and it sticks to them */
   choose() {
-    const s = this.G.sim, P = s.player, foe = this.G.foe; if (P.car || P.dead || P.host || (s.room && !this.G.heist.on) || s.locked || (foe && !foe.dead && !foe.gone)) return null; const ok = (p, r) => p && (p.role === 'ped' || (p.tame && p.lame)) && !p.room === !s.room && !p.mad && p.high?.k !== 'snow' && !p.dead && !p.gone && !p.fly && p.state !== 'fight' && p.kind !== 'jogger' && dist(p.x, p.z, P.x, P.z) < r; const Q = this.G.picked; if (Q && s.t - this.G.pickT < 8 && Q !== this.mark && !this.mark?.deal && ok(Q, 3) && Q.state !== 'flee') return Q; const M = this.mark; if (ok(M, M?.deal ? 6 : 3.4) && !(M.state === 'flee' && !M.deal)) return M;
-    let b = null, bd = 2.7; for (const p of s.peds) if (ok(p, bd) && (p.state !== 'flee' || p.lame)) { bd = dist(p.x, p.z, P.x, P.z); b = p; } return b;
+    const s = this.G.sim, P = s.player, foe = this.G.foe; if (P.car || P.dead || P.host || (s.room && !this.G.heist.on) || s.locked || (foe && !foe.dead && !foe.gone)) return null; const ok = (p, r) => p && (p.role === 'ped' || (p.tame && p.lame)) && !p.room === !s.room && !p.mad && p.high?.k !== 'snow' && !p.dead && !p.gone && !p.fly && p.state !== 'fight' && p.kind !== 'jogger' && dist(p.x, p.z, P.x, P.z) < r; const Q = this.G.picked; if (Q && s.t - this.G.pickT < 8 && Q !== this.mark && !this.mark?.deal && ok(Q, 3) && Q.state !== 'flee') return Q; const M = this.mark; if (!M?.buy && !M?.deal && this.G.street.near()?.state === 'buy') this.mark = null; else if (ok(M, M?.deal ? 6 : 3.4) && !(M.state === 'flee' && !M.deal)) return M;
+    { const B = this.G.street.near(); if (B && ok(B, 3.4)) return B; } let b = null, bd = 2.7; for (const p of s.peds) if (ok(p, bd) && (p.state !== 'flee' || p.lame)) { bd = dist(p.x, p.z, P.x, P.z); b = p; } return b;
   }
   /** they stop and put their hands up, you square up to them */
   stop(p) { const s = this.G.sim, P = s.player; p.state = 'held'; p.t = 9; p.doing = 'hands'; p.pal = null; P.prey = p; P.preyT = 2; }

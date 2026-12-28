@@ -75,7 +75,7 @@ export class Boost {
   /* ---------- the pads ---------- */
   place(add) { for (const k of IDS) { const D = DEALERS[k]; if (k === 'vin') continue; const e = add({ x: D.x, z: D.z, r: 4.6, r0: 2.4, c: D.c, id: 'car-' + k, t: D.t, dealer: k, act: () => this.act(k) }); this.men[k] = null; void e; } }
   act(k) {
-    const G = this.G, s = G.sim, c = s.player.car, D = DEALERS[k]; if (!this.open || G.jobs.cur || c?.role === 'mission' || c?.fuse > 0) return null; if (!c) return this.men[k] ? { label: `Ask ${D.name}`, sub: 'What is wanted, what it pays', run: () => { G.tab = 'Cars'; G.phone(); } } : null; if (this.shut(k)) return { label: `${D.name} is not here`, sub: 'Come back after dark', no: true, run: () => 0 };
+    const G = this.G, s = G.sim, c = s.player.car, D = DEALERS[k]; if (!this.open || G.jobs.cur || c?.role === 'mission' || c?.fuse > 0) return null; if (!c) return this.men[k] ? { label: `Ask ${D.name}`, sub: 'What is wanted, what it pays', run: () => { G.phone('Cars'); } } : null; if (this.shut(k)) return { label: `${D.name} is not here`, sub: 'Come back after dark', no: true, run: () => 0 };
     const q = this.quote(k, c), sh = this.shape(k, c), hot = s.stars > 0; return { label: `Sell ${c.model.name} ${money(q.v * G.mult())}`, sub: hot ? 'Lose the cops first' : c.own ? 'This one is yours. Gone for good' : q.o ? (sh < 0.95 ? 'On the list. Dents cost you' : 'On the list') : sh < 0.8 ? 'The dents cost you' : D.pays[c.model.id] ? 'Just what they like' : 'Not really their thing', no: hot || c.speed > 6, run: () => this.sell(k, c, q) };
   }
   sell(k, c, q = this.quote(k, c)) {

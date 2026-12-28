@@ -34,7 +34,7 @@ export class Trade {
   buy(g, h, n) { n = this.room(g, h, n); if (!n) return 0; const id = join(g, this.grade(g, h)), q = this.quote(id, h, n); if (!this.G.pay(q.sum)) return 0; this.push[g + h] = q.k; this.put(id, n, q.sum); return n; }
   put(id, n, cost) { this.bag[id] = (this.bag[id] || 0) + n; if (cost !== undefined) (this.paid ||= {})[id] = (this.paid?.[id] || 0) + cost; }
   sell(id, h) { const G = this.G, { g } = split(id), n = this.bag[id] || 0; if (!n) return 0; const q = this.quote(id, h, n, true), cost = this.paid?.[id]; this.push[g + h] = q.k; delete this.bag[id]; G.sim.dirty += q.sum; G.save.stats.earned += q.sum; const up = cost === undefined ? q.sum * 0.4 : q.sum - cost; if (this.paid) delete this.paid[id]; G.xp(clamp(up / 14, 2, 70)); if (up > 0) { G.daily('trade', Math.round(up)); this.sold = (this.sold || 0) + up; } G.audio.cash(true); G.store(); return q.sum; }
-  bust() { const n = this.held; this.G.save.stash = {}; this.paid = {}; return n; }
+  bust() { const n = this.held; if (n) this.G.hunch.saw('bust'); this.G.save.stash = {}; this.paid = {}; return n; }
 
   update(dt) {
     const G = this.G, s = G.sim; for (const k in this.push) this.push[k] -= this.push[k] * Math.min(1, dt / 110); if (this.rush && (G.jobs.cur || s.room)) this.rush.end += dt; if (!this.open || s.room) return;

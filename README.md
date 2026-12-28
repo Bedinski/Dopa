@@ -91,6 +91,23 @@ Luck from gear and skills lifts blue, purple and orange. The game shows the same
 
 There are twenty legendary pieces, two per slot, each with a rule of its own: The Divorce always takes something off up close, Airmail rockets steer themselves, Sunday Best gets you up from a killing hit. A legendary piece is never taken off for you. Spares are sold or broken into parts, and parts bring an old favourite up to your level.
 
+## Street
+
+Carry product and stand still: people walk up, one at a time, and the yellow button sells. A few of them are not what they say.
+
+- **Undercover cops** sound like cops. Tap Check and listen to the answer, then Cop! to send them home, or walk away. Sell to one and you get a star and lose what you handed over. Every sale warms up the street, and a hot street has more of them, plus uniforms who watch. It cools down when you move on.
+- **Stick-ups** cost you half the bag, or a fight. Drop the one who runs off with it and you have it back. The better known you are, the more of them recognize you in time.
+- **Orders** come by phone from ten regulars, each with a favourite product, a lowest quality and two effects they pay extra for. Hearts mean bigger orders and better prices. Messages from a new number are worth double, or a trap.
+- **Your corners** sell whatever you leave with your people there, and lose it when the corner is lost.
+
+People in `src/street.js`, words in `STREET` and `TEXTS` in `src/talk.js`.
+
+## Phone
+
+A home screen, one icon per app, a red number where something waits. **Hunch** is the one with the money in it: five questions at a time, a price for Yes and for No, bets you can cash out while the day is still deciding. The odds are honest (there is a test for it) and the house takes two cents a ticket. Some questions are about things you can go and do yourself; the app catches on and pays less the next time. The same app sells shares in seven companies, and what you do in the city moves them. An open phone stops the city and draws nothing.
+
+`src/phone.js` is the home screen, `src/hunch.js` the odds and the shares, `src/headlines.js` every question with both answers.
+
 ## Chemistry
 
 | Grade | Price | Good part | Bad part |
@@ -183,6 +200,8 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/hostage.js`, `src/mug.js`, `src/deal.js` | Human shields and bargaining with the police; robbing and threatening |
 | `src/custom.js`, `src/carkit.js`, `src/guns3d.js`, `src/stage.js`, `src/workshop.js` | Parts and what they do, their shapes, the showroom and its screen |
 | `src/boost.js` | Car dealers, prices and wanted cars |
+| `src/street.js` | Customers, undercover cops, stick-ups, orders, corners that sell |
+| `src/phone.js`, `src/hunch.js`, `src/headlines.js` | The phone, bets, shares and the news |
 | `src/goods.js`, `src/lab.js` | Grades, effects, reactions and prices; the mixing table |
 | `src/drugs.js` | What each drug does, to you and to them |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |

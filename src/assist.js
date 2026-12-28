@@ -2,7 +2,6 @@
 // drifts. Tapping the city itself works in both modes: tap somebody to go for them, a car to take it, the ground to run there.
 // Hold still on an enemy to throw something at them (toss.js).
 import { dist, wrapA } from './util.js';
-import { WEAPONS } from './sim.js';
 
 export const simple = (G) => G.save.set.ctl !== 'full';
 /** plain-language help for people playing with the simple controls */

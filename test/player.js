@@ -26,7 +26,7 @@ export function human(rng) {
     if (/yard|crew|Beat|Clear|nobody|Kill/.test(txt) && D < 32) { if (c.speed < 10) I.tapped.car = 1; else push(0, 0, 0); return; } if (talk) { I.tapped.use = 1; return; } drive(T, !!T.model || /Gate/.test(txt));
   };
   st.tick = () => {
-    st.clock += 1 / 30; I.held = {}; if (G.save.picks && G.m === 'play' && !s.stars) { G.phone(); let n = 0; while (G.save.picks && n++ < 9) $('.pick')?.click(); G.ui.close(); }
+    st.clock += 1 / 30; I.held = {}; if (G.save.picks && G.m === 'play' && !s.stars) { G.phone('Skills'); let n = 0; while (G.save.picks && n++ < 9) $('.pick')?.click(); G.ui.close(); }
     if (G.m === 'cine') { const u = G.ui; if (u.choose) { const n = u.opts.length, i = Math.floor(rng() * n); u.choose(u.opts[i].no ? n - 1 : i); } else u.say1?.(true); lag.length = 0; I.sx = I.sy = 0; return; } if (G.m === 'pause') { I.sx = I.sy = 0; const b = $('#big'); if (b.className.includes('on')) b.querySelector('.btn')?.click(); return; } if (G.m !== 'play') { I.sx = I.sy = 0; return; } think(); [I.sx, I.sy] = lag.length > 5 ? lag.shift() : [0, 0];
   };
   return st;

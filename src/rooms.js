@@ -8,7 +8,7 @@ import { buildShops, SHOP_LIGHT } from './shops.js';
 import { buildCasino, CASINO_LIGHT } from './casino.js';
 
 const col = new THREE.Color();
-class Kit {
+export class Kit {
   constructor(x, z, w, d) { Object.assign(this, { x, z, w, d, g: [], glow: [], col: [] }); }
   put(g, c, x, y, z, glow) { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.translate(this.x + x, y, this.z + z); col.set(c); if (glow) col.multiplyScalar(glow); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); (glow ? this.glow : this.g).push(g); return this; }
   box(w, h, d, c, x, y, z, glow) { return this.put(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, glow); }
@@ -31,10 +31,16 @@ export const LIGHTING = {
   club: { key: 0xb48cff, power: 2.6, sky: 0x9a74ff, ground: 0xc02a90, fill: 2.1, exp: 1.15, bg: 0x07050f }, ...SHOP_LIGHT, ...CASINO_LIGHT,
 };
 
+let solid, lit;
+/** put one room up. Homes are built when you walk in and taken down when you leave */
+export function raise(scene, id, i, w, d, f, light = LIGHTING[id]) {
+  const k = new Kit(1000 + i * 80, 0, w, d), extra = f(k) || {}, group = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(k.g), solid); m.castShadow = m.receiveShadow = true; group.add(m); if (k.glow.length) group.add(new THREE.Mesh(mergeGeometries(k.glow), lit)); if (extra.mesh) group.add(extra.mesh); group.visible = false; scene.add(group); return { id, group, x: k.x, z: k.z, w, d, x0: k.x - w / 2, x1: k.x + w / 2, z0: k.z - d / 2, z1: k.z + d / 2, door: [k.x, k.z + d / 2 - 0.8], light, anim: extra.anim, shop: extra.shop, at: (a, b) => [k.x + a, k.z + b] };
+}
+/** a loose piece of furniture in the same materials */
+export function piece(group, k) { const L = []; if (k.g.length) L.push(new THREE.Mesh(mergeGeometries(k.g), solid)); if (k.glow.length) L.push(new THREE.Mesh(mergeGeometries(k.glow), lit)); for (const m of L) { m.castShadow = m.material === solid; group.add(m); } return L; }
 export function buildRooms(scene) {
-  const rooms = {}, solid = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), { name: 'room' }), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const make = (id, i, w, d, f) => { const k = new Kit(1000 + i * 80, 0, w, d), extra = f(k) || {}, group = new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(k.g), solid); m.castShadow = m.receiveShadow = true; group.add(m); if (k.glow.length) group.add(new THREE.Mesh(mergeGeometries(k.glow), lit)); if (extra.mesh) group.add(extra.mesh); group.visible = false; scene.add(group); rooms[id] = { id, group, x: k.x, z: k.z, w, d, x0: k.x - w / 2, x1: k.x + w / 2, z0: k.z - d / 2, z1: k.z + d / 2, door: [k.x, k.z + d / 2 - 0.8], light: LIGHTING[id], anim: extra.anim, shop: extra.shop, at: (a, b) => [k.x + a, k.z + b] }; };
-  const r = makeRng(9);
+  solid = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), { name: 'room' }); lit = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const rooms = {}, make = (id, i, w, d, f) => { rooms[id] = raise(scene, id, i, w, d, f); }, r = makeRng(9);
 
   make('loft', 0, 11, 9, (k) => { k.shell({ floor: 0x9a6b43, alt: 0x8d613c, tile: 0.5, wall: 0xb0583f, wall2: 0xe6d8c2, trim: null }).window(-2.6, 'z').window(0.4, 'z').window(1.2, 'x');
     k.block(2.1, 0.45, 2.8, 0x4a3428, -4.2, -2.9).box(1.95, 0.25, 2.6, 0xf0e8da, -4.2, 0.45, -2.85).box(1.98, 0.2, 1.6, 0x2f5f7a, -4.2, 0.55, -2.3).box(0.75, 0.2, 0.45, 0xffffff, -4.65, 0.7, -3.8).box(0.75, 0.2, 0.45, 0xffffff, -3.75, 0.7, -3.8); // bed

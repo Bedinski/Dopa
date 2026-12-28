@@ -1,6 +1,7 @@
 // Runs inside the game. Everything a test needs to set a scene, play it at any speed and look at what happened.
 import { rnd } from '../src/util.js';
 import { voice, hush } from '../src/moment.js';
+import { today } from '../src/hustle.js';
 import { randomLook, LOOKS } from '../src/people.js';
 
 const G = window.G, s = G.sim, P = s.player, wait = (ms) => new Promise((r) => setTimeout(r, ms)), $$ = (q) => [...document.querySelectorAll(q)];
@@ -19,8 +20,8 @@ const T = window.T = {
   /** a clean street. o: { save, x, z, h, crowd, traffic, guns, w, seed, god, nocops, ctl } */
   async fresh(o = {}) {
     if (G.m === 'dead') await T.real(() => G.m !== 'dead'); // somebody died in the last test: let the hospital finish first
-    G.ui.close(); G.ui.unbig(); if (G.film) { G.ui.cine(false); G.scene.close(); G.zoom = null; } G.busy = false; if (G.jobs.cur) G.jobs.drop?.(); if (G.shop.on) G.shop.close(); if (G.lab.on) G.lab.close(); G.boost.reset(); G.boost.men = {}; G.mode('play'); if (s.room) G.goOut(); if (P.car) s.leaveCar(true); s.locked = false; G.hostage?.reset?.(); G.heist?.reset?.(); G.tables.close(); G.score.plan = G.score.result = null; G.score.won = false; G.heist = G.shops; G.drugs?.reset?.(); G.input.clear(); G.input.lb = G.input.out = null; G.input.duo = -1e9;
-    for (const k in localStorage) if (k.startsWith('dopa')) localStorage.removeItem(k); G.load(); const S = G.save; Object.assign(S, o.save); if (!o.seen) S.seen = seen(); S.set.ctl = o.ctl || 'simple'; S.set.gore = true; G.gore.k = 1; G.input.wide = o.ctl !== 'full';
+    G.ui.close(); G.ui.unbig(); if (G.film) { G.ui.cine(false); G.scene.close(); G.zoom = null; } G.busy = false; if (G.jobs.cur) G.jobs.drop?.(); if (G.shop.on) G.shop.close(); if (G.lab.on) G.lab.close(); G.boost.reset(); G.boost.men = {}; G.street.reset(); G.street.next = o.crowd ? 5 : 1e9; G.street.orderT = 1e9; G.mode('play'); if (s.room) G.goOut(); if (P.car) s.leaveCar(true); s.locked = false; G.hostage?.reset?.(); G.heist?.reset?.(); G.tables.close(); G.score.plan = G.score.result = null; G.score.won = false; G.heist = G.shops; G.drugs?.reset?.(); G.input.clear(); G.input.lb = G.input.out = null; G.input.duo = -1e9;
+    for (const k in localStorage) if (k.startsWith('dopa')) localStorage.removeItem(k); G.load(); const S = G.save; S.day = { d: today(), L: [] }; Object.assign(S, o.save); if (!o.seen) S.seen = seen(); S.set.ctl = o.ctl || 'simple'; S.set.gore = true; G.gore.k = 1; G.input.wide = o.ctl !== 'full';
     s.cheat = { god: !!o.god, nocops: !!o.nocops }; s.dismiss(); s.setHeat(0); s.busting = 0; s.rage = s.rageT = 0; s.slowT = 0; s.chain = 0; s.bodies = 0; s.favour = 0; s.assist = 0; if (s.heli) { s.heli.g.visible = false; s.heli.g.userData.spot.visible = s.heli.g.userData.cone.visible = false; s.heli = null; }
     G.unship?.(); G.shipT = 1e9; G.news = {}; G._m = null; G.freeT = G.life.mugT = P.killT = undefined; G.life.ear = null; G.life.earT = 0; s.shotT = -99; G.gfx.rain = G.gfx.rainTarget = 0; G.gfx.rainTimer = 1e6; G.turf.reset(); G.turf.raid = null; G.turf.raidT = 1e9; G.toss.clear(); G.kit.at = null; P.rites = false; P.chat = P.riseT = P.stolenT = s.holdT = G.soleT = 0; G.dog.reset(); G.dog.wait = 1e9; G.trade.rush = null; G.way = null; G.hunt = G.errand = G.picked = G.foe = null; G.retry = null; G.fails = {}; G.calls = {}; G.called = {}; G.life.todo.length = 0; G.life.mark = null; G.life.lastRob = undefined; G.life.spree = 0; G.hintT = 1e9; s.bombs.length = 0; G.gore.todo.length = 0;
     for (const p of s.peds.slice()) if (p.who !== 'vin') s.removePed(p); for (const c of s.cars.slice()) s.removeCar(c); for (const p of s.pickups.slice()) if (!p.keep) { p.m.removeFromParent(); s.pickups.splice(s.pickups.indexOf(p), 1); } s.dirty = 0;
@@ -48,6 +49,8 @@ const T = window.T = {
   /** answers on screen during a scene */
   answers: () => $$('#cine .asks button').map((b) => b.textContent), rows: () => $$('#sheet .row').map((b) => b.textContent),
   pick(re) { const i = (G.ui.opts || []).findIndex((o) => re.test(o.t) && !o.no); if (i < 0 || !G.ui.choose) return false; G.ui.choose(i); return true; },
+  /** every app on the phone that has a page */
+  apps: () => Object.keys(G.phoneApp.apps).filter((k) => G.phoneApp.apps[k].build && !G.phoneApp.apps[k].off?.()),
   row(re) { const r = $$('#sheet .row').find((b) => re.test(b.textContent)); r?.click(); return !!r; },
   cash: () => s.pickups.filter((p) => p.kind === 'cash').reduce((a, p) => a + p.n, 0),
 };

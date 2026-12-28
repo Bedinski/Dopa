@@ -60,6 +60,6 @@ export class Kit {
       const key = el('p', 'odk'); RARITY.forEach((r) => { const q = el('span'); q.style.setProperty('--c', r.c); q.textContent = r.name; key.append(q); }); b.append(key);
       for (const k in ODDS) { const O = ODDS[k], P = odds(k, luck), c = Math.min(1, O.c * (1 + luck * 0.4)), d = el('div', 'odr'); d.append(el('b'), el('em')); d.firstChild.textContent = O.n; d.lastChild.textContent = c >= 1 ? 'Always drop' : `${pct(c)} drop`; const bar = el('i'); P.forEach((v, i) => { if (v <= 0) return; const u = el('u'); u.style.cssText = `flex:${v.toFixed(3)};--c:${RARITY[i].c}`; bar.append(u); }); const nums = el('p'); P.forEach((v, i) => { if (v <= 0) return; const s = el('span'); s.style.setProperty('--c', RARITY[i].c); s.textContent = v < 0.095 ? (v * 100).toFixed(1).replace('.0', '') + '%' : pct(v); nums.append(s); }); d.append(bar, nums); b.append(d); }
       G.ui.row(b, 'Your luck', luck ? 'Lifts blue, purple and orange' : 'Lucky gear and the Nose For It skill lift the rare colours', luck ? `+${pct(luck)}` : 'None', null, 'done'); G.ui.row(b, 'Purple or better, guaranteed', `After ${DRY} drops without one`, `${Math.min(S.dry, DRY)}/${DRY}`, null, 'done'); G.ui.row(b, 'Orange, guaranteed', `After ${DRYL} drops without one`, `${Math.min(S.dryL || 0, DRYL)}/${DRYL}`, null, 'done');
-    }, () => G.phone());
+    }, () => G.phone('Bag'));
   }
 }

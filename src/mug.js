@@ -6,6 +6,7 @@ import { MUG } from './talk.js';
 
 export const ARC = {
   car: ['Steal', 'car', 'drive'], rob: ['Rob', 'rob', 'rob'], threat: ['Threaten', 'threat', 'th'], grab: ['Grab', 'grab', 'th'], warn: ['Warn', 'warn', 'th'], slap: ['Slap', 'fists', 'th'], leg: ['Kneecap', 'leg', 'th'], snap: ['Break leg', 'leg', 'th'],
+  check: ['Check', 'eye', 'th'], bust: ['Cop!', 'badge', 'ex'],
   exec: ['Execute', 'skull', 'ex'], finish: ['Finish', 'skull', 'ex'], hurt: ['Hurt', 'fists', 'th'], free: ['Let go', 'exit', 'th'], trunk: ['Trunk', 'car', 'drive'], ko: ['Knock out', 'fists', 'th'], blow: ['Blow it', 'boom', 'ex'],
 };
 

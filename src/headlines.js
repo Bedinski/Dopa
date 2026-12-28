@@ -1,0 +1,30 @@
+// What the city talks about. Every question has a line for when it happens and a line for when it does not.
+export const WHAT = {
+  mayor: ['Will Mayor Delgado resign?', 'Mayor resigns. Blames "the boat, the other boat, and the photos".', 'Mayor stays. "I have never seen that boat before."'],
+  gator: ['Will a gator get into a hotel pool?', 'Gator takes the Seabreeze pool. Guests asked to share.', 'No gators in pools today. Lifeguard "a bit disappointed".'],
+  team: ['Will the Dopa Gators win?', 'Gators win! Fans celebrate by flipping their own cars.', 'Gators lose. Fans flip their own cars anyway.'],
+  storm: ['Will Hurricane Brenda hit?', 'Brenda arrives, takes one roof and a bouncy castle.', 'Brenda turns around. "Too humid", say experts.'],
+  yacht: ['Will a yacht hit another yacht?', 'Two yachts collide. Both captains were "filming content".', 'Yachts miss each other, despite best efforts.'],
+  monkey: ['Will the zoo lose the monkey again?', 'Monkey out again. Has a phone now.', 'Monkey stays in. Zoo suspects it is planning something.'],
+  judge: ['Will Judge Pratt wake up in court?', 'Judge wakes up, sentences the wrong man, goes back to sleep.', 'Judge Pratt sleeps through the trial. Verdict: snoring.'],
+  wedding: ['Will the TV wedding happen?', 'They did it! The marriage is expected to last until the reunion.', 'Bride leaves with the caterer. Best episode so far.'],
+  bridge: ['Will the drawbridge open on time?', 'Bridge opens on time. City holds a parade.', 'Bridge late again. Bridge blames traffic. Traffic is on bridge.'],
+  noodle: ['Will the noodle bar pass inspection?', 'Noodle bar passes. Inspector "remembers nothing and feels great".', 'Noodle bar fails. "The kitchen looked back at us."'],
+  crypto: ['Will GatorCoin go over a dollar?', 'GatorCoin hits a dollar. Founder already in another country.', 'GatorCoin worth less than a gator. And a coin.'],
+  statue: ['Will the naked statue get trousers?', 'Statue gets trousers. Sales of postcards collapse.', 'Statue stays proud. Tourists relieved.'],
+  marathon: ['Will the mayor finish the marathon?', 'Mayor finishes the marathon. Witnesses mention a scooter.', 'Mayor stops at kilometre two "to think about crime".'],
+  chef: ['Will the TV chef cry on air?', 'Chef cries into the soup. Soup wins an award.', 'Chef does not cry. Onions tested for tampering.'],
+  escape: ['Will the prisoner in the laundry cart make it?', 'He made it! Shirts very clean too.', 'Laundry cart found at the police station. Wrong van.'],
+  psychic: ['Will the TV psychic get one right?', 'Psychic gets one right. "Even I did not expect that."', 'Psychic wrong again. "I knew this would happen."'],
+  golf: ['Will the Councilman miss the vote for golf?', 'Councilman misses the vote. Nine holes, two arrests.', 'Councilman votes against golf. By accident.'],
+  pizza: ['Will the world\'s largest pizza hold together?', 'Largest pizza holds. Two people still missing inside it.', 'Pizza collapses onto the bay road. Nobody complains.'],
+  ghost: ['Will the ghost hunters find anything?', 'Ghost found in Old Town. Owes eleven years of rent.', 'No ghost. It was Harold.'],
+  diet: ['Will the "only shrimp" diet be banned?', 'Shrimp diet banned. The shrimp are said to be thrilled.', 'Shrimp diet stays legal. Hospital orders more beds.'],
+  suit: ['Will the man suing the ocean win?', 'He wins. Ocean ordered to pay in installments.', 'Ocean wins on appeal. "It was very calm in court."'],
+  dolphin: ['Will the dolphin give the reporter her hat back?', 'Dolphin returns the hat. Keeps the microphone.', 'Dolphin keeps the hat. Looks better in it.'],
+};
+export const NEWS = {
+  cops: ['Police run out of cars. Officers seen sharing a bus pass.', 'Police cars have a calm day. Union calls it "suspicious".'], shop: ['Store robbed in daylight. "Very polite", says one hostage.', 'No robberies today. Guards fall asleep in shifts.'], corner: ['New flag on an old corner. Neighbours learn new rules.', 'Every corner stays put. For now.'], boom: ['Explosions all over town. Window company throws a party.', 'Nothing exploded. Firemen finish their puzzle.'],
+  escape: ['Somebody outran the police. Again.', 'Nobody outran anybody. Donuts credited.'], taxi: ['Wave of robberies. Victims praise "clear instructions".', 'Wallets safe today. Mostly because they are empty.'], dope: ['Whole block reported "very relaxed" after busy evening.', 'Streets sober. Poetry night cancelled.'], kidnap: ['Hostage freed. Says it beat working.', 'No hostages today. Negotiator goes home early, cries.'], near: ['Traffic near misses hit a record. Pedestrians hit nothing.', 'Traffic calm. Horns untouched.'],
+  chatter: ['Man banned from beach for "aggressive kite".', 'Local woman marries roller coaster. Ride closed Tuesdays.', 'City hall lost the keys to city hall.', 'Study: half of all palm trees are plastic. Birds furious.', 'Gym opens inside bakery. Both doing very well.', 'Pelican arrested. Released. Arrested again.', 'Weather app admits it has been guessing.', 'Two men in one trench coat elected to school board.', 'Boat show ends in lawsuit, engagement, second boat show.', 'Bank robber leaves CV by accident. Hired.', 'Tourist asks for the real Dopa City, gets it, goes home.', 'Lottery winner spends it all on lottery.', 'New perfume smells like old money. Costs new money.', 'Parrot testifies. Defence asks parrot to repeat itself.'],
+};

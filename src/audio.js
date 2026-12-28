@@ -56,6 +56,8 @@ export class Audio {
   click() { this.fx(undefined, 0, 0.3, (o, t) => this.noise(o, t, 0.03, 'highpass', 2500, 2500, 0.7)); }
   ping(x, z) { this.fx(x, z, 0.35, (o, t) => this.tone(o, t, 0.12, 'triangle', 2400 + Math.random() * 1600, 1200, 0.4), 0.05, 'ping'); }
   notes(list, type, vol, gap, dur = 0.2) { if (!this.ac || this.muted) return; const o = this.out(vol, 0), t = this.ac.currentTime; list.forEach((m, i) => this.tone(o, t + i * gap, dur, type, mtof(m), mtof(m), 0.5, 0.005)); }
+  /** a message on your phone */
+  text() { this.notes([88, 95], 'sine', 0.2, 0.09, 0.09); }
   ui() { this.notes([76], 'triangle', 0.22, 0, 0.07); }
   cash(big) { this.notes(big ? [79, 83, 86, 91, 95] : [83, 88], 'triangle', 0.36, 0.055, 0.22); }
   star(n) { this.notes([62, 65, 62 + n * 2], 'square', 0.16, 0.09, 0.2); }
