@@ -170,6 +170,8 @@ export const DRUG = {
   moss: ['Why were we fighting?', "I'm so hungry all of a sudden.", 'Slow down, man. Sit down.', "It's all fine. It's all so fine."],
   eye: ["I'LL KILL YOU!", 'COME HERE!', 'WHO WANTS IT?!', "DON'T LOOK AT ME!"],
   snow: ["I can't stop! I can't stop!", 'My heart is going so fast!', 'I could run all night!', "Go, go, go, go!"],
+  last: ['Who are you? Who am I?', 'I love this pavement.', 'Five more minutes, Mom.'],
+  toad: ['Ribbit.', 'Ribbit? RIBBIT.', 'Has anybody seen my lily pad?', 'I need a fly. Any fly.'],
   jelly: ['The walls are moving.', "There's something behind you!", 'Who are all these people?', "Don't let it touch me!"],
   knock: ['I just need to sit down...', "Can't keep my eyes open...", 'So tired...'],
 };

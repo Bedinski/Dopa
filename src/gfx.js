@@ -142,16 +142,15 @@ export class Gfx {
         c+=texture2D(t,vUv+p).rgb+texture2D(t,vUv-p).rgb+texture2D(t,vUv+vec2(p.x,-p.y)).rgb+texture2D(t,vUv+vec2(-p.x,p.y)).rgb;
         gl_FragColor=vec4(c/16.*uK,1.); }`, { t: T(), uPx: V2(), uK: { value: 1 } }, { blending: THREE.AdditiveBlending });
     this.mFinal = mk(/* glsl */`
-      varying vec2 vUv; uniform sampler2D tC,tB,tA,tS; uniform vec2 uPx,uPxA; uniform float uExp,uAO,uTilt,uTime,uDmg,uSlow,uBloom; uniform vec3 uTint,uTrip,uEye;
+      varying vec2 vUv; uniform sampler2D tC,tB,tA,tS; uniform vec2 uPx,uPxA; uniform float uExp,uAO,uTilt,uTime,uDmg,uSlow,uBloom; uniform vec3 uTint,uTrip,uEye,uW0,uW1,uW2,uWf; uniform vec4 uWk;
       vec3 aces(vec3 v){ const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777); const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
         v=a*v; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(b*v,0.,1.); }
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       void main(){
         vec2 c=vUv-.5, uv=vUv;
-        // drugs: x bends and recolours the world, y closes in, z splits the colours with the pulse
-        if(uTrip.x>0.) uv+=uTrip.x*.011*vec2(sin(vUv.y*9.+uTime*1.7),cos(vUv.x*8.+uTime*1.3));
+        // drugs: x lets the colours drift, y closes in, z splits them a little. Nothing moves that should stand still
         vec3 col=texture2D(tC,uv).rgb;
-        if(uTrip.z>0.){ vec2 q=c*uTrip.z*.02*(1.+.6*sin(uTime*7.)); col.r=texture2D(tC,uv+q).r; col.b=texture2D(tC,uv-q).b; }
+        if(uTrip.z>0.){ vec2 q=c*uTrip.z*.014; col.r=texture2D(tC,uv+q).r; col.b=texture2D(tC,uv-q).b; }
         // light unsharp keeps the asphalt and brick crisp
         vec3 nb=(texture2D(tC,uv+vec2(uPx.x,0.)).rgb+texture2D(tC,uv-vec2(uPx.x,0.)).rgb+texture2D(tC,uv+vec2(0.,uPx.y)).rgb+texture2D(tC,uv-vec2(0.,uPx.y)).rgb)*.25;
         col=max(col+clamp(col-nb,-.25,.25)*.35,0.);
@@ -164,14 +163,24 @@ export class Gfx {
         float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.16-uSlow*.5);
         col=mix(col,col*col*(3.-2.*col),.12); col+=(1.-col)*vec3(.02,.014,.03)*(1.-l);
         if(uTrip.x>0.){ float a=uTrip.x*1.25*sin(uTime*.8+vUv.x*3.+vUv.y*2.); const vec3 k=vec3(.57735); col=max(col*cos(a)+cross(k,col)*sin(a)+k*dot(k,col)*(1.-cos(a)),0.); }
-        if(uTrip.y>0.) col*=1.-uTrip.y*smoothstep(.12,.6,length(c))*(.85+.15*sin(uTime*4.));
+        if(uTrip.y>0.) col*=1.-uTrip.y*smoothstep(.12,.6,length(c))*(.93+.07*sin(uTime*1.4));
+        // a trip: inside the ring the city wears three other colours, and a comic book has ink and flat paint
+        if(uWk.x>0.){ float r=length((vUv-uWf.xy)/uPx)*uPx.y, m=smoothstep(uWf.z,uWf.z-.05,r);
+          if(m>0.){ float ink=0.; if(uWk.y>0.){ const vec3 w=vec3(.2126,.7152,.0722); vec2 o=uPx*1.5; vec3 a=texture2D(tC,vUv+vec2(o.x,0.)).rgb,b=texture2D(tC,vUv-vec2(o.x,0.)).rgb,d=texture2D(tC,vUv+vec2(0.,o.y)).rgb,e=texture2D(tC,vUv-vec2(0.,o.y)).rgb, f=texture2D(tC,vUv).rgb; float av=dot(a+b+d+e,w)*.25; col*=(av+.004)/(dot(f,w)+.004); ink=smoothstep(.6,1.3,(length(a-b)+length(d-e))/(av+.12)); }
+            float L=dot(col,vec3(.2126,.7152,.0722)), s=sqrt(L), hi=max(col.r,max(col.g,col.b)), sa=(hi-min(col.r,min(col.g,col.b)))/(hi+.03);
+            // grey things take the new colours, colourful things get louder
+            vec3 g=s<.5?mix(uW0,uW1,s*2.):mix(uW1,uW2,s*2.-1.), q=max(mix(mix(vec3(L),col,1.4),g,uWk.x*(1.-.72*smoothstep(.4,.8,sa))),0.);
+            if(uWk.z>0.){ vec3 st=floor(sqrt(min(q,1.))*7.+.5)/7.; q=mix(q,st*st,uWk.z); }
+            q=mix(q,vec3(.02,.015,.03),ink*uWk.y);
+            col=mix(col,q,m); }
+          col+=uW2*smoothstep(.03,0.,abs(r-uWf.z))*.7; }
         // focus: everything away from the person you are looking at goes dark and grey
         if(uEye.z>0.){ float r=length((vUv-uEye.xy)/uPx)*min(uPx.x,uPx.y); col=mix(col,vec3(.05,.06,.1)*(l+.05),smoothstep(.3,.62,r)*uEye.z); }
         col=mix(col,vec3(.62,.02,.05)*(l+.25),uDmg*smoothstep(.2,.75,length(c)));
         col=mix(col*12.92,1.055*pow(max(col,1e-5),vec3(1./2.4))-.055,step(.0031308,col));
         col+=(h(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.022;
         gl_FragColor=vec4(col,1.);
-      }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uTint: { value: this.tint }, uTrip: { value: new THREE.Vector3() }, uEye: { value: this.eye = new THREE.Vector3(0.5, 0.5, 0) } });
+      }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uTint: { value: this.tint }, uTrip: { value: new THREE.Vector3() }, uW0: { value: new THREE.Color() }, uW1: { value: new THREE.Color() }, uW2: { value: new THREE.Color() }, uWf: { value: new THREE.Vector3(0.5, 0.5, 0) }, uWk: { value: new THREE.Vector4() }, uEye: { value: this.eye = new THREE.Vector3(0.5, 0.5, 0) } });
   }
 
   /** 32 bits a pixel instead of 64 where the GPU can draw to it: half the memory traffic, and the final grain hides the difference */

@@ -5,6 +5,8 @@ export const GOODS = {
   eye: { name: 'Red-eye', sub: 'Pills. Pure anger', base: 60, c: '#ff7a62', k: { old: 0.6, mid: 0.85, docks: 1, park: 1.05, beach: 1.3, centre: 1.6 } },
   knock: { name: 'Knock', sub: 'Puts you to sleep', base: 42, c: '#9aa8e8', k: { mid: 0.6, beach: 0.9, docks: 1, centre: 1.05, park: 1.35, old: 1.6 } },
   jelly: { name: 'Jelly', sub: 'You see things', base: 82, c: '#e58cff', k: { beach: 0.6, park: 0.85, old: 0.95, centre: 1.1, docks: 1.35, mid: 1.6 } },
+  toad: { name: 'Toad', sub: 'One lick. A minute of somewhere else', base: 150, c: '#7fd84a', at: ['park', 'beach'], k: { park: 0.65, beach: 0.8, docks: 1.1, old: 1.15, mid: 1.3, centre: 1.55 } },
+  last: { name: 'Last Call', sub: 'You will not remember this', base: 105, c: '#b58cff', at: ['old', 'docks'], k: { old: 0.7, docks: 0.8, park: 1.1, mid: 1.25, beach: 1.35, centre: 1.5 } },
   snow: { name: 'Snowcone', sub: 'Fast, then you crash', base: 115, c: '#9fd8ff', k: { docks: 0.6, centre: 0.9, park: 0.95, mid: 1, old: 1.2, beach: 1.55 } },
 };
 /** k: price. T: how long. up: the good part. down: the bad part. dose: how hard it is on your heart */

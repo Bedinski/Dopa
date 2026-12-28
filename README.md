@@ -24,7 +24,7 @@ An isometric open-world crime game for phones and computers. Plain ES modules an
 - **The casino job:** a plan on your phone, two errands, photos from the floor, a crew that wants its cut, and three different heists in the same building: in the dark, in a stolen uniform, or with a drill. Then you still have to drive the money home.
 - **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
 - **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
-- **Drugs:** five of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch. They come cut, street, clean or pure, and at the mixing table in the loft they turn into something else. See [Chemistry](#chemistry).
+- **Drugs:** seven of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch. They come cut, street, clean or pure, and at the mixing table in the loft they turn into something else. See [Chemistry](#chemistry).
 - **Daily contracts:** three a day, with something rare for doing them all.
 - **Side bets** (three small goals), **shipments** (guarded crates, purple on the map) and **Last Stand** (waves, a pick after each, walk away with the pot) fill the time between jobs.
 
@@ -127,6 +127,18 @@ Ten tiers, from **Nobody** to **El Jefe**. Finishing work earns respect and noth
 | El Jefe | 3,000 and the story done | Triple income, silver or lead for any cop, the white suit, the golden car, a statue in Sunset Park |
 
 `src/respect.js` has the tiers and choices, `src/reign.js` the page on the phone, the way people greet you, and the statue.
+
+## Trips and blackouts
+
+**Jelly** takes you to one other city for twenty-four seconds, **Toad** to three in a row, with a giant toad for a guide. There are seven: animal heads and mushrooms, rubber duck traffic, the bottom of the sea, a candy shop, a comic book, a street full of eyes, and the moon. All seven come round before any comes twice. Each one helps you in its own way and says how: on the moon people fly when you punch them, in the candy shop you heal, among the ducks your nitro never runs out. Walk into anything gold and find out afterwards what it was. The camera, your feet and your aim stay exactly as they are: colors, faces and things change, nothing sways, bends or blurs.
+
+**Last Call** gives you four good seconds and then switches the lights off. So does Knock on top of anything else. You wake up hours later in another part of town with three things to look at: the bodies, the ring on your finger, a police car with the seat set to your height. Look at as many as you like and say what you think you did. One clue pays three times as much as three, a wrong answer costs nothing, and Skip ends it at once.
+
+Whatever it was, it really happened. There are ten nights, and none comes twice until you have had them all: a killing spree goes on your record and into your police file, cleaning up a gang counts for the good side, a wedding costs you the rings and leaves you in a suit, and you may own a car, a corner or a house you do not remember buying. It never happens in the middle of a job, a robbery or a standoff, and nobody is looking for you in the morning.
+
+Only two markets each sell Toad and Last Call. Thrown, Toad makes people hop about like frogs, and Last Call puts them to sleep until they have forgotten who you are.
+
+The code is in `src/trip.js` and `src/blackout.js`.
 
 ## Infamy
 
@@ -287,6 +299,8 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/clothes.js`, `src/threads.js`, `src/motors.js`, `src/firms.js`, `src/biz.js`, `src/hall.js` | Clothes, new cars, businesses, and the rooms they are in |
 | `src/goods.js`, `src/lab.js` | Grades, effects, reactions and prices; the mixing table |
 | `src/drugs.js` | What each drug does, to you and to them |
+| `src/trip.js` | Seven other cities: colors, faces, plants, gold, the toad |
+| `src/blackout.js` | Ten nights you do not remember, their clues and what they cost |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/maim.js` | What people do with parts missing: fifteen ways of moving, wounds, headless steps |
 | `src/bones.js` | Small helpers to pose a body by hand |

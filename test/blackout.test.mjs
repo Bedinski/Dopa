@@ -1,0 +1,53 @@
+export const title = 'Blackouts: wake up somewhere odd, look at the clues, work out what you did';
+export const weight = 2;
+
+const save = { story: 9, bank: 40000, lvl: 8, stash: { toad: 4, last: 6, knock: 4, eye: 4 } };
+/** run one blackout. how: 'all' looks at everything, a number looks at that many and then answers right, 'wrong' answers wrong, 'skip' */
+const go = `async (T, id, how) => {
+  const G = T.G, D = G.drugs.black, { NIGHTS } = await import('/src/blackout.js'), L = []; const p = D.begin(id); let looked = 0; await T.real(() => T.answers().length || G.ui.say1 || !D.on, 6000); const morning = { h: G.gfx.hour, lie: D.lie, m: G.m, cash: T.s.dirty };
+  for (let i = 0; i < 90 && D.on; i++) { if (how === 'skip' && looked) { G.ui.onSkip(); await T.real(() => !D.on, 1500); break; } if (G.ui.say1) { L.push(document.querySelector('#cine .line p').textContent); G.ui.say1(true); } else if (T.answers().length) { const A = G.ui.opts.map((o) => o.t), know = A.indexOf('I know what I did'), end = A.every((t) => /^I /.test(t)) && know < 0; L.push(A.join('/')); if (end) { const i = A.indexOf(NIGHTS[D.id].t); G.ui.choose(how === 'wrong' ? (i + 1) % 3 : i); } else if (know >= 0 && how !== 'all' && how !== 'skip' && looked >= (+how || 1)) G.ui.choose(know); else { looked++; G.ui.choose(0); } } await T.real(() => 0, 30); }
+  const at = { x: T.P.x, z: T.P.z }, ok = await p; return { at, ok, L, looked, morning, id: D.id };
+}`;
+const run = (t, fn, arg) => t.game(`async (T, arg) => { const go = ${go}; return (${fn})(T, arg, go); }`, arg);
+
+export default {
+  async 'every night: three clues, the truth among three answers, and back on your feet with no cops'(t) {
+    const r = await run(t, async (T, save, go) => { const G = T.G, s = T.s, o = {}, { NIGHTS } = await import('/src/blackout.js'), { randomLook: _ } = await import('/src/people.js'); for (const id in NIGHTS) { await T.fresh({ save, x: 62, z: 30, seed: 7, crowd: true, traffic: true }); s.dirty = 2000; s.setHeat(40); const q = await go(T, id, 'all'), z = T.P.actor.root.rotation.x; await T.run(0.3); o[id] = { ok: q.ok, clues: q.looked, asks: q.L.filter((l) => l.includes('/')).at(-1).split('/').filter((l) => l === NIGHTS[id].t).length, h: q.morning.h > 6 && q.morning.h < 9, lie: q.morning.lie, end: [G.m, s.stars, G.zoom, G.busy, z, T.P.dead, document.querySelector('#cine').classList.contains('on')], far: Math.hypot(T.P.x - 62, T.P.z - 30) > 8, wall: [0, 0.8, 1.6].some((k) => s.hitStatic(q.at.x - Math.sin(2.2) * k, q.at.z - Math.cos(2.2) * k, 0.4)), news: G.hunch.S.feed[0].t === NIGHTS[id].news, n: G.save.black.n, long: Math.max(...q.L.filter((l) => !l.includes('/')).map((l) => l.length)) }; } return o; }, save);
+    for (const id in r) { const q = r[id]; t.eq([q.ok, q.clues, q.asks, q.h, q.lie, q.far, q.wall, q.news, q.n], [true, 3, 1, true, 1, true, false, true, 1], id); t.eq(q.end, ['play', 0, null, false, 0, false, false], `${id}: awake`); t.less(q.long, 111, `${id}: no speeches`); } t.eq(Object.keys(r).length, 10, 'ten different nights');
+  },
+  async 'what you did is real: bodies count, money moves, things are yours'(t) {
+    const r = await run(t, async (T, save, go) => {
+      const G = T.G, s = T.s, o = {}, do1 = async (id, more = {}) => { await T.fresh({ save: { ...save, ...more }, x: 62, z: 30, seed: 9 }); s.dirty = 2000; const was = { kills: G.save.stats.kills, bank: G.save.bank, cars: G.shop.cars.length, held: G.trade.held, turf: G.turf.count }; await go(T, id, 'skip'); return was; }; let w;
+      w = await do1('spree'); o.spree = [G.save.stats.kills - w.kills, G.save.infamy.n.all, G.save.infamy.file, s.peds.filter((p) => p.dead).length]; await do1('hero'); o.hero = [G.save.infamy.good > 12, G.save.infamy.n.gang]; await do1('wed'); o.wed = [G.threads.W.fit, G.threads.W.own.suit, s.dirty]; await do1('gift'); o.gift = [s.dirty, G.save.infamy.good]; await do1('bet'); o.bet = s.dirty; w = await do1('car'); o.car = [G.shop.cars.length - w.cars, s.cars.some((c) => c.own === G.save.ride)]; w = await do1('turf'); o.turf = G.turf.count - w.turf; w = await do1('house'); o.house = [Object.values(G.save.estate.L).filter((h) => h.own).length, w.bank + 2000 - G.save.bank - s.dirty]; w = await do1('party'); o.party = [w.held - G.trade.held, G.drugs.trip.on, !!G.drugs.trip.guide]; await do1('cop'); o.cop = [s.cars.some((c) => c.role === 'left' && dist(c) < 14), T.P.armor, s.peds.filter((p) => p.role === 'cop' && p.out).length]; function dist(c) { return Math.hypot(c.x - T.P.x, c.z - T.P.z); }
+      G.store(); G.load(); o.saved = G.save.black?.n; return o;
+    }, save);
+    t.ok(r.spree[0] >= 5 && r.spree[1] === r.spree[0] && r.spree[2] === 1 && r.spree[3] >= 5, `spree ${r.spree}`); t.ok(r.hero[0] && r.hero[1] >= 4, `hero ${r.hero}`); t.eq(r.wed, ['suit', 1, 1600], 'married, in a suit, a bit poorer'); t.eq(r.gift, [1500, 16], 'poorer and better'); t.ok(r.bet !== 2000, `bet ${r.bet}`); t.eq(r.car, [1, true], 'a car'); t.eq(r.turf, 1, 'a corner'); t.eq(r.house[0], 1, 'a house'); t.more(r.house[1], 500, 'that was not free'); t.less(r.house[1], 15000, 'nor ruinous'); t.more(r.party[0], 2, 'the stash'); t.eq(r.party.slice(1), [true, true], 'still going'); t.eq(r.cop, [true, 100, 1], 'their car, their vest, their nap'); t.eq(r.saved, 1, 'and it is in the save');
+  },
+  async 'fewer clues, more money. Wrong or skipped: nothing lost, nothing gained'(t) {
+    const r = await run(t, async (T, save, go) => { const G = T.G, o = {}; for (const how of ['1', '2', 'all', 'wrong', 'skip']) { await T.fresh({ save, x: 62, z: 30, seed: 4 }); T.s.dirty = 0; const q = await go(T, 'car', how); o[how] = [T.s.dirty, G.save.black.right, q.looked]; } await T.fresh({ save, x: 62, z: 30, seed: 4 }); T.s.dirty = 0; await go(T, 'car', '1'); const a = T.s.dirty; await go(T, 'cop', '1'); o.again = [a, T.s.dirty - a]; return o; }, save);
+    t.eq([r[1][1], r[2][1], r.all[1], r.wrong[1], r.skip[1]], [1, 1, 1, 0, 0], 'right answers'); t.ok(r[1][0] > r[2][0] && r[2][0] > r.all[0] && r.all[0] > 0, `one clue ${r[1][0]}, two ${r[2][0]}, three ${r.all[0]}`); t.eq([r.wrong[0], r.skip[0]], [0, 0], 'the others'); t.less(r.again[1], r.again[0] * 0.4, 'and a second one right after hardly pays'); t.note(`one clue $${r[1][0]}, two $${r[2][0]}, three $${r.all[0]}`);
+  },
+  async 'Last Call: a few seconds, then lights out. Knock only does it on top of something else'(t) {
+    const r = await run(t, async (T, save) => {
+      const G = T.G, s = T.s, D = G.drugs, B = D.black, o = {}, begin = B.begin; let n = 0; B.begin = () => { n++; }; const go1 = async (...L) => { await T.fresh({ save, nocops: true }); n = 0; for (const k of L) { D.take(k); await T.run(0.2); } await T.run(3); const early = n; await T.run(13); return [early, n]; }; o.last = await go1('last'); o.knock = await go1('knock'); o.both = await go1('eye', 'knock'); await T.fresh({ save, nocops: true }); D.take('eye'); D.sheet(); o.says = [...document.querySelectorAll('#sheet .ware')].map((d) => `${d.querySelector('b').firstChild.textContent.trim()}: ${d.querySelector('button small').textContent}`); G.ui.close();
+      B.begin = begin; const no = async (f) => { await T.fresh({ save, nocops: true, guns: { pistol: 50 }, w: 'pistol' }); await f(); const was = D.n('last'), y = D.take('last'); const q = [y, D.n('last') - was, !!D.on.last]; if (!G.jobs.cur?.G) G.jobs.cur = null; return q; }; o.hold = await no(async () => { const p = T.civ({ d: 1.2 }); G.hostage.grab(p); await T.run(0.5); }); o.job = await no(async () => { G.jobs.cur = { def: {}, kind: 'story' }; }); return o;
+    }, save);
+    t.eq([r.last, r.knock, r.both], [[0, 1], [0, 0], [0, 1]], 'before and after'); t.ok(r.says.some((l) => /^Last Call: You will black out/.test(l)) && r.says.some((l) => /^Knock.*: You will black out/.test(l)), r.says.join('; ')); t.eq([r.hold, r.job], [[false, 0, false], [false, 0, false]], 'never in the middle of something');
+  },
+  async 'ten nights before one comes twice, and none that cannot happen'(t) {
+    const r = await t.game(async (T, save) => { const G = T.G, B = G.drugs.black, o = {}; await T.fresh({ save }); T.s.dirty = 5000; const L = []; for (let i = 0; i < 10; i++) L.push(B.next()); o.n = new Set(L).size; let twice = 0; for (let i = 0, last = L.at(-1); i < 40; i++) { const q = B.next(); if (q === last) twice++; last = q; } o.twice = twice; await T.fresh({ save: { story: 0, bank: 0, lvl: 1, stash: {} } }); T.s.dirty = 0; const P = new Set(); for (let i = 0; i < 40; i++) P.add(B.next()); o.poor = [...P].sort(); return o; }, save);
+    t.eq([r.n, r.twice], [10, 0], 'a full round'); t.eq(r.poor, ['bet', 'car', 'cop', 'hero', 'party', 'spree', 'wed'], 'a beginner without a cent');
+  },
+  async 'thrown: they fall asleep, and wake up without a grudge'(t) {
+    const r = await t.game(async (T, save) => { await T.fresh({ nocops: true, save }); const D = T.G.drugs, s = T.s, a = T.foe({ d: 7, cd: 9 }), b = T.civ({ d: 7, a: 0.4 }); D.burst('last', a.x, a.z); await T.run(1.5); const o = { out: [a.out, b.out], on: D.black.on }; await T.run(26, 1 / 20); o.end = [a.out, b.out, s.isFoe(a), b.state === 'flee']; return o; }, save);
+    t.eq([r.out, r.on], [[true, true], false], 'both asleep, you are not'); t.eq(r.end, [false, false, false, false], 'awake, and they forgot you');
+  },
+  async 'the night itself is over quickly, even in a full city'(t) {
+    const r = await t.game(async (T, save) => { const G = T.G, B = G.drugs.black, o = {}; for (const id of ['spree', 'wed', 'turf', 'cop', 'party']) { await T.fresh({ save, crowd: true, traffic: true, seed: 5 }); T.s.dirty = 900; const a = performance.now(); B.night(id); o[id] = Math.round(performance.now() - a); B.lie = 0; B.pose(0); } return o; }, save);
+    for (const id in r) t.less(r[id], 1500, `${id}: milliseconds behind the black screen`); t.note(Object.entries(r).map(([k, v]) => `${k} ${v} ms`).join(', '));
+  },
+  async 'a broken save does not break it, and your spouse gets in touch'(t) {
+    const r = await t.game(async (T, save) => { const { repair } = await import('/src/keep.js'), G = T.G, o = {}; await T.fresh({}); const blank = JSON.parse(JSON.stringify(G.save)); o.fix = [{ L: ['spree', 'nope', 7], n: -4, right: 'x', last: 'toString', wed: 1e9 }, 'junk', { L: 5 }].map((b) => repair({ ...blank, black: b }, blank).black ?? null); await T.fresh({ save }); G.drugs.black.wedT = 1; let said = ''; const ring = G.ring; G.ring = (n) => { said = n; }; await T.run(1.5); G.ring = ring; o.said = said; return o; }, save);
+    t.eq(r.fix, [{ L: ['spree'], n: 0, right: 0, wed: 999 }, null, { L: [], n: 0, right: 0 }], 'put right'); t.eq(r.said, 'Your spouse', 'a message');
+  },
+};

@@ -102,7 +102,7 @@ body:has(#big.on) :is(#tip,#call),#hud:has(#call.on) #tip{opacity:0!important;tr
 
 #btns{position:absolute;right:var(--pr);bottom:var(--pb);width:208px;height:206px;transform:scale(var(--bs,1));transform-origin:100% 100%}
 .left #btns{right:auto;left:var(--pl);direction:rtl;transform-origin:0 100%}
-#nums i{position:absolute;left:0;top:0;opacity:0;font:400 19px/1 Anton,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 4px #000;will-change:transform}#nums .crit{font-size:28px;color:#ffb52e}
+#nums i{position:absolute;left:0;top:0;opacity:0;font:400 19px/1 Anton,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 4px #000;will-change:transform}#nums .crit{font-size:28px;color:#ffb52e}#nums .pow{font-size:36px;color:#ffe03a;text-shadow:0 3px 0 #d8281e,0 0 2px #000,3px 0 0 #000,-3px 0 0 #000,0 -3px 0 #000,0 5px 0 #000}
 #btns button{position:absolute;border-radius:50%;width:66px;height:66px;background:rgba(20,16,15,.6);border:2px solid rgba(246,237,219,.5);display:grid;place-items:center;align-content:center;font-size:13px;font-weight:700;line-height:1;gap:2px;text-shadow:0 1px 2px #000;transition:transform .07s}
 #btns button.down{transform:scale(.9);background:rgba(246,237,219,.35)}
 #btns svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
