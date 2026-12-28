@@ -32,7 +32,7 @@ export class Turf {
   get count() { return BLOCKS.reduce((n, b) => n + (this.own[b.id] ? 1 : 0), 0); }
   /** corners of yours in one neighbourhood */
   held(h) { return BLOCKS.reduce((n, b) => n + (this.own[b.id] && hoodOf(b.x, b.z) === h ? 1 : 0), 0); }
-  get income() { return BLOCKS.reduce((n, b) => n + (this.own[b.id] ? CREWS[b.crew].inc : 0), 0); }
+  get income() { return Math.round(BLOCKS.reduce((n, b) => n + (this.own[b.id] ? CREWS[b.crew].inc : 0), 0) * (1 + (this.G.sim.buff?.turf || 0))); }
   /** the first corners hit softer than the last ones */
   get ease() { return clamp(0.5 + this.count * 0.04, 0.5, 0.9); }
   color(b) { return this.own[b.id] ? MINE : CREWS[b.crew].c; }
@@ -83,7 +83,7 @@ export class Turf {
   /** every few minutes, if you hold enough to be worth robbing */
   trouble(dt) {
     const G = this.G, s = G.sim, P = s.player, R = this.raid, F = s.focus();
-    if (!R) { if (this.count < 2 || s.stars > 1 || this.fight || G.ship) return; if ((this.raidT -= dt) > 0) return; const L = BLOCKS.filter((b) => { const d = dist(b.x, b.z, F.x, F.z); return this.own[b.id] && d > 70 && d < 300; }); if (!L.length) { this.raidT = 25; return; } this.raid = { b: rnd.pick(L), end: s.t + 150, hot: false }; G.call('raid'); G.tip('raid', 'One of your corners is under attack. It blinks on the map. Go there, or send people from your phone.', 7); return; }
+    if (!R) { if (this.count < 2 || s.stars > 1 || this.fight || G.ship) return; if ((this.raidT -= dt) > 0) return; if (s.tier > 4 && rnd() < 0.5) { this.raidT = 420; return; } const L = BLOCKS.filter((b) => { const d = dist(b.x, b.z, F.x, F.z); return this.own[b.id] && d > 70 && d < 300; }); if (!L.length) { this.raidT = 25; return; } this.raid = { b: rnd.pick(L), end: s.t + 150, hot: false }; G.call('raid'); G.tip('raid', 'One of your corners is under attack. It blinks on the map. Go there, or send people from your phone.', 7); return; }
     const d = dist(F.x, F.z, R.b.x, R.b.z); if (!R.hot && d < 52 && !this.fight) { if (this.at) this.clear(true); R.hot = true; this.at = R.b; const lv = G.save.lvl, n = Math.min(7, 4 + Math.floor(this.count / 4)), C = CREWS[R.b.crew]; for (let i = 0; i < n; i++) { const p = this.man(R.b, i, n, 4.5, { ...this.guard(R.b, i, lv, C, !i), cool: false }); if (p) p.mark = true; } this.fight = { b: R.b, t: 0, more: 0, raid: true }; }
     if (s.t > R.end && !R.hot && !P.dead) { const b = R.b; this.raid = null; this.raidT = 420; delete this.own[b.id]; if (G.way?.turf) G.way = null; G.pop(`Lost ${b.name}`, null, 'bad'); G.call('lost'); G.store(); }
   }

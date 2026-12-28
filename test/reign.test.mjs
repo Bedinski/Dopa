@@ -1,0 +1,46 @@
+export const title = 'Influence: ten tiers, what they open, feared or loved, El Jefe';
+export const weight = 2;
+
+export default {
+  async 'nobody loses anything: what a save was worth before, it is still worth'(t) {
+    const r = await t.game(async () => {
+      const { RANKS, tierOf } = await import('/src/respect.js'), { STORY } = await import('/src/jobs.js'), old = [0, 90, 280, 560, 900, 1300], bad = []; for (let rep = 0; rep < 6000; rep += 10) { const was = old.filter((a) => rep >= a).length - 1, now = RANKS[tierOf({ rep, story: 3 })].r; if (now < was) bad.push([rep, was, now]); }
+      return { bad, up: RANKS.every((R, i) => !i || (R.at > RANKS[i - 1].at && R.r >= RANKS[i - 1].r && R.perks.length >= 2 && R.gain)), n: RANKS.length, last: RANKS.at(-1).name, story: STORY.length, blocked: tierOf({ rep: 9999, story: STORY.length - 1 }), open: tierOf({ rep: 9999, story: STORY.length }) };
+    });
+    t.eq(r.bad, [], 'never less than before'); t.ok(r.up, 'every tier opens something'); t.eq([r.n, r.last, r.blocked, r.open], [10, 'El Jefe', 8, 9], 'El Jefe needs the whole story');
+  },
+  async 'respect moves you up, one card, one choice, and the phone opens on it'(t) {
+    const r = await t.game(async (T) => {
+      const G = T.G, o = {}, big = G.ui.big, cards = []; G.ui.big = (...a) => { cards.push(a[0]); return big.apply(G.ui, a); }; await T.fresh({ nocops: true, god: true, save: { story: 2, rep: 85 } }); G.respect(10); o.t = [T.s.tier, T.s.rank]; await T.real(() => cards.length, 6000); o.cards = cards.slice(); G.ui.big = big; G.phone(); o.app = document.querySelector('#sheet h2, #sheet header').textContent; o.two = document.querySelectorAll('#sheet .creed button').length; document.querySelector('#sheet .creed .love').click(); o.creed = G.save.creed; o.rep = T.s.buff.rep; o.none = document.querySelectorAll('#sheet .creed button').length; G.ui.close(); G.reign.pick(5, 'fear'); o.cheat = G.save.creed[5]; const a = G.save.rep; G.respect(10); o.more = Math.round((G.save.rep - a) * 10) / 10; G.phone(); o.next = !!document.querySelector('#sheet.home'); G.ui.close(); return o;
+    });
+    t.eq(r.t, [1, 1], 'Runner'); t.eq(r.cards, ['Runner'], 'one card'); t.ok(/Influence/.test(r.app) && r.two === 2, 'the phone opens on the choice'); t.eq([r.creed, r.none], [{ 1: 'love' }, 0], 'one tap chooses'); t.eq([r.rep, r.more], [0.1, 11], 'and it counts'); t.ok(!r.cheat, 'nothing above your tier'); t.ok(r.next, 'after that it opens as usual');
+  },
+  async 'all eighteen choices do what they say'(t) {
+    const r = await t.game(async (T) => {
+      const G = T.G, { CREED, RANKS } = await import('/src/respect.js'), bad = []; let n = 0; for (let i = 1; i < 10; i++) for (const how of ['fear', 'love']) { await T.fresh({ nocops: true, save: { story: 8, rep: RANKS[i].at } }); const a = { ...T.s.buff }; G.reign.pick(i, how); const b = T.s.buff, [, text, d] = CREED[i][how]; n++; for (const k in d) if (Math.abs(b[k] - a[k] - d[k]) > 1e-6) bad.push([i, how, k, a[k], b[k]]); const pct = text.match(/(\d+)%/)?.[1]; if (pct && k1(d) * 100 - pct > 0.01) bad.push([i, how, 'says', pct]); } function k1(d) { return Object.values(d)[0]; } return { bad, n };
+    });
+    t.eq(r.bad, [], 'numbers match'); t.eq(r.n, 18, 'all of them');
+  },
+  async 'every perk on the list is real'(t) {
+    const r = await t.game(async (T) => {
+      const G = T.G, s = T.s, P = T.P, { RANKS } = await import('/src/respect.js'), o = {}, at = async (i, save = {}, x = {}) => { await T.fresh({ nocops: true, god: true, save: { story: 8, bank: 90000, rep: RANKS[i].at, ...save }, ...x }); }, rows = () => { G.phone('Calls'); const L = [...document.querySelectorAll('#sheet .row')].filter((b) => !b.classList.contains('no')).map((b) => b.textContent.slice(0, 16)); G.ui.close(); return L.join('|'); }, both = async (i, f, save, x) => { await at(i - 1, save, x); const a = await f(); await at(i, save, x); return [a, await f()]; };
+      o.calls = []; for (const i of [0, 1, 2, 8]) { await at(i); o.calls.push(rows()); } await at(0); o.locked = o.calls[0];
+      const ammo = async () => { G.goIn('ammo'); P.guns.smg = 5; P.x = s.room.x - 1.2; P.z = s.room.z + 0.6; const l = G.roomAction()?.label.match(/\$([\d,]+)/)?.[1]; G.goOut(); return +l.replace(',', ''); }; o.ammo = await both(1, ammo, {}, { guns: { smg: 5 } }); o.cap = await both(2, () => G.trade.cap); o.rob = await both(3, () => s.buff.rob); const siege = async () => { const p = T.civ({ d: 1.2 }); G.hostage.grab(p); s.setHeat(40); G.hostage.start?.(); await T.run(0.4); return Math.round(G.hostage.siege?.t || 0); }; o.wait = await both(3, siege, {}, { nocops: false });
+      const bust = async () => { s.dirty = 1000; G.down('busted'); const l = 1000 - 0; void l; await T.real(() => G.m === 'play', 9000); return s.dirty; }; o.cops = (await at(4), s.setHeat(40), rows().includes('Call the captain')); o.turf = await both(5, () => G.turf.income, { turf: Object.fromEntries((await import('/src/turf.js')).BLOCKS.slice(0, 3).map((b) => [b.id, 1])) }); o.guard = await both(5, () => !!G.estate.guard({ up: {}, q: [] })); o.crew = await both(6, () => { G.calls = {}; G.phone('Calls'); T.row(/Send my crew|Replace the crew/); return s.crew.length; }); o.cuts = await both(6, () => G.score.cuts); const inc = async () => { G.save.fronts = { cargo: 1 }; G.save.biz = { L: { cargo: { side: 0 } } }; const a = G.save.bank; G.inc = 60; await T.run(0.1); return Math.round((G.save.bank - a) / G.biz.income); }; o.money = [await both(7, inc), await both(9, inc)]; const petty = () => { s.cheat.nocops = false; T.civ({ d: 3 }); s.setHeat(0); s.crime(4); const h = s.heat; s.setHeat(0); return h > 0; }; o.petty = await both(8, petty); o.bust = await both(8, bust); s.cheat.nocops = true; return o;
+    });
+    t.ok(!/Bring me|crew|Drive/.test(r.calls[0]), 'nobody answers a nobody'); t.ok(/Bring me/.test(r.calls[1]) && /crew/.test(r.calls[2]) && /everybody/.test(r.calls[3]), `calls open up: ${r.calls.join(' / ')}`); t.ok(r.ammo[1] < r.ammo[0] && r.ammo[1] > r.ammo[0] * 0.88, `ammo ${r.ammo}`); t.ok(r.cap[1] > r.cap[0], 'pockets'); t.eq(r.rob, [0, 0.25], 'robbery'); t.ok(r.wait[1] - r.wait[0] >= 18, `the police wait: ${r.wait}`); t.ok(r.cops, 'the captain'); t.ok(Math.abs(r.turf[1] / r.turf[0] - 1.5) < 0.02, `corners ${r.turf}`); t.eq(r.guard, [false, true], 'soldiers'); t.eq(r.crew, [2, 3], 'crew'); t.ok(r.cuts[1] < r.cuts[0] * 0.7, `casino crew ${r.cuts}`); t.eq(r.money, [[1, 2], [2, 3]], 'income'); t.eq(r.petty, [true, false], 'small crimes'); t.ok(r.bust[0] < 1000 && r.bust[1] === 1000, `busted: ${r.bust}`);
+  },
+  async 'El Jefe: gifts, calls, a statue you can walk up to, and cops who take silver'(t) {
+    const r = await t.game(async (T) => {
+      const G = T.G, s = T.s, P = T.P, o = {}, calls = [], call = G.ui.call; await T.fresh({ nocops: true, god: true, save: { story: 8, rep: 2999, bank: 5000 } }); G.ui.call = (...a) => { calls.push(a[1]); return call.apply(G.ui, a); }; G.respect(5); o.gifts = [G.save.wear.own.boss, G.shop.cars.length, G.shop.cars[0]?.m]; await T.run(40); G.ui.call = call; o.calls = calls.filter((n) => ['Lou', 'Vin', 'Dice', 'Mayor Gale'].includes(n)); const q = G.reign.stone; o.stone = !!q; P.x = q.x + 2.4; P.z = q.z + 2.4; await T.run(0.3); o.solid = s.hitStatic(q.x, q.z, 0.3) && !s.hitStatic(P.x, P.z, 0.35); o.look = T.offer(); T.use(); await T.run(0.2); o.seen = q.g.visible; P.x += 90; G.snap(); await T.run(0.2); o.gone = !q.g.visible;
+      await T.fresh({ god: true, save: { story: 8, rep: 4000, bank: 5000 } }); s.setHeat(40); const c = s.addPed({ x: P.x + 3, z: P.z, role: 'cop', w: 'pistol', hp: 60 }); await T.run(0.1); const n = s.stars; o.silver = T.offer(); T.use(); await T.run(0.4); o.paid = [s.stars, 5000 - G.funds === n * 200, !c.dead]; await T.fresh({ god: true, save: { story: 8, rep: 1500, bank: 5000 } }); s.setHeat(40); s.addPed({ x: P.x + 3, z: P.z, role: 'cop', w: 'pistol', hp: 60 }); await T.run(0.1); o.not = T.offer(); return o;
+    });
+    t.eq(r.gifts, [1, 1, 'suv'], 'the suit and the car'); t.eq(r.calls, ['Lou', 'Vin', 'Dice', 'Mayor Gale'], 'everybody calls, one after the other'); t.ok(r.stone && r.solid && /Admire/.test(r.look), 'a statue'); t.ok(r.seen && r.gone, 'drawn only up close'); t.ok(/Silver or lead/.test(r.silver), 'silver or lead'); t.eq(r.paid, [0, true, true], 'he took the silver'); t.ok(!/Silver/.test(r.not || ''), 'not for anybody else');
+  },
+  async 'the street knows who you are, but does not shout'(t) {
+    const r = await t.game(async (T) => {
+      const G = T.G, s = T.s, P = T.P, o = {}; for (const rep of [0, 4000]) { await T.fresh({ nocops: true, god: true, crowd: true, save: { story: 8, rep, creed: { 1: 'love', 2: 'love' } }, seed: 4 }); let n = 0; const say = G.ui.say, { HELLO } = await import('/src/reign.js'), all = Object.values(HELLO).flat(); G.ui.say = (p, t, ...a) => { if (all.includes(t)) n++; return say.call(G.ui, p, t, ...a); }; for (let i = 0; i < 180; i++) { if (i % 6 === 0) { const c = s.peds.find((q) => q.role === 'ped' && !q.dead && q.state === 'walk'); if (c) { P.x = c.x + 3; P.z = c.z; } } await T.run(1); } G.ui.say = say; o[rep] = n; } return o;
+    });
+    t.eq(r[0], 0, 'nobody greets a nobody'); t.ok(r[4000] >= 2 && r[4000] <= 9, `${r[4000]} greetings in three minutes`); t.note(`${r[4000]} greetings in three minutes`);
+  },
+};

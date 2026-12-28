@@ -64,7 +64,7 @@ export class Hostage {
 
   /* ---------- the standoff ---------- */
   start(room) {
-    const G = this.G, s = G.sim, S = this.siege = { t: room ? 80 : 85 + s.rank * 4, neg: rnd.pick(NEGS), pat: 72 + s.rank * 3, got: [], hurt: this.p.hurtN, worth: this.p.worth, liar: this.liar || 0, get tired() { return s.t < (G.hostage.tired || 0); }, rank: s.rank, room: !!room, snT: s.stars > 2 ? 16 : 34 }; if (G.jobs.cur) S.t = 30; s.siege = S; s.shy = true; G.audio.star(2); if (G.jobs.cur) return;
+    const G = this.G, s = G.sim, S = this.siege = { t: (room ? 80 : 85 + s.rank * 4) + (s.tier > 2 ? 20 : 0), neg: rnd.pick(NEGS), pat: 72 + s.rank * 3, got: [], hurt: this.p.hurtN, worth: this.p.worth, liar: this.liar || 0, get tired() { return s.t < (G.hostage.tired || 0); }, rank: s.rank, room: !!room, snT: s.stars > 2 ? 16 : 34 }; if (G.jobs.cur) S.t = 30; s.siege = S; s.shy = true; G.audio.star(2); if (G.jobs.cur) return;
     G.ui.call('cop', S.neg.name, `${S.neg.open[0]}`); this.G.tip('siege', 'They will not shoot while you hold somebody. Tap Negotiate and name your price.', 6);
   }
   end() { this.siege = null; this.G.sim.siege = null; this.laser.visible = false; this.G.ui.timer(null); }

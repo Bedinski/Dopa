@@ -43,7 +43,7 @@ export class Score extends Heist {
   loads(plan = this.S.plan) { const g = 1 + this.S.crew.gun; return plan === 'con' ? 5 + g : plan === 'loud' ? 4 + g * 2 : 4 + (this.S.crew.gun ? 1 : 0); }
   worth(plan) { return Math.round(this.loads(plan) * this.each / 500) * 500; }
   get gunCut() { return CREW.gun[this.S.crew.gun].cut; }
-  get cuts() { return Object.keys(CREW).reduce((a, k) => a + CREW[k][this.S.crew[k]].cut, 0); }
+  get cuts() { return Object.keys(CREW).reduce((a, k) => a + CREW[k][this.S.crew[k]].cut, 0) * (this.G.sim.tier > 5 ? 2 / 3 : 1) | 0; }
 
   /* ---------- the way in ---------- */
   door(back) {

@@ -22,7 +22,7 @@ export class Biz extends Hall {
   lvl(k) { return clamp(this.G.save.fronts[k] | 0, 0, 3); }
   boss(k) { return BOSSES[this.of(k).boss]; }
   /** what a minute of it is worth. bare: on a normal day */
-  inc(k, bare) { const B = this.of(k); if (!this.lvl(k)) return 0; const v = FRONTS[k].inc * LEVEL[this.lvl(k)].k * SIDE[B.side || 0].k * (this.boss(k)?.k || 1); return Math.round(bare ? v : B.shut > 0 ? 0 : v * (B.boost > 0 ? 1.5 : 1)); }
+  inc(k, bare) { const B = this.of(k); if (!this.lvl(k)) return 0; const v = FRONTS[k].inc * LEVEL[this.lvl(k)].k * SIDE[B.side || 0].k * (this.boss(k)?.k || 1) * (1 + (this.G.sim.buff?.biz || 0)); return Math.round(bare ? v : B.shut > 0 ? 0 : v * (B.boost > 0 ? 1.5 : 1)); }
   get income() { return this.mine.reduce((a, k) => a + this.inc(k), 0); }
   get news() { return this.mine.filter((k) => this.of(k).ev || this.of(k).hit).length; }
   fee(k, b) { return r10(FRONTS[k].cost * BOSSES[b].fee); }
@@ -109,7 +109,7 @@ export class Biz extends Hall {
   }
   beat(e) {
     const G = this.G, L = this.mine; if (!L.length || G.jobs.cur) return; for (const k of L) { const B = this.of(k); if (B.ev && (B.ev.left -= e) < 0) { const raid = B.ev.k === 'raid'; B.ev = null; if (raid) B.shut = Math.max(B.shut || 0, 4); this.ring(k, raid ? 'You never answered. They put a sticker on the door. It is a big sticker.' : 'Never mind. It sorted itself out. Do not go in the back.', !raid); } if (B.hit && (B.hit.left -= e) < 0) { delete B.hit; B.shut = Math.max(B.shut || 0, 5); this.ring(k, 'They left. So did the windows.'); } }
-    if (G.sim.room || G.sim.stars || L.some((k) => this.of(k).ev || this.of(k).hit)) return; if ((this.wait -= e * (0.6 + L.length * 0.25)) > 0) return; const k = rnd.pick(L), B = this.of(k), E = this.boss(k); this.wait = rnd.range(260, 420) / (E?.ev || 1); if (!E?.safe && k !== 'club' && G.save.story > 3 && rnd() < 0.3) { B.hit = { left: STUCK }; this.ring(k, rnd.pick(THUGS).replaceAll('{n}', FRONTS[k].name)); } else { B.ev = { k: 'day', i: rnd.int(0, 2), left: STUCK * 2 }; this.ring(k, this.ask(k).t); }
+    if (G.sim.room || G.sim.stars || L.some((k) => this.of(k).ev || this.of(k).hit)) return; if ((this.wait -= e * (0.6 + L.length * 0.25)) > 0) return; const k = rnd.pick(L), B = this.of(k), E = this.boss(k); this.wait = rnd.range(260, 420) / (E?.ev || 1); if (!E?.safe && G.sim.tier < 5 && k !== 'club' && G.save.story > 3 && rnd() < 0.3) { B.hit = { left: STUCK }; this.ring(k, rnd.pick(THUGS).replaceAll('{n}', FRONTS[k].name)); } else { B.ev = { k: 'day', i: rnd.int(0, 2), left: STUCK * 2 }; this.ring(k, this.ask(k).t); }
   }
 
   /* ---------- a cab ---------- */

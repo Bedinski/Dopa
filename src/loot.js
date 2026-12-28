@@ -4,6 +4,7 @@ import { SLOTS, mods, legend, pct, rollRarity } from './gear.js';
 import { gunMods } from './custom.js';
 import { wearing } from './clothes.js';
 import { FRONTS } from './firms.js';
+import { creed } from './respect.js';
 
 export * from './gear.js';
 
@@ -40,8 +41,8 @@ export const cardValue = (c) => SKILLS[c.k].v * POWER[c.r];
 const GUN = { dmg: 0, rate: 0, crit: 0, heal: 0, pop: 0, burn: 0, zap: 0, limb: 0, thrift: 0, giant: 0, tip: 0, spread: 0, range: 0, ammo: 0, quiet: 0, pierce: 0, focus: 0 };
 /** everything worn and learned, folded into the numbers the simulation reads. u: the legends you have on */
 export function build(save, temp) {
-  const B = { dmg: 0, rate: 0, crit: 0, eye: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, xp: 0, shy: 0, deal: 0, rep: 0, regen: 0, thorns: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {}, trick: {}, u: {} };
-  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; { const W = wearing(save); for (const k in W) B[k] += W[k]; for (const f in save.fronts || {}) for (const k in FRONTS[f]?.b || {}) B[k] += FRONTS[f].b[k]; } B.hp += Math.min(20, save.biz?.gain || 0);
+  const B = { dmg: 0, rate: 0, crit: 0, eye: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, xp: 0, shy: 0, deal: 0, rep: 0, rob: 0, turf: 0, biz: 0, regen: 0, thorns: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {}, trick: {}, u: {} };
+  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; { const C = creed(save); for (const k in C) B[k] += C[k]; const W = wearing(save); for (const k in W) B[k] += W[k]; for (const f in save.fronts || {}) for (const k in FRONTS[f]?.b || {}) B[k] += FRONTS[f].b[k]; } B.hp += Math.min(20, save.biz?.gain || 0);
   for (const s in save.gear) { const i = save.gear[s]; if (!i || !SLOTS[s]) continue; const m = mods(i); if (legend(i)) B.u[i.u] = true; if (SLOTS[s].gun) B.gun[s] = { ...GUN, ...m }; else for (const q in m) B[q] += m[q]; }
   for (const k in save.mods || {}) { const m = gunMods(k, save.mods[k]), g = B.gun[k] ||= { ...GUN }; for (const q in m) g[q] += m[q]; }
   for (const k in TRICKS) { const n = B.trick[k] = tier(save.mast?.[k]); if (n > 1 && k !== 'shotgun') (B.gun[k] ||= { ...GUN }).rate += k === 'pistol' ? 0.2 : 0.15; }

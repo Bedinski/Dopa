@@ -108,6 +108,24 @@ A home screen, one icon per app, a red number where something waits. **Hunch** i
 
 `src/phone.js` is the home screen, `src/hunch.js` the odds and the shares, `src/headlines.js` every question with both answers.
 
+## Influence
+
+Ten tiers, from **Nobody** to **El Jefe**. Finishing work earns respect and nothing loses it. Every tier opens something that reaches into the rest of the game, and at every tier you say how you got there: **feared** or **loved**, two different bonuses, for good.
+
+| Tier | Respect | What opens |
+| --- | --- | --- |
+| Runner | 90 | A car or a driver on call, cheaper ammo |
+| Earner | 280 | A crew of two, bigger pockets, returning buyers |
+| Enforcer | 420 | 25% more from robberies, police wait longer when you hold somebody |
+| Shot Caller | 560 | The captain, the lawyer |
+| Capo | 730 | Nobody breaks into what you own, corners pay 50% more and half the attacks never reach you |
+| Underboss | 900 | A third gun, nobody swings back, the casino crew takes a third less |
+| Kingpin | 1,300 | Everything you own pays double, the fastest car, the casino is slower to notice cheating |
+| Untouchable | 2,000 | Small crimes stop counting, busts cost nothing, one call brings five guns |
+| El Jefe | 3,000 and the story done | Triple income, silver or lead for any cop, the white suit, the golden car, a statue in Sunset Park |
+
+`src/respect.js` has the tiers and choices, `src/reign.js` the page on the phone, the way people greet you, and the statue.
+
 ## Homes
 
 Ten places with a sign outside, from a motel room to the villa, each with a price that belongs to its neighborhood. The index of all six moves by itself, drops when you shoot the place up and rises with the corners you hold. The **Homes** app has the charts, the listings and your own.

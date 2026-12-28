@@ -64,7 +64,7 @@ export class Tables {
   eyeBar() { this.cheatE.querySelector('u').style.transform = `scaleX(${this.eye.toFixed(2)})`; this.cheatE.classList.toggle('hot', this.eye > 0.55); }
   /** the more money on the table, the more people are looking at your hands */
   cheat() {
-    const G = this.G, C = this.game?.trick?.(); if (!C) return; if (!this.S.told) { this.S.told = 1; this.say('The red bar is how hard they are watching', 'bad'); } if (this.game.cheat() === false) return; const n = this.game.risk?.() ?? this.bet; this.eye += clamp(0.2 + Math.log10(Math.max(10, n) / 10) * 0.14, 0.2, 0.7) * (G.sim.dope?.world < 1 ? 0.7 : 1); G.audio.swish(); G.buzz(15); this.eyeBar(); if (this.eye < 1) { if (this.eye > 0.5) this.talk('eye', 0.9); this.cheatShow(); return; }
+    const G = this.G, C = this.game?.trick?.(); if (!C) return; if (!this.S.told) { this.S.told = 1; this.say('The red bar is how hard they are watching', 'bad'); } if (this.game.cheat() === false) return; const n = this.game.risk?.() ?? this.bet; this.eye += (G.sim.tier > 6 ? 0.5 : 1) * clamp(0.2 + Math.log10(Math.max(10, n) / 10) * 0.14, 0.2, 0.7) * (G.sim.dope?.world < 1 ? 0.7 : 1); G.audio.swish(); G.buzz(15); this.eyeBar(); if (this.eye < 1) { if (this.eye > 0.5) this.talk('eye', 0.9); this.cheatShow(); return; }
     this.eye = 0.3; this.say('They saw that', 'bad'); G.audio.star(2); G.buzz([60, 40, 60]); this.todo.length = 0; this.busy = true; this.acts([]); const n0 = n; this.after(0.8, () => { this.game.forfeit?.(); this.close(); G.mode('play'); G.store(); G.score?.cheated(n0); });
   }
 }

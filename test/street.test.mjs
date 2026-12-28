@@ -1,6 +1,6 @@
 export const title = 'Street dealing: customers, undercover cops, stick-ups, orders, corners';
 export const weight = 3;
-const RICH = { story: 6, lvl: 6, bank: 2000, street: { sold: 20, done: 6 }, stash: { 'moss|1': 8, 'jelly|2': 4 } };
+const RICH = { creed: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => [k, 'fear'])), story: 6, lvl: 6, bank: 2000, street: { sold: 20, done: 6 }, stash: { 'moss|1': 8, 'jelly|2': 4 } };
 
 export default {
   async 'walk about with a full bag: people come to you, one at a time, and one button sells'(t) {
