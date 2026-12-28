@@ -128,6 +128,35 @@ Ten tiers, from **Nobody** to **El Jefe**. Finishing work earns respect and noth
 
 `src/respect.js` has the tiers and choices, `src/reign.js` the page on the phone, the way people greet you, and the statue.
 
+## Infamy
+
+A second reputation, for how you treat people. It has two sides, and one name counts at a time: the newest, until you pick one yourself under Infamy on the phone.
+
+| Name | Earned by | You get | Police who know you |
+| --- | --- | --- | --- |
+| Menace | 25, 100, 300 civilians and cops | Robberies pay 15 to 40% more, few people argue | Shoot in a panic, one more car |
+| Lunatic | Five kills in one breath, 2, 8, 20 times | Longer Rampage that fills faster | Run when you start one |
+| Psycho | 12, 40, 100 with your fists or as executions | Kills up close heal you | Nobody dares to cuff you at one star, then they shoot sooner |
+| Serial Killer | 10, 30, 80 nobody saw. The papers name you after your favorite way | Lose the police faster | One car fewer, and Detective Sloan |
+| Badge Collector | 15, 50, 150 cops | Dead cops leave armor or a badge | SWAT one star early |
+| Firebug | 15, 50, 150 with fire or explosions | Bigger explosions | Park far away |
+| Road Hazard | 15, 50, 150 run over | Harder rams, longer boost | Early roadblocks nobody wants to stand in |
+| Butcher | 20, 70, 200 arms and legs | More limbs | Some faint |
+| Boogeyman | Five of the names above | Nobody argues, more double hits | Nobody answers a call after dark |
+
+The good side counts gangsters, muggers and people saved. Bystanders, cops and robberies cost points, and the city can take the name back.
+
+| Tier | Good deeds | You get | But |
+| --- | --- | --- | --- |
+| Good Neighbor | 30 | Tips about trouble, small gifts, 10% more respect | Robbing pays 25% less |
+| Vigilante | 110 | Explain yourself to a cop and lose up to two stars | Gangs send people after you, robbing pays 40% less |
+| Guardian | 280 | Slower police, bystanders throw bottles for you | More of them, robbing pays half |
+| Folk Hero | 650 | Somebody hides you in the middle of a chase | Their best come, robbing pays 60% less |
+
+The police only change how they work after three chases. Then a yellow **Boo!** next to a cop sends him running, Detective Sloan may walk up for a talk, and a records clerk can lose your file for money. Muggings happen around you for anybody to stop, and somebody out there copies your act.
+
+`src/fame.js` has the names and numbers, `src/infamy.js` plays them out.
+
 ## Homes
 
 Ten places with a sign outside, from a motel room to the villa, each with a price that belongs to its neighborhood. The index of all six moves by itself, drops when you shoot the place up and rises with the corners you hold. The **Homes** app has the charts, the listings and your own.

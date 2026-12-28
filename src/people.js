@@ -34,6 +34,7 @@ const OUTFITS = {
   swat: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['helmet', 'vest']],
   docker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['hardhat', 'vest']],
   boss: [[K + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
+  sleuth: [[A + 'Head~', K + 'Body', A + 'Legs', K + 'Feet'], ['bun']],
   corner: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'pencil', 'fur', 'boots', 'bag']],
   muscle: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['ripped', 'trunks', 'band']],
   party: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'midriff', 'mini', 'boots']],

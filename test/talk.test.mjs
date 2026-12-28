@@ -3,8 +3,8 @@ export const title = 'Dialogue: the right line at the right moment';
 /** every line in the game with the name of its list */
 const all = async (t) => t.page.evaluate(async () => {
   const L = [], walk = (o, p) => { if (typeof o === 'string') { const i = o.indexOf('|'); L.push({ p, on: i < 0 ? [] : o.slice(0, i).split(','), t: o.slice(i + 1) }); } else if (o && typeof o === 'object') for (const k in o) walk(o[k], `${p}.${k}`); };
-  const T = await import('/src/talk.js'), S = await import('/src/script.js'), R = await import('/src/respect.js'), D = await import('/src/deal.js'), M = await import('/src/moment.js');
-  for (const k of ['SAY', 'REACT', 'ME', 'CHATS', 'ROWS', 'WORK', 'MUG', 'HOSTAGE', 'DRUG', 'HEIST', 'DEAL', 'SCORE', 'QUIZ', 'FENCE', 'STREET', 'TEXTS']) walk(T[k], k); walk(S.CALLS, 'CALLS'); walk(S.FOE, 'FOE'); walk(S.IDLE, 'IDLE'); walk(R.REGARD, 'REGARD'); D.NEGS.forEach((q, i) => ['open', 'yes', 'no', 'cold', 'hurt', 'done'].forEach((k) => walk(q[k], `NEGS.${i}.${k}`))); return { L: L.filter((q) => q.t.length > 5 && !/^(CALLS\.\w+\.0|NEGS\.\d\.open\.1)$/.test(q.p)), TAGS: M.TAGS };
+  const T = await import('/src/talk.js'), S = await import('/src/script.js'), R = await import('/src/respect.js'), D = await import('/src/deal.js'), M = await import('/src/moment.js'), F = await import('/src/infamy.js');
+  for (const k of ['SAY', 'REACT', 'ME', 'CHATS', 'ROWS', 'WORK', 'MUG', 'HOSTAGE', 'DRUG', 'HEIST', 'DEAL', 'SCORE', 'QUIZ', 'FENCE', 'STREET', 'TEXTS']) walk(T[k], k); walk(S.CALLS, 'CALLS'); walk(S.FOE, 'FOE'); walk(S.IDLE, 'IDLE'); walk(R.REGARD, 'REGARD'); walk(F.INFAMY, 'INFAMY'); D.NEGS.forEach((q, i) => ['open', 'yes', 'no', 'cold', 'hurt', 'done'].forEach((k) => walk(q[k], `NEGS.${i}.${k}`))); return { L: L.filter((q) => q.t.length > 5 && !/^(CALLS\.\w+\.0|NEGS\.\d\.open\.1)$/.test(q.p)), TAGS: M.TAGS };
 });
 /** walk about for a while and write down everything anybody says */
 const listen = async (t, o) => t.game(async (T, o) => {
