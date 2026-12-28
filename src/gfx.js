@@ -1,7 +1,7 @@
 // Renderer, shared material patch, time of day and the post stack.
 import * as THREE from 'three';
 import { EXRLoader } from '../vendor/addons/loaders/EXRLoader.js';
-import { asset, clamp, lerp, damp } from './util.js';
+import { asset, clamp, lerp, damp, FOV } from './util.js';
 
 export const WORLD = 512; // metres covered by the baked city-light map
 
@@ -87,7 +87,7 @@ export class Gfx {
     r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     this.maxAniso = Math.min(8, r.capabilities.getMaxAnisotropy());
     this.scene = new THREE.Scene(); this.scene.background = C(0x0d1c26); this.scene.updateMatrixWorld = function (force) { for (const c of this.children) if (c.visible) c.updateMatrixWorld(force); }; // the scene itself never moves, and nobody looks at what is switched off
-    this.camera = new THREE.PerspectiveCamera(24, 1, 8, 320);
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, 4, 320);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true;
     const sh = this.sun.shadow; sh.mapSize.set(quality.shadow, quality.shadow); sh.bias = -0.0006; sh.normalBias = 0.05; sh.radius = 1.6;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
@@ -156,7 +156,7 @@ export class Gfx {
         col=max(col+clamp(col-nb,-.25,.25)*.35,0.);
         if(uAO>0.){ float a=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture2D(tA,vUv+vec2(float(x),float(y))*uPxA*1.3).r; col*=mix(1.,a/9.,uAO); }
         // tilt-shift: miniature depth of field at the top and bottom of frame
-        float ts=smoothstep(.27,.62,abs(c.y+.02))*uTilt; if(ts>.004){ vec3 sf=(texture2D(tS,vUv+uPx*vec2(3.,1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,3.)).rgb+texture2D(tS,vUv+uPx*vec2(-3.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(1.,-3.)).rgb)*.25; col=mix(col,sf,ts); }
+        float ts=smoothstep(.34,.7,abs(c.y+.02))*uTilt*.7; if(ts>.004){ vec3 sf=(texture2D(tS,vUv+uPx*vec2(3.,1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,3.)).rgb+texture2D(tS,vUv+uPx*vec2(-3.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(1.,-3.)).rgb)*.25; col=mix(col,sf,ts); }
         col+=texture2D(tB,vUv).rgb*uBloom;
         col*=uExp*mix(vec3(1.),uTint,.75); col*=1.-dot(c,c)*.62;
         col=aces(col*1.12);

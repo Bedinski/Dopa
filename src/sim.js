@@ -8,7 +8,7 @@ import { MODELS } from './cars.js';
 import { PED_OUTFITS, randomLook, LOOKS, streetStyle } from './people.js';
 import { pickupMesh, lootBeam } from './fx.js';
 import { U } from './gfx.js';
-import { clamp, lerp, damp, dampA, wrapA, dist, d2, rnd, TAU, UP } from './util.js';
+import { clamp, lerp, damp, dampA, wrapA, dist, d2, rnd, TAU, UP, LENS, FLAT } from './util.js';
 
 const { N, roadC, cellC, groundY, colliders, PROPS } = City;
 export const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -58,7 +58,11 @@ export class Sim {
   /** could leaves, an awning or street furniture be in the way? */
   covered(x, z) { if (this.hitStatic(x + 0.5, z + 0.5, 3.4)) return true; for (const q of this.phash.at(x + 1, z + 1)) if (!q.down && q.x + q.z > x + z - 1 && d2(x, z, q.x, q.z) < 9) return true; if (!this.leafy) { this.leafy = new Set(); for (const k in City.trees) for (const t of City.trees[k]) { const R = k === 'cypress' ? 1.2 : 3.4 * t.s, c = k === 'cypress' ? 1.4 : k === 'palm' ? 3.4 : 1.7; for (let i = -R; i <= R + 0.99; i++) for (let j = -R; j <= R + 0.99; j++) this.leafy.add(Math.round(t.x - c + i) * 1024 + Math.round(t.z - c + j)); } } return this.leafy.has(Math.round(x) * 1024 + Math.round(z)); }
   /** is a building between this person and the camera? */
-  walled(x, z, y = 0.9) { for (let q = 0.9; q < 23; q += 1.3) { const h = this.hitStatic(x + q * 0.7071, z + q * 0.7071, 0.2, y + q * 1.43); if (h && !h.c.tree) return true; } return false; }
+  walled(x, z, y = 0.9) {
+    const e = this.eyeAt; if (!e) return false; const dx = e.x - x, dy = e.y - y, dz = e.z - z, f = Math.hypot(dx, dz) || 1, end = 1 - 4 / Math.hypot(f, dy), k = 1.3 / f; let into = false;
+    // a house the camera itself is in has no wall on this side: only one the line goes into and comes out of again is in the way
+    for (let q = 0.9 / f; q < end; q += k) { const h = this.hitStatic(x + dx * q, z + dz * q, 0.2, y + dy * q); if (h && !h.c.tree) into = true; else if (into) return true; } return false;
+  }
   /** distance along a ray to the first wall (or max) */
   ray(x, z, dx, dz, max, skipTrees = true) {
     let best = max; const seen = this._rs = (this._rs || 0) + 1; for (let s = 0; s <= max + HC; s += HC * 0.45) { const l = this.stat.at(x + dx * Math.min(s, max), z + dz * Math.min(s, max)); for (const c of l) { if (c._r === seen || c.off || (skipTrees && c.tree) || c.h < 1.2) continue; c._r = seen; const ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9); let a = (c.x0 - x) * ix, b = (c.x1 - x) * ix, e = (c.z0 - z) * iz, f = (c.z1 - z) * iz; if (a > b) [a, b] = [b, a]; if (e > f) [e, f] = [f, e]; const t0 = Math.max(a, e), t1 = Math.min(b, f); if (t1 >= Math.max(t0, 0) && t0 < best) best = Math.max(0, t0); } if (best < s) break; } return best;
@@ -330,19 +334,21 @@ export class Sim {
   }
 
   /* ---------- population ---------- */
-  onScreen(x, z, pad = 0) { const f = this.camFocus || this.focus(), dx = x - f.x, dz = z - f.z, r = (dx - dz) * 0.7071, u = -(dx + dz) * 0.7071, h = (this.viewH || 36) / 2 + pad; return Math.abs(r) < h * (this.aspect || 1.8) + 1 && u < h / 0.75 + 4 && u > -h / 0.75 - 4; }
+  /** how many metres outside the picture something stands: sideways, and along the street. Below zero is inside */
+  off(x, z) { const f = this.camFocus || this.focus(), dx = x - f.x, dz = z - f.z, h = this.viewH || 36, q = -(dx + dz) * 0.7071, k = Math.max(1, h / 2 / LENS + q * FLAT) * LENS, o = this._off ||= [0, 0]; o[0] = Math.abs(dx - dz) * 0.7071 - k * (this.aspect || 1.8); o[1] = Math.abs(q) - k / UP; return o; }
+  onScreen(x, z, pad = 0) { const o = this.off(x, z); return o[0] < pad + 1 && o[1] < pad / 0.75 + 4; }
   /** strictly inside the picture. Nobody you cannot see gets to shoot you, and you never lock on to them. */
-  inView(x, z, pad = 0) { const f = this.camFocus || this.focus(), dx = x - f.x, dz = z - f.z, h = (this.viewH || 36) / 2; return Math.abs(dx - dz) * 0.7071 < h * (this.aspect || 1.8) + pad && Math.abs(dx + dz) * 0.7071 < h / UP + pad; }
+  inView(x, z, pad = 0) { const o = this.off(x, z); return o[0] < pad && o[1] < pad; }
   behind(p, F) { const c = this.player.car; return c && c.speed > 7 && (p.x - F.x) * c.vx + (p.z - F.z) * c.vz < 0; }
   /** out of the picture, with just enough room for a head to be out too */
-  away(x, z) { const f = this.camFocus || this.focus(), dx = x - f.x, dz = z - f.z, h = (this.viewH || 0) / 2; if (!h) return true; return Math.abs(dx - dz) * 0.7071 > h * (this.aspect || 0.5) + 1.3 || Math.abs(dx + dz) * 0.7071 > h / UP + 2.4; }
+  away(x, z) { if (!this.viewH) return true; const o = this.off(x, z); return o[0] > 1.3 || o[1] > 2.4; }
   /** a few people standing around together, at a cafe table, a bench or under a beach umbrella */
   gather(F, r0, r1) {
     this.spots ||= ['cafe', 'bench', 'brolly', 'stand'].flatMap((k) => City.PROPS[k].list); const at = this.spots.filter((c) => { if (c.down || this.t < (c.free || 0)) return false; const d = dist(c.x, c.z, F.x, F.z); return d > r0 && d < r1 && this.away(c.x, c.z) && groundY(c.x, c.z) > -0.9; }); if (!at.length) return 0; const c = rnd.pick(at), n = rnd.int(2, 4), a0 = rnd() * TAU; let k = 0; c.free = this.t + 45;
     for (let i = 0; i < n; i++) { const a = a0 + (i / n) * TAU + rnd.range(-0.3, 0.3), R = c.r + rnd.range(0.55, 0.95), x = c.x + Math.sin(a) * R, z = c.z + Math.cos(a) * R; if (this.hitStatic(x, z, 0.4) || !this.away(x, z) || (x < 200 && groundY(x, z) < 0.1)) continue; const p = this.addPed({ x, z, home: [x, z], lim: [x - 8, x + 8, z - 8, z + 8], brave: rnd.chance(0.18), ...streetStyle(City.kindAt(x, z), U.uNight.value > 0.6) }); if (!p) break; k++; if (p.pin) continue; p.x = x; p.z = z; p.state = 'idle'; p.t = rnd.range(18, 50); p.h = Math.atan2(c.x - x, c.z - z); p.doing = p.doing || rnd.pick(x > 215 ? ['dance', 'dance', 'talk', 'film', 'cross'] : ['talk', 'talk', 'talk', 'smoke', 'phone', 'cross']); } return k;
   }
   /** nobody walks through anybody */
-  spread() { const { px, pz, po: L, pn: n } = this; for (let i = 0; i < n; i++) { const a = L[i]; if (a.dead || a.fly || a.room || a.role === 'host' || !a.actor.root.visible) continue; const X = px[i], Z = pz[i]; for (let j = i + 1; j < n; j++) { if (px[j] > X + 1.6) break; const ez = pz[j] - Z; if (ez > 1.6 || ez < -1.6) continue; const b = L[j]; if (b.gone) continue; const dx = b.x - a.x, dz = b.z - a.z; if (dx > 0.62 || dx < -0.62 || dz > 0.62 || dz < -0.62 || b.dead || b.fly || b.room || b.role === 'host') continue; const d = Math.hypot(dx, dz); if (d > 0.62 || d < 1e-3) continue; const k = (0.62 - d) * 0.22 / d, ma = a.pin || a.role === 'npc' ? 0 : 1, mb = b.pin || b.role === 'npc' ? 0 : 1; a.x -= (dx * k + dz * k * 0.5) * ma; a.z -= (dz * k - dx * k * 0.5) * ma; b.x += (dx * k + dz * k * 0.5) * mb; b.z += (dz * k - dx * k * 0.5) * mb; if (ma && a.state === 'idle') this.unwall(a); if (mb && b.state === 'idle') this.unwall(b); } } }
+  spread() { const { px, pz, po: L, pn: n } = this; for (let i = 0; i < n; i++) { const a = L[i]; if (a.dead || a.fly || a.room || a.role === 'host' || !a.actor.root.visible) continue; const X = px[i], Z = pz[i]; for (let j = i + 1; j < n; j++) { if (px[j] > X + 1.6) break; const ez = pz[j] - Z; if (ez > 1.6 || ez < -1.6) continue; const b = L[j]; if (b.gone) continue; const dx = b.x - a.x, dz = b.z - a.z; if (dx > 0.62 || dx < -0.62 || dz > 0.62 || dz < -0.62 || b.dead || b.fly || b.room || b.role === 'host') continue; const d = Math.hypot(dx, dz); if (d > 0.62 || d < 1e-3) continue; const k = (0.62 - d) * 0.22 / d, ma = a.pin || a.role === 'npc' ? 0 : 1, mb = b.pin || b.role === 'npc' ? 0 : 1; a.x -= (dx * k + dz * k * 0.5) * ma; a.z -= (dz * k - dx * k * 0.5) * ma; b.x += (dx * k + dz * k * 0.5) * mb; b.z += (dz * k - dx * k * 0.5) * mb; if (ma) this.unwall(a); if (mb) this.unwall(b); } } }
   /** pushed against a wall: people who stand still have nobody else checking for them */
   unwall(p) { const h = this.hitStatic(p.x, p.z, p.r, p.y); if (h) { p.x += h.nx * h.pen; p.z += h.nz * h.pen; } if (this.room) City.clampWorld(p, p.r); }
   populate(dt) {

@@ -114,7 +114,7 @@ export class PC {
     if (h && s.los(P.x, P.z, h.o.x, h.o.z) && (P.w !== 'fists' || dist(P.x, P.z, h.o.x, h.o.z) < 3.2)) { P.hunt = h.o; I.auto = true; } else { s.only = true; I.cone = 0.11; }
   }
   /** the camera looks a little further the way you point */
-  lean(wide, tall) { if (!this.on || this.G.m !== 'play' || this.G.eye.on) return [0, 0]; const f = (v) => Math.sign(v) * Math.max(0, Math.abs(clamp(v, -1, 1)) - 0.12) / 0.88, k = this.G.sim.player.car ? 0.06 : 0.11; return [f(this.mx / innerWidth * 2 - 1) * wide * k, f(this.my / innerHeight * 2 - 1) * tall * k * 1.2]; }
+  lean(wide, tall) { if (!this.on || this.G.m !== 'play' || this.G.eye.on) return [0, 0]; const f = (v) => Math.sign(v) * Math.max(0, Math.abs(clamp(v, -1, 1)) - 0.12) / 0.88, k = this.G.sim.player.car ? 0.06 : 0.16; return [f(this.mx / innerWidth * 2 - 1) * wide * k, f(this.my / innerHeight * 2 - 1) * tall * k * 1.2]; }
 
   /* ---------- menus ---------- */
   /** the screen on top right now */

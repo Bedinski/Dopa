@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import * as City from './city.js';
 import { patch } from './gfx.js';
-import { clamp, damp, dist, d2, rnd, TAU } from './util.js';
+import { clamp, damp, dist, d2, rnd, TAU, LENS, FLAT, reach } from './util.js';
 import { speak } from './moment.js';
 
 /** pal: dark, middle, light. k: how much of the real colour goes. edge: ink lines. flat: steps of colour. spin: how far the
@@ -112,7 +112,7 @@ export class Trip {
   mesh(k, make, cap) { let m = this.L[k]; if (!m) { const g = mergeGeometries(make()); g.computeBoundingSphere(); m = this.L[k] = new THREE.InstancedMesh(g, WORLDS.zoo.grow.includes(k) || STILL.includes(k) ? this.G.sim.mats.prop : this.mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; m.visible = false; this.G.gfx.scene.add(m); } return m; }
   build() { const W = this.W; for (const h of W.heads || []) this.mesh('h_' + h, () => HEADS[h]().map((g) => { g.translate(0, -1.56, 0); g.scale(1.35, 1.35, 1.35); g.translate(0, 1.56, 0); return g; }), 40); for (const k of [...(W.grow || []), W.swim?.[0], W.big, 'gold', this.guide && 'toad'].filter(Boolean)) this.mesh(k, THINGS[k], CAP[k]); if (W.cars) { this.mesh('car', THINGS.car, CAP.car); this.mesh('cap', THINGS.cap, CAP.cap); } if (W.walls) this.mesh('wall', () => eyeball(1), CAP.wall); }
   /** half of what the camera sees, in metres, sideways and up the screen */
-  get view() { const H = this.G.cam.H || 26, a = this.G.gfx.camera.aspect; return [H * a / 2 + 3, H / 1.7 + 3]; }
+  get view() { const H = this.G.cam.H || 26, up = reach(H)[0]; return [(H / 2 + up * FLAT * LENS) * this.G.gfx.camera.aspect + 2, up + 2]; }
   /** a free bit of ground in the picture, at least a metres from you. pave: not on the road */
   free(a, r = 0.7, pave) { const s = this.G.sim, F = s.focus(), [w, h] = this.view; for (let i = 0; i < 14; i++) { const q = rnd.range(-w, w), u = rnd.range(-h, h), x = F.x + (q - u) * 0.7071, z = F.z - (q + u) * 0.7071, y = City.groundY(x, z); if (Math.hypot(q, u) < a) continue; if (!City.inBounds(x, z, 1) || y < -0.2 || (pave && y < 0.1) || s.hitStatic(x, z, r)) continue; return { x, z, y }; } return null; }
   /** fish, gold and whatever else this world is full of */
