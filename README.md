@@ -7,7 +7,7 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 **Growing into it**
 
 - **Respect** has six ranks, Nobody to Kingpin. Each one unlocks something on your phone: a car to the kerb, a lift to the job, a crew, a police captain on the payroll. Strangers and contacts talk to you differently.
-- **Loot** drops from enemies, wrecks and jobs in five rarities. It picks itself up and the best piece is worn automatically. Spares sell in one tap.
+- **Loot** drops from people, wrecks, jobs and heists in five colours: grey, green, blue (Rare), purple (Epic) and orange (Legendary). It picks itself up and the best piece is worn automatically. See [Loot](#loot).
 - **Levels** give a choice of one skill from three cards. Some pairs of skills unlock a combo.
 - **Friends:** each job for Lou, Vin or Dice counts towards their two favours.
 - **Rampage** charges as you land hits. One tap for seven seconds of free bullets, more damage and less pain.
@@ -70,6 +70,28 @@ One thumb is enough. The street itself is the button.
 In a fight the camera pulls back and slides over to keep you and the nearest attackers in view and out from under your thumbs. Red marks on the edge of the screen point at the rest.
 
 Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
+
+## Loot
+
+Ten slots: four guns, vest, shoes, chain, gloves, shades and watch. Each has three or four kinds of thing in it, and each colour adds more properties, so names like *Burning Riot Gun of Tips* say what they do. The numbers and chances live in `src/gear.js`, the special effects in `src/perks.js`, the screen in `src/bag.js`.
+
+| Who | Drops something | Grey | Green | Blue | Purple | Orange |
+|---|---|---|---|---|---|---|
+| People on the street | 3% | 54% | 26% | 13% | 5% | 2% |
+| Gang members | 30% | 54% | 26% | 13% | 5% | 2% |
+| Cops | 16% | 40% | 30% | 20% | 8% | 2% |
+| Wrecked cop cars | 25% | 40% | 30% | 20% | 8% | 2% |
+| Jobs and side bets | always | | 45% | 35% | 15% | 5% |
+| Named enemies | always | | | 62% | 28% | 10% |
+| Bosses | always | | | | 60% | 40% |
+
+Luck from gear and skills lifts blue, purple and orange. The game shows the same table with your luck already counted, under Phone, Bag, Drop chances. Eighteen drops without a purple guarantee one, seventy without an orange do too.
+
+There are twenty legendary pieces, two per slot, each with a rule of its own: The Divorce always takes something off up close, Airmail rockets steer themselves, Sunday Best gets you up from a killing hit. A legendary piece is never taken off for you. Spares are sold or broken into parts, and parts bring an old favourite up to your level.
+
+## Saving
+
+The game saves by itself: every eight seconds of play, whenever something important happens, and when the page is hidden or closed. It keeps where you stand, the car you were in, health, ammo, cash, the time of day and the job you were on, which it offers to restart. `src/keep.js` writes two slots in turn, each with a checksum, and mirrors them to the browser's database once a minute, so a crash, a half-written save or cleared storage costs seconds rather than the game. Everything read back is checked and repaired. A second tab takes over and the first one stops writing. New game keeps the old one, and Menu, Move to another phone turns a save into a code you can paste elsewhere.
 
 ## Focus
 

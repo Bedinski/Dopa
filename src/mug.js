@@ -38,14 +38,14 @@ export class Mug {
     const G = this.G, L = G.life, s = G.sim, paid = p.deal === 2; p.warned = true; if (gun) { this.fire(p, true); this.noise(p, 15); s.crime(3); G.daily('warn'); } else { const a = this.hit(p); G.gore.hit(p.x, p.y + 1.6, p.z, Math.sin(a), Math.cos(a), 0.5); s.crime(1); } if (!p.shop) L.me(gun ? 'warn' : 'push'); G.heist?.scared(p, 0.5); p.mouthy = false; L.stop(p); p.actor.play('hit', { once: true, force: true, fade: 0.05, speed: 1.6 }); if (p.shop && G.heist.squeeze(p)) return;
     if (!paid) { p.deal = 1; p.turnK = 0.5; L.after(0.8, () => L.answer(p, L.tough(p) * (gun ? 0.12 : 0.35), gun ? 1.7 : 1.35)); return; }
     this.hold(p, 3.6); L.after(0.75, () => {
-      if (L.gone(p)) return; const u = rnd(); if (u < 0.6) { G.ui.say(p, speak(this.G, MUG.stash), 2.4); L.pay(p, 0.9, true); G.spoils(p.x, p.z, 0.25); } else if (u < 0.85 && L.stash(p)) G.ui.say(p, speak(this.G, MUG.map), 2.6); else G.ui.say(p, speak(this.G, MUG.empty), 2.4);
+      if (L.gone(p)) return; const u = rnd(); if (u < 0.6) { G.ui.say(p, speak(this.G, MUG.stash), 2.4); L.pay(p, 0.9, true); G.kit.spoils(p.x, p.z, 'street', 0.25); } else if (u < 0.85 && L.stash(p)) G.ui.say(p, speak(this.G, MUG.map), 2.6); else G.ui.say(p, speak(this.G, MUG.empty), 2.4);
     });
   }
   /** they will not be running anywhere */
   leg(p, gun) {
     const G = this.G, L = G.life, s = G.sim, paid = p.deal === 2, P = s.player; p.kneed = p.warned = true; p.mouthy = false; L.stop(p); if (p.kind === 'thug') { L.turn(p); } const a = gun ? this.fire(p) : this.hit(p), dx = Math.sin(a), dz = Math.cos(a);
     G.gore.spray(p.x, p.y + 0.6, p.z, gun ? 26 : 8, dx, dz, 4, 4, 0.28); G.gore.streaks(p.x, p.z, gun ? 4 : 1, dx, dz, 4); s.audio?.scream(p.x, p.z); if (gun) { s.audio?.gib(p.x, p.z); this.noise(p, 17); } p.actor.bld.value = Math.max(p.actor.bld.value, 0.3); p.hp = Math.min(p.hp, 24); p.killer = P; p.bleed = gun ? 0.7 : 0; if (gun && P.w === 'shotgun') { G.gore.sever(p, rnd() < 0.5 ? 'legL' : 'legR', dx, dz, 5); p.bleed = 1.6; } s.crime(gun ? 8 : 4);
-    if (p.role !== 'ped') return void s.floor(p); s.floor(p); p.state = 'held'; p.doing = null; G.heist?.scared(p, 0.6); if (p.shop && G.heist.squeeze(p)) return; p.deal = 2; L.after(0.5, () => { if (p.dead || p.gone) return; G.ui.say(p, speak(this.G, MUG.leg), 2.4); L.pay(p, paid ? 0.8 : 2.2, true); G.spoils(p.x, p.z, 0.3); }); this.hold(p, 4.5);
+    if (p.role !== 'ped') return void s.floor(p); s.floor(p); p.state = 'held'; p.doing = null; G.heist?.scared(p, 0.6); if (p.shop && G.heist.squeeze(p)) return; p.deal = 2; L.after(0.5, () => { if (p.dead || p.gone) return; G.ui.say(p, speak(this.G, MUG.leg), 2.4); L.pay(p, paid ? 0.8 : 2.2, true); G.kit.spoils(p.x, p.z, 'street', 0.3); }); this.hold(p, 4.5);
   }
   /** and that is that. Nobody nearby says no to you for a while */
   exec(p, gun) {

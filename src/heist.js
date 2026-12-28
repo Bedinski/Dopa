@@ -6,7 +6,6 @@ import { clamp, dist, rnd, wrapA, dampA, money } from './util.js';
 import { news, speak } from './moment.js';
 import { SHOPS } from './shops.js';
 import { DOPE } from './drugs.js';
-import { rollItem, rollRarity } from './loot.js';
 import { HEIST as SAY } from './talk.js';
 import { LOOKS, randomLook } from './people.js';
 
@@ -137,7 +136,7 @@ export class Heist {
   /* ---------- hands on things ---------- */
   take(kind, n, x, z) { const G = this.G, H = this.H; if (!H) return; n = Math.round(n); if (kind === 'cash') { H.bag += n; G.sim.fx.cash(x, 1, z, Math.min(18, 5 + n / 60)); G.audio.cash(n > 300); G.pop('Cash', n); } else if (kind === 'ice') { H.ice += n; G.audio.cash(true); G.pop('Jewelry', n); } else { H.pills[kind] = (H.pills[kind] || 0) + n; G.audio.cash(); } G.buzz(25); }
   /** what one glass case holds */
-  loot(i) { const H = this.H, K = H.K, c = H.L.cases[i], X = H.R.x + c.x, Z = H.R.z + c.z, k = this.scale(H.n); H.cases[i] = 1; c.loot.visible = false; if (K.ice) this.take('ice', K.ice * k * rnd.range(0.85, 1.2), X, Z); else if (K.pills) { for (let q = 0; q < K.pills; q++) this.take(rnd.pick(Object.keys(DOPE)), rnd.int(1, 2), X, Z); this.G.pop('Pills', null, 'hot'); } else this.take('cash', K.smokes * k * rnd.range(0.85, 1.2), X, Z); if (H.id === 'pawn' && rnd() < 0.35) this.G.loot(rollItem(this.G.save.lvl, rollRarity(this.G.sim.buff.luck, 1))); }
+  loot(i) { const H = this.H, K = H.K, c = H.L.cases[i], X = H.R.x + c.x, Z = H.R.z + c.z, k = this.scale(H.n); H.cases[i] = 1; c.loot.visible = false; if (K.ice) this.take('ice', K.ice * k * rnd.range(0.85, 1.2), X, Z); else if (K.pills) { for (let q = 0; q < K.pills; q++) this.take(rnd.pick(Object.keys(DOPE)), rnd.int(1, 2), X, Z); this.G.pop('Pills', null, 'hot'); } else this.take('cash', K.smokes * k * rnd.range(0.85, 1.2), X, Z); if (H.id === 'pawn' && rnd() < 0.35) this.G.loot(this.G.find(1)); }
   smash(i) { const G = this.G, H = this.H, c = H.L.cases[i], X = H.R.x + c.x, Z = H.R.z + c.z, P = G.sim.player; P.h = Math.atan2(X - P.x, Z - P.z); P.swing = 0.34; P.actor.play('punchR', { once: true, force: true, speed: 2.1, fade: 0.05 }); c.glass.visible = false; G.audio.glass(X, Z); G.sim.fx.debris(X, c.y, Z, 26, [0xcfeaf4, 0xe8f8ff, 0x9fd0e0], 0.13, 4); G.sim.fx.shake = Math.max(G.sim.fx.shake, 0.25); G.life.after(0.18, () => this.H === H && this.loot(i)); if (!H.loud) this.start('caught'); this.alarm(); }
   /** something that takes a moment. Walking off stops it */
   work(label, T, fn, bad = true, x, z) { const P = this.G.sim.player; if (x !== undefined) P.h = Math.atan2(x - P.x, z - P.z); this.H.job = { label, t: 0, T: T * (this.G.sim.dope?.world ? 0.7 : 1), fn, bad, x: P.x, z: P.z }; this.G.audio.click(); }
@@ -147,7 +146,7 @@ export class Heist {
   crack() { const H = this.H, G = this.G; H.dial = { a: 0, v: 2.5 + H.n * 0.14, at: rnd.range(1.6, 4.6), w: 0.62, n: 0, of: H.id === 'jewel' ? 4 : 3, x: G.sim.player.x, z: G.sim.player.z }; G.audio.click(); G.tip('dial', 'Press when the needle crosses the gold.', 5); }
   press() { const H = this.H, G = this.G, D = H.dial; if (!D) return; if (Math.abs(wrapA(D.a - D.at)) < D.w / 2 + 0.1) { D.n++; D.hit = 0.25; G.audio.tick?.(true); G.audio.clank(G.sim.player.x, G.sim.player.z, 0.3); G.buzz(30); if (D.n >= D.of) { H.dial = null; G.ui.dial(null); this.unlock(1); return; } D.v = -Math.sign(D.v) * (Math.abs(D.v) + 0.35); D.w *= 0.88; D.at = wrapA(D.a + Math.sign(D.v) * rnd.range(1.8, 4.4)); } else { D.miss = 0.35; D.n = Math.max(0, D.n - 1); G.audio.thud?.(G.sim.player.x, G.sim.player.z); G.buzz([60]); if (!H.loud) H.sus = Math.min(0.95, H.sus + (H.people.some((p) => p.shop !== 'cust' && this.awake(p) && dist(p.x, p.z, G.sim.player.x, G.sim.player.z) < 7) ? 0.24 : 0.08)); } }
   unlock(k) {
-    const G = this.G, H = this.H, R = H.R, [a, b] = H.L.safe, X = R.x + a, Z = R.z + b; if (H.safe) return; H.safe = true; this.take('cash', H.inside * k, X, Z); if (H.K.pills) { for (let i = 0; i < 4; i++) this.take(rnd.pick(Object.keys(DOPE)), 1, X, Z); } if (k > 0.9 && rnd() < (H.id === 'jewel' ? 1 : 0.4)) G.life.after(0.8, () => G.loot(rollItem(G.save.lvl, rollRarity(G.sim.buff.luck, H.id === 'jewel' ? 2 : 1)))); G.audio.win(); G.xp(20);
+    const G = this.G, H = this.H, R = H.R, [a, b] = H.L.safe, X = R.x + a, Z = R.z + b; if (H.safe) return; H.safe = true; this.take('cash', H.inside * k, X, Z); if (H.K.pills) { for (let i = 0; i < 4; i++) this.take(rnd.pick(Object.keys(DOPE)), 1, X, Z); } if (k > 0.9 && rnd() < (H.id === 'jewel' ? 1 : 0.4)) G.life.after(0.8, () => G.loot(G.find(H.id === 'jewel' ? 2 : 1))); G.audio.win(); G.xp(20);
   }
   blow() { const G = this.G, H = this.H, [a, b] = H.L.safe, X = H.R.x + a, Z = H.R.z + b; if (H.safe || H.fuse || !(G.toss.have.nade > 0)) return; G.toss.have.nade--; H.fuse = 2.2; H.at = [X + 0.1, Z - 0.6]; G.audio.clank(X, Z, 0.4); G.pop('Get back', null, 'bad'); }
 

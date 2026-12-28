@@ -2,7 +2,7 @@
 // your own people hold it and shoot whoever is chasing you. Now and then somebody wants one back.
 import * as THREE from 'three';
 import { cellC, groundY } from './city.js';
-import { elite, rollItem, rollRarity } from './loot.js';
+import { elite } from './loot.js';
 import { LOOKS, randomLook } from './people.js';
 import { patch } from './gfx.js';
 import { dist, rnd, money, clamp } from './util.js';
@@ -71,9 +71,9 @@ export class Turf {
     if (!left.length) this.won(b, W.raid);
   }
   won(b, raid) {
-    const G = this.G, s = G.sim, S = G.save, C = CREWS[b.crew], lv = S.lvl; for (const p of this.men) p.keep = false; this.men = []; this.fight = null; this.at = null; const n = Math.round((raid ? 220 : 260 + C.inc * 6) + lv * 25); G.earn(n, null, true); G.xp(raid ? 60 : 90); G.audio.win(); G.buzz([30, 40, 60, 40, 120]); s.drop('item', b.x + 1.5, b.z, rollItem(lv, rollRarity(s.buff.luck, 2)), null, { life: 200 }); G.daily('turf');
+    const G = this.G, s = G.sim, S = G.save, C = CREWS[b.crew], lv = S.lvl; for (const p of this.men) p.keep = false; this.men = []; this.fight = null; this.at = null; const n = Math.round((raid ? 220 : 260 + C.inc * 6) + lv * 25); G.earn(n, null, true); G.xp(raid ? 60 : 90); G.audio.win(); G.buzz([30, 40, 60, 40, 120]); s.drop('item', b.x + 1.5, b.z, G.find(2), null, { life: 200 }); G.daily('turf');
     if (raid) { this.raid = null; this.raidT = 420; G.respect(10); if (G.way?.turf) G.way = null; G.ui.big(`${b.name} holds`, `${money(n)} and nobody will try that again`, 'good', [], 3); } else {
-      this.own[b.id] = 1; this.up = 0; news(G, 'corner', { lost: b.name }); const c = this.count; G.respect(18); G.ui.big(`${b.name} is yours`, `${money(C.inc)} a minute. Your people will hold it`, 'good', [], 3.4); if (c === 1) setTimeout(() => G.call('turf1'), 4200); if (BLOCKS.filter((q) => q.crew === b.crew).every((q) => this.own[q.id])) { const x = G.earn(C.inc * 50, null, true); setTimeout(() => { G.pop(`${C.one} are finished`, x, 'hot'); G.loot(rollItem(lv, 3)); }, 4000); } if (c === BLOCKS.length) { G.earn(6000, null, true); setTimeout(() => G.call('turfall'), 5200); } this.raidT = Math.max(this.raidT, 260); }
+      this.own[b.id] = 1; this.up = 0; news(G, 'corner', { lost: b.name }); const c = this.count; G.respect(18); G.ui.big(`${b.name} is yours`, `${money(C.inc)} a minute. Your people will hold it`, 'good', [], 3.4); if (c === 1) setTimeout(() => G.call('turf1'), 4200); if (BLOCKS.filter((q) => q.crew === b.crew).every((q) => this.own[q.id])) { const x = G.earn(C.inc * 50, null, true); setTimeout(() => { G.pop(`${C.one} are finished`, x, 'hot'); G.loot(G.kit.make(3)); }, 4000); } if (c === BLOCKS.length) { G.earn(6000, null, true); setTimeout(() => G.call('turfall'), 5200); } this.raidT = Math.max(this.raidT, 260); }
     this.post(b, true); G.store();
   }
 

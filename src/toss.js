@@ -66,5 +66,7 @@ export class Toss {
       if ((p.burnN = (p.burnN || 0) - dt) <= 0) { p.burnN = 0.25; if (rnd() < 0.2) G.audio.scream(p.x, p.z); if (p.role !== 'ped' && !p.boss) { p.duck = s.t + 0.35; p.fx = p.x - Math.sin(p.h + rnd.range(-1, 1)); p.fz = p.z - Math.cos(p.h + rnd.range(-1, 1)); } p.last = { t: s.t, kind: 'fire', dx: Math.sin(p.h), dz: Math.cos(p.h) }; s.hurtPed(p, TOSS.fire.dmg * (1 + (s.buff?.boom || 0)), P); }
     }
   }
+  /** a small fire that does not last */
+  ember(x, z) { this.fires.push({ x, z, y: groundY(x, z), R: 1.5, t: 2.6, n: 0 }); if (this.fires.length > 5) this.fires.shift(); this.G.audio.whoosh(); }
   burn(x, z) { const G = this.G, s = G.sim, y = groundY(x, z); G.audio.glass(x, z); G.audio.whoosh(); s.fx.scorch(x, z, y, 6.5); G.gfx.flash(x, y + 1.4, z, 0xff8030, 260, 0.5); this.fires.push({ x, z, y, R: TOSS.fire.R * (1 + (s.buff?.boom || 0) * 0.4), t: 6, n: 0 }); if (this.fires.length > 5) this.fires.shift(); this.scatter(x, z, 6); s.panic(x, z, 22); }
 }

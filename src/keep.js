@@ -1,0 +1,89 @@
+// Keeping your progress. The game saves by itself every few seconds while you play, whenever something important happens, and when
+// you put the phone away. Two slots take turns, each with a checksum, so a write that goes wrong can only lose the last few seconds.
+// A third copy sits in the browser's database in case the first two are wiped. Nothing in a save is trusted: whatever does not make
+// sense is put right on the way in.
+import { SLOTS, SKILLS, AFFIX, LEGENDS, BASES } from './loot.js';
+
+export const KEYS = ['dopa-city-1', 'dopa-city-1b'], OLD = 'dopa-city-old', V = 2, EVERY = 8;
+const TAB = Math.random().toString(36).slice(2, 9);
+/* ---------- the envelope ---------- */
+export function sum(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
+/** the save as text, with who wrote it, when, and a checksum in front */
+export function seal(save, n, at = Date.now(), tab = TAB) { const body = JSON.stringify(save); return `{"$":${JSON.stringify({ v: V, n, at, tab, sum: sum(body) })}${body === '{}' ? '' : ','}${body.slice(1)}`; }
+/** text back into a save: { save, n, at, tab, ok }. Null when it is not a save at all. Saves from before the envelope have no number */
+export function unseal(text) {
+  let o; try { o = JSON.parse(text); } catch { return null; } if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const { $: e, ...save } = o; if (!Object.keys(save).length) return null; if (!e || typeof e !== 'object') return { save, n: 0, at: 0, ok: true }; return { save, n: +e.n || 0, at: +e.at || 0, tab: e.tab, ok: e.sum === sum(JSON.stringify(save)) };
+}
+/** the newest one that is whole; a damaged one only when there is nothing else */
+export const best = (L) => L.filter(Boolean).sort((a, b) => b.ok - a.ok || b.n - a.n || b.at - a.at)[0] || null;
+
+/* ---------- putting things right ---------- */
+const num = (v, d = 0, lo = 0, hi = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d), obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), int = (v, d, lo, hi) => Math.round(num(v, d, lo, hi));
+/** the same shape as the pattern: numbers stay numbers, lists stay lists. Things the pattern does not know are left alone */
+export function shape(v, like) {
+  if (typeof like === 'number') return num(v, like); if (typeof like === 'boolean') return typeof v === 'boolean' ? v : like; if (Array.isArray(like)) return Array.isArray(v) ? v : [...like]; if (!obj(like)) return v ?? like; if (!obj(v)) return structuredClone(like); const o = { ...v }; for (const k in like) o[k] = shape(v[k], like[k]); return o;
+}
+/** an object that maps names to amounts */
+const tally = (o, ok = () => true, hi = 1e9) => { if (!obj(o)) return {}; const r = {}; for (const k in o) if (ok(k) && typeof o[k] === 'number' && Number.isFinite(o[k]) && o[k] >= 0) r[k] = Math.min(hi, o[k]); return r; };
+export function thing(i) {
+  if (!obj(i) || !Object.hasOwn(SLOTS, i.s)) return null; const p = num(i.p, 0, 1, 9999); if (!p) return null; const o = { ...i, p, r: int(i.r, 0, 0, 4), n: typeof i.n === 'string' && i.n ? i.n : SLOTS[i.s].name }; if (o.b !== undefined) o.b = int(o.b, 0, 0, BASES[i.s].length - 1); if (o.a !== undefined) o.a = Array.isArray(o.a) ? o.a.filter((q) => Array.isArray(q) && Object.hasOwn(AFFIX, q[0]) && Number.isFinite(q[1])) : []; if (o.u !== undefined && !Object.hasOwn(LEGENDS, o.u)) delete o.u; return o;
+}
+/** things not every save has. A wrong one is dropped, and whoever owns it starts it again */
+const MAY = {
+  turf: obj, toss: obj, stash: obj, shops: obj, gator: obj, mast: obj, dog: (v) => obj(v) && typeof v.name === 'string', day: (v) => obj(v) && Array.isArray(v.L) && v.L.every(obj), hustles: (v) => Array.isArray(v) && v.every((h) => obj(h) && Number.isFinite(h.n) && h.of > 0), at: (v) => obj(v) && [v.x, v.z, v.h].every(Number.isFinite), job: (v) => obj(v) && typeof v.kind === 'string',
+  score: (v) => obj(v) && obj(v.prep) && obj(v.crew) && Array.isArray(v.pics), hot: Number.isFinite, favour: Number.isFinite, dirty: Number.isFinite, hp: Number.isFinite, armor: Number.isFinite, hour: Number.isFinite, tenth: Number.isFinite, parts: Number.isFinite, w: (v) => typeof v === 'string', draft: (v) => v === null || (Array.isArray(v) && v.every((c) => obj(c) && Object.hasOwn(SKILLS, c.k))),
+};
+export function repair(save, blank, guns = ['pistol', 'smg', 'shotgun', 'launcher']) {
+  const s = { ...save }; for (const k in MAY) if (s[k] !== undefined && !(k === 'job' && s[k] === null) && !MAY[k](s[k])) delete s[k]; const o = shape(s, blank); o.lvl = int(o.lvl, 1, 1, 999); o.story = int(o.story, 0, 0, 99); o.picks = int(o.picks, 0, 0, 99);
+  const G = {}; for (const k in o.gear) { const i = thing(o.gear[k]); if (i && i.s === k) G[k] = i; } o.gear = G; o.bag = o.bag.map(thing).filter(Boolean); o.guns = tally(o.guns, (k) => guns.includes(k), 9999); o.skills = tally(o.skills, (k) => Object.hasOwn(SKILLS, k), 999); o.fronts = tally(o.fronts); o.gigs = tally(o.gigs, undefined, 999); if (o.stash) o.stash = tally(o.stash); if (o.mast) o.mast = tally(o.mast); o.tapes = [...new Set(o.tapes.filter(Number.isFinite))]; if (o.draft === undefined) o.draft = null; if (!['low', 'medium', 'high'].includes(o.set.q)) o.set.q = 'medium'; for (const k of ['music', 'sfx']) o.set[k] = Math.min(1, o.set[k]); return o;
+}
+export const ago = (ms) => { const m = ms / 6e4; return m < 1 ? 'just now' : m < 60 ? `${Math.floor(m)} minute${m < 2 ? '' : 's'} ago` : m < 1440 ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : `${Math.floor(m / 1440)} day${m < 2880 ? '' : 's'} ago`; };
+
+/* ---------- a third copy ---------- */
+const open = () => new Promise((ok, no) => { const r = indexedDB.open('dopa', 1); r.onupgradeneeded = () => r.result.createObjectStore('save'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
+async function spare(text) { const d = await open(); try { return await new Promise((ok, no) => { const t = d.transaction('save', text === undefined ? 'readonly' : 'readwrite'), q = text === undefined ? t.objectStore('save').get('now') : t.objectStore('save').put(text, 'now'); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); } }
+const box = () => { try { return globalThis.localStorage; } catch { return null; } };
+
+export class Keep {
+  constructor(G, blank, past) { this.G = G; this.blank = blank; this.past = past; this.n = 0; this.at = 0; this.t = 0; this.far = 0; this.last = ''; this.bad = false; this.stale = false; }
+  /** find the newest good save and make it make sense. Always returns something you can play */
+  load(text) {
+    const B = box(); let L = []; if (text) L = [unseal(text)]; else for (const k of KEYS) try { L.push(unseal(B?.getItem(k))); } catch { /* not allowed to look */ } const b = best(L); this.n = Math.max(0, ...L.filter(Boolean).map((q) => q.n)); this.at = b?.at || 0; this.last = ''; this.found = !!b; this.hurt = !!b && !b.ok; if (!b) return this.blank();
+    try { const s = repair(b.save, this.blank()); if (b.save.rep === undefined) s.rep = this.past(s); return s; } catch { return this.blank(); }
+  }
+  /** nothing in the usual place: is there a copy in the database? */
+  async rescue() { if (this.found || !box()) return null; const text = await Promise.race([spare().catch(() => null), new Promise((r) => setTimeout(r, 700))]); return text && unseal(text)?.ok ? this.load(text) : null; }
+  /** write the older of the two slots. True when it is safely down */
+  save(s) {
+    if (this.stale) return false; const body = JSON.stringify(s); if (body === this.last) return true; const B = box(), text = seal(s, ++this.n), k = KEYS[this.n % 2], put = () => { B.setItem(k, text); return B.getItem(k) === text; }; let ok = false; try { ok = put(); } catch { try { B.removeItem(OLD); ok = put(); } catch { /* full, or not allowed */ } }
+    if (ok) { this.last = body; this.at = Date.now(); this.text = text; } if (ok === this.bad) { this.bad = !ok; if (!ok) this.G.ui.tip('This browser is not keeping your progress. The menu has a code you can copy.', 7); } return ok;
+  }
+  /** the slow copy: once a minute, and when the page goes away */
+  mirror() { if (this.text && this.text !== this.sent) { this.sent = this.text; try { spare(this.text).catch(() => 0); } catch { /* no database */ } } }
+  tick(dt) { if ((this.t += dt) < EVERY) return; this.t = 0; this.G.store(); if ((this.far += EVERY) >= 60) { this.far = 0; this.mirror(); } }
+  /** a new game keeps the old one within reach */
+  bury() { try { const B = box(), b = best(KEYS.map((k) => unseal(B.getItem(k)))); if (b && (b.save.story > 0 || b.save.bank > 0 || b.save.lvl > 1)) B.setItem(OLD, seal(b.save, b.n, b.at)); } catch { /* not allowed */ } }
+  get old() { try { const b = unseal(box().getItem(OLD)); return b?.ok ? b : null; } catch { return null; } }
+  /** everything in one line of text, to carry to another phone */
+  code() { const b = new TextEncoder().encode(seal(this.G.save, this.n)); let t = ''; for (const c of b) t += String.fromCharCode(c); return 'DOPA' + btoa(t); }
+  read(code) { try { const t = atob(code.trim().replace(/^DOPA/, '').replace(/\s/g, '')), q = unseal(new TextDecoder().decode(Uint8Array.from(t, (c) => c.charCodeAt(0)))); return q?.ok ? q.save : null; } catch { return null; } }
+  /** put another save in place of this one and start again from it */
+  swap(s) { this.bury(); this.last = ''; const ok = this.save(repair(s, this.blank())); this.mirror(); if (ok) { this.stale = true; setTimeout(() => location.reload(), 60); } return ok; }
+  /** two pages, one game: the one you are not looking at stops writing */
+  watch() {
+    const G = this.G, gone = () => { G.store(); this.mirror(); }; addEventListener('pagehide', gone); addEventListener('freeze', gone); document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); }); try { navigator.storage?.persist?.().catch(() => 0); } catch { /* old browser */ }
+    addEventListener('storage', (e) => { if (!KEYS.includes(e.key) || !e.newValue || this.stale) return; const q = unseal(e.newValue); if (!q?.tab || q.tab === TAB || q.n <= this.n) return; this.stale = true; G.mode('pause'); G.ui.close(); G.mode('pause'); G.ui.big('Open twice', 'Dopa City is running in another tab', 'bad', [['Play here', () => location.reload()]]); });
+  }
+  /** the rows in the menu */
+  tab(b) {
+    const G = this.G, ui = G.ui, o = this.old; ui.row(b, this.bad ? 'Not saving' : 'Saved', this.bad ? 'This browser will not keep it. Copy the code below' : 'By itself, every few seconds', this.bad ? '!' : ago(Date.now() - this.at), () => { this.last = ''; G.store(); G.audio.ui(); }, this.bad ? 'no' : 'done'); ui.row(b, 'Move to another phone', 'Copy your game as a code, or paste one', '', () => this.sheet()); if (o) ui.row(b, 'Bring back the last game', `Level ${Math.round(o.save.lvl || 1)}, from before you started over`, '', () => this.sure('Bring back the last game?', 'The game you are playing now is kept in its place.', () => this.swap(o.save)));
+  }
+  sure(t, sub, fn) { const G = this.G; G.ui.close(); G.mode('pause'); G.ui.big(t, sub, 'good', [['Do it', fn], ['Never mind', () => G.menu(), true]]); }
+  sheet() {
+    const G = this.G; G.store(); G.ui.sheet('Move your game', (b) => {
+      G.ui.text(b, 'Copy this code, open the game on the other phone, and paste it there.'); const a = document.createElement('textarea'); a.className = 'code'; a.value = this.code(); a.setAttribute('aria-label', 'Save code'); a.spellcheck = false; b.append(a); const own = a.value;
+      const c = G.ui.row(b, 'Copy my code', '', '', null); c.onclick = async () => { a.value = own; a.select(); let ok = false; try { await navigator.clipboard.writeText(own); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { /* by hand then */ } } c.querySelector('b').textContent = ok ? 'Copied' : 'Hold the box and choose Copy'; };
+      const p = G.ui.row(b, 'Load the code in the box', 'Paste the other code over this one first', '', null); p.onclick = () => { if (a.value.trim() === own) { p.querySelector('small').textContent = 'That is the game you are playing. Paste the other code first'; return; } const s = this.read(a.value); if (!s) { p.querySelector('small').textContent = 'That is not a whole code. Copy all of it'; G.audio.click(); return; } this.sure('Load this game?', `Level ${Math.round(s.lvl || 1)}. The one you are playing is kept`, () => this.swap(s)); };
+    }, () => G.menu());
+  }
+}

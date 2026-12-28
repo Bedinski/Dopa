@@ -2,6 +2,7 @@
 // it lands. What it costs is everything else: no map, no warnings, no moving, and whoever you are not looking at hurts you more.
 import * as THREE from 'three';
 import { WEAPONS } from './sim.js';
+import { fire, weight, hit as landed } from './perks.js';
 import { dist, clamp } from './util.js';
 
 const PARTS = { head: 'Head', body: 'Torso', armL: 'LowerArmL', armR: 'LowerArmR', legL: 'LowerLegL', legR: 'LowerLegR' }, KEYS = Object.keys(PARTS), GUNS = ['pistol', 'smg', 'shotgun'];
@@ -42,13 +43,13 @@ export class Eye {
     if (o) { this.look(o); this.G.audio.click(); } else if (b) this.shoot(b);
   }
   shoot(k) {
-    const G = this.G, s = G.sim, P = s.player, T = this.T, w = P.w, W = WEAPONS[w]; if (this.cd > 0 || T.dead) return false; if (P.guns[w] <= 0) { G.audio.click(); return false; } this.cd = w === 'shotgun' ? 0.5 : w === 'smg' ? 0.2 : 0.3; P.guns[w]--; this.k -= 0.05; this.shots++; s.shotT = s.t; P.shot = 0.25; const a = P.h, dx = Math.sin(a), dz = Math.cos(a), ox = P.x + dx * 0.75, oz = P.z + dz * 0.75;
+    const G = this.G, s = G.sim, P = s.player, T = this.T, w = P.w, W = WEAPONS[w]; if (this.cd > 0 || T.dead) return false; if (P.guns[w] <= 0) { G.audio.click(); return false; } this.cd = w === 'shotgun' ? 0.5 : w === 'smg' ? 0.2 : 0.3; const [, hard, free] = fire(s, P, w); if (!free) P.guns[w]--; this.k -= 0.05; this.shots++; s.shotT = s.t; P.shot = 0.25; const a = P.h, dx = Math.sin(a), dz = Math.cos(a), ox = P.x + dx * 0.75, oz = P.z + dz * 0.75;
     const b = T.actor.bones[PARTS[k]]; b.getWorldPosition(_v); const x = _v.x, y = _v.y, z = _v.z; s.audio?.shot(W.sound, ox, oz); s.fx.muzzle(ox, P.y + 1.45, oz, w === 'shotgun'); s.fx.shake = Math.max(s.fx.shake, 0.2); G.buzz(30); s.panic(ox, oz, 26); s.crime(1, null, true);
     if (!s.los(P.x, P.z, T.x, T.z)) { const d = s.ray(ox, oz, dx, dz, W.range); s.fx.tracer(ox, P.y + 1.45, oz, ox + dx * d, 1.4, oz + dz * d); s.fx.sparks(ox + dx * d, 1.4, oz + dz * d, 8); return true; }
     s.fx.tracer(ox, P.y + 1.45, oz, x, y, z); s.gore.hit(x, y, z, dx, dz, 1.3); T.actor.bld.value = Math.min(0.8, T.actor.bld.value + 0.2); const big = T.elite || T.boss, near = dist(P.x, P.z, T.x, T.z) < 8; s.charge(0.03); if (T.role === 'ped') s.crime(5); T.angry = true;
-    T.last = { t: s.t, kind: 'gun', dx, dz, crit: k === 'head', near, aimed: k }; const hurt = (d) => s.hurtPed(T, d, P), dmg = W.dmg * (W.pellets ? 3 : 1) * (1 + (s.buff?.dmg || 0) + (s.buff?.gun?.[w]?.dmg || 0));
+    T.last = { t: s.t, kind: 'gun', dx, dz, crit: k === 'head', near, aimed: k }; const hurt = (d) => s.hurtPed(T, d, P), dmg = W.dmg * (W.pellets ? 3 : 1) * (1 + (s.buff?.dmg || 0) + (s.buff?.gun?.[w]?.dmg || 0)) * hard * weight(s, T, w);
     if (k === 'head') { if (T.plate > 0) { s.audio?.ping(x, z); s.fx.sparks(x, y, z, 10); hurt(dmg * 2); } else if (big) hurt(dmg * 4); else { this.k = Math.min(1, this.k + 0.08); G.save.stats.heads = (G.save.stats.heads || 0) + 1; hurt(9999); } } else if (k === 'body' || big) { if (k === 'body' && w === 'shotgun' && near && !big) { T.last.kind = 'shotgun'; hurt(9999); } else hurt(dmg * 2.4); if (!T.dead && big) T.stun = 0.9; } else { G.gore.sever(T, k, dx, dz, 6); s.audio?.gib(x, z); T.hp = Math.max(8, T.hp - dmg * 0.6); s.lost(T, k, P); G.xp(3); }
-    return true;
+    if (!T.dead) landed(s, T, w, dmg, dx, dz, dist(P.x, P.z, T.x, T.z), P); return true;
   }
   /** after everything has moved: put the marks where the body parts are now, never closer together than a fingertip */
   draw(cam) {

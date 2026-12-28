@@ -1,31 +1,8 @@
-// Loot, rarity, levels and skills. Pure data and maths: nothing in here touches the scene or the page.
+// Levels, skills, tricks and named enemies, and everything you wear folded into one set of numbers. What drops is in gear.js.
 import { rnd } from './util.js';
+import { SLOTS, mods, legend, pct, rollRarity } from './gear.js';
 
-export const RARITY = [
-  { name: 'Street', c: '#c9c2b4', k: 1 }, { name: 'Solid', c: '#7fd069', k: 1.12 }, { name: 'Rare', c: '#58b4ff', k: 1.28 }, { name: 'Filthy', c: '#d27bff', k: 1.5 }, { name: 'Legend', c: '#ffb52e', k: 1.8 },
-];
-/** what you can wear: four guns and three pieces of gear, one slot each */
-export const SLOTS = {
-  pistol: { name: 'Pistol', gun: 1, lvl: 1 }, smg: { name: 'SMG', gun: 1, lvl: 2 }, shotgun: { name: 'Shotgun', gun: 1, lvl: 3 }, launcher: { name: 'Launcher', gun: 1, lvl: 6 },
-  vest: { name: 'Vest', lvl: 1, stat: (p) => [`+${Math.round((p - 10) * 1.2 + 6)} health`] }, shoes: { name: 'Shoes', lvl: 1, stat: (p) => [`+${pct((p - 10) * 0.0028 + 0.02)} speed`] }, chain: { name: 'Chain', lvl: 1, stat: (p) => [`+${pct((p - 10) * 0.005 + 0.03)} cash`] },
-};
-const pct = (v) => Math.round(v * 100) + '%';
-const TRAITS = {
-  gun: { hollow: ['Hollow points', '+12% crits', { crit: 0.12 }], hair: ['Hair trigger', 'Fires 18% faster', { rate: 0.18 }], leech: ['Bloodthirsty', '+4 health a kill', { heal: 4 }], boom: ['Explosive rounds', 'Some shots blow up', { pop: 0.12 }] },
-  gear: { luck: ['Lucky', '20% better loot', { luck: 0.2 }], ghost: ['Low profile', 'Lose cops 15% faster', { evade: 0.15 }], reach: ['Grabby', 'Loot from further away', { magnet: 1.5 }], tough: ['Reinforced', 'Take 8% less damage', { armor: 0.08 }] },
-};
-const LEGENDS = { pistol: ['Last Rites', 'hollow'], smg: ['Chatterbox', 'hair'], shotgun: ['The Divorce', 'boom'], launcher: ['Closing Argument', 'leech'], vest: ['Sunday Best', 'tough'], shoes: ['Statute of Limitations', 'ghost'], chain: ["Dead Man's Cuban", 'luck'] };
-export const trait = (i) => (i?.t ? (SLOTS[i.s].gun ? TRAITS.gun : TRAITS.gear)[i.t] : null);
-export const gunBonus = (i) => (i ? (i.p - 10) * 0.012 + 0.02 : 0);
-export const statOf = (i) => (SLOTS[i.s].gun ? `+${pct(gunBonus(i))} damage` : SLOTS[i.s].stat(i.p)[0]);
-export const worth = (i) => Math.round((i.r + 1) ** 2 * 22 + i.p * 3);
-
-/** rarity first, thing second, so luck means the same everywhere; a long dry spell always ends */
-export function rollRarity(luck = 0, floor = 0, dry = 0) { if (dry >= 18) floor = Math.max(floor, 3); const w = [56, 27, 12 * (1 + luck), 4 * (1 + luck * 1.6), 1 * (1 + luck * 2.2)].map((v, i) => (i < floor ? 0 : v)); let q = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 5; i++) if ((q -= w[i]) <= 0) return i; return Math.max(floor, 0); }
-export function rollItem(lvl, r, slot) {
-  const s = slot || rnd.pick(Object.keys(SLOTS).filter((k) => SLOTS[k].lvl <= lvl)), p = Math.round((10 + lvl * 1.4) * RARITY[r].k * rnd.range(0.94, 1.06)), T = Object.keys(SLOTS[s].gun ? TRAITS.gun : TRAITS.gear);
-  if (r === 4) return { s, r, p, n: LEGENDS[s][0], t: LEGENDS[s][1] }; return { s, r, p, n: `${RARITY[r].name} ${SLOTS[s].name}`, t: r >= 2 ? rnd.pick(T) : null };
-}
+export * from './gear.js';
 
 /** skills: `v` is the strength of a Street pick, rarer picks are stronger. `need` marks combos that two other skills unlock. */
 export const SKILLS = {
@@ -57,10 +34,12 @@ export function draft(have, luck, only) {
 }
 export const cardValue = (c) => SKILLS[c.k].v * POWER[c.r];
 
-/** everything worn and learned, folded into the numbers the simulation reads */
+const GUN = { dmg: 0, rate: 0, crit: 0, heal: 0, pop: 0, burn: 0, zap: 0, limb: 0, thrift: 0, giant: 0, tip: 0 };
+/** everything worn and learned, folded into the numbers the simulation reads. u: the legends you have on */
 export function build(save, temp) {
-  const B = { dmg: 0, rate: 0, crit: 0, eye: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {}, trick: {} };
-  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; for (const s in save.gear) { const i = save.gear[s], t = trait(i); if (!i) continue; if (SLOTS[s].gun) B.gun[s] = { dmg: gunBonus(i), rate: 0, crit: 0, heal: 0, pop: 0, ...(t ? t[2] : {}) }; else { if (s === 'vest') B.hp += (i.p - 10) * 1.2 + 6; if (s === 'shoes') B.speed += (i.p - 10) * 0.0028 + 0.02; if (s === 'chain') B.cash += (i.p - 10) * 0.005 + 0.03; if (t) for (const q in t[2]) B[q] += t[2][q]; } }
-  for (const k in TRICKS) { const n = B.trick[k] = tier(save.mast?.[k]); if (n > 1 && k !== 'shotgun') (B.gun[k] ||= { dmg: 0, rate: 0, crit: 0, heal: 0, pop: 0 }).rate += k === 'pistol' ? 0.2 : 0.15; }
-  B.evade = Math.min(B.evade, 0.5); B.speed = Math.min(B.speed, 0.35); B.armor = Math.min(B.armor, 0.4); B.crit = Math.min(B.crit, 0.6); B.hp = Math.round(B.hp); return B;
+  const B = { dmg: 0, rate: 0, crit: 0, eye: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, xp: 0, regen: 0, thorns: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, gun: {}, trick: {}, u: {} };
+  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k];
+  for (const s in save.gear) { const i = save.gear[s]; if (!i || !SLOTS[s]) continue; const m = mods(i); if (legend(i)) B.u[i.u] = true; if (SLOTS[s].gun) B.gun[s] = { ...GUN, ...m }; else for (const q in m) B[q] += m[q]; }
+  for (const k in TRICKS) { const n = B.trick[k] = tier(save.mast?.[k]); if (n > 1 && k !== 'shotgun') (B.gun[k] ||= { ...GUN }).rate += k === 'pistol' ? 0.2 : 0.15; }
+  B.evade = Math.min(B.evade, 0.5); B.speed = Math.min(B.speed, 0.35); B.armor = Math.min(B.armor, 0.4); B.crit = Math.min(B.crit, 0.6); B.thorns = Math.min(B.thorns, 0.8); B.hp = Math.round(B.hp); return B;
 }
