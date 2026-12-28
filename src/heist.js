@@ -11,10 +11,10 @@ import { LOOKS, randomLook } from './people.js';
 
 const HEAT = [0, 11, 27, 49, 79, 116], CELL = 0.4;
 export class Heist {
-  constructor(G) {
-    this.G = G; this.H = null; G.sim.mind = (p, dt, D) => this.mind(p, dt, D); this.maps = {}; const S = G.gfx.scene;
+  constructor(G, cones = 3) {
+    this.G = G; this.H = null; G.sim.mind = (p, dt, D) => G.heist.mind(p, dt, D); this.maps = {}; const S = G.gfx.scene;
     // what each pair of eyes can see, drawn on the floor
-    this.fans = [0, 1, 2].map(() => { const g = new THREE.BufferGeometry(), n = 15; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3), 3)); const ix = []; for (let i = 1; i < n; i++) ix.push(0, i, i + 1); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; S.add(m); return m; });
+    this.fans = Array.from({ length: cones }, () => { const g = new THREE.BufferGeometry(), n = 15; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3), 3)); const ix = []; for (let i = 1; i < n; i++) ix.push(0, i, i + 1); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; S.add(m); return m; });
     this.dots = Array.from({ length: 5 }, () => { const g = new THREE.RingGeometry(0.32, 0.44, 24); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, opacity: 0.85, depthWrite: false })); m.visible = false; m.renderOrder = 5; S.add(m); return m; });
   }
   get on() { return !!this.H; }
@@ -34,11 +34,13 @@ export class Heist {
   begin(id) {
     const G = this.G, s = G.sim, P = s.player, R = s.room, K = SHOPS[id], n = this.st(id).n, L = R.shop, k = this.scale(n); s.live = false; this.H = { id, K, R, L, n, t: 0, loud: false, sus: 0, warned: 0, ctl: 1, bag: 0, ice: 0, pills: {}, hurt: 0, blown: false, code: false, hint: false, note: rnd.int(0, 2), looked: [], safe: false, cut: false, tape: false, alarm: false, cops: null, wave: 0, cases: L.cases.map(() => 0), till: Math.round(K.reg * k * rnd.range(0.9, 1.15)), inside: Math.round(K.safe * k * rnd.range(0.9, 1.15)), people: [], w0: P.w };
     for (const c of L.cases) c.loot.visible = c.glass.visible = true; L.hinge.rotation.y = 0; P.w = 'fists'; G.pin = null; G.hunt = null; s.guide = (p, x, z) => this.guide(p, x, z); this.grid(R);
-    const H = this.H, add = (shop, [x, z], h, outfit, look, o = {}) => { s.freeActor(); const p = s.addPed({ role: 'ped', shop, room: R, keep: true, x: R.x + x, z: R.z + z, y: 0, h, state: 'idle', t: 1e6, outfit, look, mood: 'friendly', hp: 40, sp: 1.6, ...o }); if (p) { p.home = [p.x, p.z]; p.lim = [R.x0, R.x1, R.z0, R.z1]; p.at = 0; p.w = 'fists'; p.post = h; H.people.push(p); } return p; };
+    const H = this.H, add = (...a) => this.person(...a);
     for (let i = 0; i < K.staff; i++) { const p = add('clerk', L.clerks[i], 0, i ? 'bob' : K.face, { ...randomLook(), ...K.look }, { mood: K.tough ? 'tough' : 'friendly' }); if (p) p.lead = !i; } const guards = K.guards + (n > 1 ? 1 : 0); for (let i = 0; i < guards; i++) { const B = L.beat.length ? L.beat : [[-3.6, 0.4], [-3.6, 4.4], [3.6, 4.4]], j = Math.floor(i * B.length / 2) % B.length, p = add('guard', B[j], 0, 'cop', { ...LOOKS.cop, skin: randomLook().skin, top: 0x4a4e56, top2: 0x3a3e46, hat: 0x26282e }, { mood: 'tough', hp: 55 + n * 8 }); if (p) { p.route = B; p.leg = j; } }
     for (const c of L.cust.slice(0, K.cust)) add('cust', c, rnd() * 6.28, rnd.pick(['tee', 'jacket', 'bob', 'cap', 'elder', 'dress']), randomLook(), { mood: rnd.pick(['nervous', 'friendly', 'rude', 'posh']) });
     G.life.after(0.9, () => { const c = this.lead; if (this.H === H && !H.loud && c) G.ui.say(c, K.hello[0], 2.6); }); G.tip('heist', 'Nobody knows why you are here yet. Yellow on the floor is what they can see.', 7);
   }
+  /** somebody who is here when you walk in. shop: clerk, guard or cust */
+  person(shop, [x, z], h, outfit, look, o = {}) { const s = this.G.sim, { R, people } = this.H; s.freeActor(); const p = s.addPed({ role: 'ped', shop, room: R, keep: true, x: R.x + x, z: R.z + z, y: 0, h, state: 'idle', t: 1e6, outfit, look, mood: 'friendly', hp: 40, sp: 1.6, ...o }); if (p) { p.home = [p.x, p.z]; p.lim = [R.x0, R.x1, R.z0, R.z1]; p.at = 0; p.w = 'fists'; p.post = h; people.push(p); } return p; }
   get lead() { return this.H?.people.find((p) => p.lead && !p.dead && !p.gone); }
 
   /* ---------- finding a way around the furniture ---------- */
@@ -56,16 +58,19 @@ export class Heist {
 
   /* ---------- eyes ---------- */
   awake(p) { return !p.dead && !p.gone && !p.out && !p.high && !p.lame && p.role !== 'host'; }
+  reach(p) { return p.shop === 'guard' ? 7.5 : 6; }
   /** can this person see that spot */
-  sees(p, x, z, R = p.shop === 'guard' ? 7.5 : 6) { if (!this.awake(p)) return false; const d = dist(p.x, p.z, x, z); if (d > R) return false; if (d > 0.9 && Math.abs(wrapA(Math.atan2(x - p.x, z - p.z) - p.h)) > (p.shop === 'guard' ? 0.72 : 0.85)) return false; return this.G.sim.los(p.x, p.z, x, z); }
-  get watched() { const P = this.G.sim.player; return this.H.people.some((p) => p.shop !== 'cust' && this.sees(p, P.x, P.z)); }
+  sees(p, x, z, R = this.reach(p)) { if (!this.awake(p)) return false; const d = dist(p.x, p.z, x, z); if (d > R) return false; if (d > 0.9 && Math.abs(wrapA(Math.atan2(x - p.x, z - p.z) - p.h)) > (p.shop === 'guard' ? 0.72 : 0.85)) return false; return this.G.sim.los(p.x, p.z, x, z); }
+  /** everything in the building that can look at you */
+  get eyes() { return this.H.people; }
+  get watched() { const P = this.G.sim.player; return this.eyes.some((p) => p.shop !== 'cust' && this.sees(p, P.x, P.z)); }
   /** behind the counter or in the back */
   zone(x, z) { const { L, R } = this.H, a = x - R.x, b = z - R.z; return b < L.line.pz + 0.1 || (a > L.line.cx && b < L.line.cz); }
   /** what you are doing right now that a shopper would not be */
   crime() { const H = this.H, P = this.G.sim.player; if (P.host) return 2.4; if (H.job?.bad) return 1.1; if (H.dial) return 0.9; return this.zone(P.x, P.z) && !(H.grace > 0) ? 0.62 : 0; }
   look(dt) {
-    const G = this.G, H = this.H, P = G.sim.player, bad = this.crime(); let k = 0; H.grace = Math.max(0, (H.grace || 0) - dt); for (const p of H.people) { p.sus = 0; if (p.shop === 'cust' ? !P.host : false) continue; if (!this.awake(p)) continue; if (bad && this.sees(p, P.x, P.z)) p.sus = bad * clamp(1.5 - dist(p.x, p.z, P.x, P.z) * 0.09, 0.6, 1.4) * (1 + H.n * 0.08); if (p.shop === 'guard') for (const q of H.people) if (q !== p && (q.dead || q.out) && !q.found && this.sees(p, q.x, q.z, 5.5)) { p.sus += 1.6; p.body = q; } k = Math.max(k, p.sus); if (p.sus) { p.spot = 1.2; H.eye = p; } }
-    H.sus = clamp(H.sus + (k ? k * dt : -0.16 * dt), 0, 1); if (H.sus < 1) return; H.blown = true; const p = H.eye; if (!H.warned && !P.host && !H.job?.bad && !H.dial && !p?.body) { H.warned = 1; H.sus = 0.3; H.grace = 3.6; G.ui.say(p, rnd.pick(SAY.warn), 2.6); G.buzz([20, 40, 20]); G.audio.tick?.(true); if (p.shop === 'guard') { p.tail = 7; } return; } if (p) G.ui.say(p, rnd.pick(SAY.caught), 2.4); this.start('caught');
+    const G = this.G, H = this.H, P = G.sim.player, bad = this.crime(); let k = 0; H.grace = Math.max(0, (H.grace || 0) - dt); for (const p of this.eyes) { p.sus = 0; if (p.shop === 'cust' ? !P.host : false) continue; if (!this.awake(p)) continue; if (bad && this.sees(p, P.x, P.z)) p.sus = bad * clamp(1.5 - dist(p.x, p.z, P.x, P.z) * 0.09, 0.6, 1.4) * (1 + H.n * 0.08); if (p.shop === 'guard') for (const q of H.people) if (q !== p && (q.dead || q.out) && !q.found && this.sees(p, q.x, q.z, 5.5)) { p.sus += 1.6; p.body = q; } k = Math.max(k, p.sus); if (p.sus) { p.spot = 1.2; H.eye = p; } }
+    H.sus = clamp(H.sus + (k ? k * dt : -0.16 * dt), 0, 1); if (H.sus < 1) return; H.blown = true; const p = H.eye; if (!H.warned && !P.host && !H.job?.bad && !H.dial && !p?.body) { H.warned = 1; H.sus = 0.3; H.grace = 3.6; G.ui.say(p, rnd.pick(SAY.warn), 2.6); G.buzz([20, 40, 20]); G.audio.tick?.(true); if (p.shop === 'guard') { p.tail = 7; } return; } if (p?.cam) G.pop('Camera', null, 'bad'); else if (p && !H.calm) G.ui.say(p, rnd.pick(SAY.caught), 2.4); this.start('caught');
   }
 
   /* ---------- everybody in the shop ---------- */
@@ -90,7 +95,7 @@ export class Heist {
   /* ---------- the moment it stops being shopping ---------- */
   start(why) {
     const G = this.G, H = this.H, s = G.sim, P = s.player; if (!H || H.loud) return; H.loud = true; H.quiet = false; H.job = H.dial = null; s.live = true; G.ui.dial(null); const g = ['smg', 'shotgun', 'pistol'].find((k) => P.guns[k] > 0); P.w = g || 'fists'; H.ctl = why === 'me' ? 1 : 0.6; if (why === 'me') G.life.me('heist'); s.seen = true; G.audio.scream(P.x, P.z); G.buzz([40, 30, 40]); s.fx.shake = Math.max(s.fx.shake, 0.3); G.daily('shop0');
-    for (const p of H.people.slice()) { if (p.dead || p.out || p.high || p.role !== 'ped') continue; p.doing = 'hands'; p.state = 'held'; p.deal = null; p.go = null; p.tail = p.bait = p.spot = 0; const d = dist(p.x, p.z, P.x, P.z); if (p.shop === 'guard') { if (!(why === 'me' && d < 3.6 && rnd() < 0.85)) this.fight(p, d < 3 ? 1.1 : 0.7); else G.ui.say(p, rnd.pick(SAY.giveup), 2.2); } else if (p.shop === 'clerk') { if (H.K.tough && p.lead && (why !== 'me' || d > 3.4) && rnd() < 0.75) this.fight(p, 1.3, 'shotgun'); else if (why !== 'me' || (d > 4.5 && rnd() < 0.45)) p.bold = true; else if (rnd() < 0.7) G.life.after(0.5, () => p.dead || G.ui.say(p, rnd.pick(SAY.yes), 2)); } else if (rnd() < 0.16) p.run = true; }
+    for (const p of H.people.slice()) { if (p.dead || p.out || p.high || p.role !== 'ped') continue; p.doing = 'hands'; p.state = 'held'; p.deal = null; p.go = null; p.tail = p.bait = p.spot = 0; const d = dist(p.x, p.z, P.x, P.z); if (p.shop === 'guard') { if (!(why === 'me' && d < 3.6 && rnd() < 0.85)) this.fight(p, d < 3 ? 1.1 : 0.7); else G.ui.say(p, rnd.pick(SAY.giveup), 2.2); } else if (p.shop === 'clerk') { if (H.K.tough && p.lead && (why !== 'me' || d > 3.4) && rnd() < 0.75) this.fight(p, 1.3, 'shotgun'); else if (why !== 'me' || (d > 4.5 && rnd() < 0.45)) p.bold = true; else if (rnd() < 0.7) G.life.after(0.5, () => p.dead || G.ui.say(p, rnd.pick(SAY.yes), 2)); } else if (rnd() < (H.panic ?? 0.16)) p.run = true; }
     if (why === 'shot') this.phoned(46); G.tip('loud', 'Keep them scared or somebody gets brave. Smash, grab, and mind the clock.', 6);
   }
   /** somebody who is not going to put their hands up */
@@ -110,7 +115,7 @@ export class Heist {
   /** anything frightening tops the bar up again */
   scared(p, k) { const H = this.H; if (!H) return; if (!H.loud) return this.start('me'); H.ctl = Math.min(1, H.ctl + k); for (const q of H.people) if (k >= 0.9) { q.bold = q.run = false; } if (p) p.bold = p.run = false; }
   control(dt) {
-    const G = this.G, H = this.H, s = G.sim, P = s.player, L = H.people.filter((p) => this.awake(p) && p.role === 'ped'); H.crowd = L.length; if (!L.length || H.raid) return; const near = L.some((p) => dist(p.x, p.z, P.x, P.z) < 5.5 && s.los(P.x, P.z, p.x, p.z)); H.ctl -= dt * (0.024 + 0.006 * L.length) * (near ? 1 : 1.7) * (P.host ? 0.4 : 1) * (P.w === 'fists' ? 1.5 : 1) * (G.mug.dread < 1 ? 0.55 : 1); if (H.ctl > 0) return; H.ctl = 0.55;
+    const G = this.G, H = this.H, s = G.sim, P = s.player, L = H.people.filter((p) => this.awake(p) && p.role === 'ped'); H.crowd = L.length; if (!L.length || H.raid) return; const near = L.some((p) => dist(p.x, p.z, P.x, P.z) < 5.5 && s.los(P.x, P.z, p.x, p.z)); H.ctl -= dt * (0.024 + 0.006 * Math.min(L.length, 6)) * (near ? 1 : 1.7) * (P.host ? 0.4 : 1) * (P.w === 'fists' ? 1.5 : 1) * (G.mug.dread < 1 ? 0.55 : 1); if (H.ctl > 0) return; H.ctl = 0.55;
     const clerk = L.find((p) => p.shop === 'clerk' && !p.bold), guard = L.find((p) => p.shop === 'guard'), cust = L.filter((p) => p.shop === 'cust' && !p.run); const p = guard || (!H.alarm && clerk) || rnd.pick(cust); if (!p) return; G.ui.say(p, rnd.pick(SAY.brave), 2.2); G.buzz([15, 30, 15]); if (p === guard) this.fight(p, 1); else if (p === clerk) p.bold = true; else p.run = true;
   }
   /** Rob, said to somebody in a shop */
@@ -189,22 +194,28 @@ export class Heist {
     this.toil(dt); const D = H.dial; if (D) { D.a = wrapA(D.a + D.v * dt); D.hit = Math.max(0, (D.hit || 0) - dt); D.miss = Math.max(0, (D.miss || 0) - dt); if (dist(P.x, P.z, D.x, D.z) > 0.6 || P.fly) { H.dial = null; G.ui.dial(null); } else G.ui.dial(D); } if (H.safe) H.L.hinge.rotation.y = clamp(H.L.hinge.rotation.y - dt * 3, -1.9, 0);
     if (H.fuse > 0 && (H.fuse -= dt) <= 0) { const [x, z] = H.at; s.fx.boom(x, 0.4, z, 0.7); G.audio.boom(x, z); s.blast(x, z, 3, 90, P, P); this.unlock(0.6); H.L.hinge.rotation.y = -1.9; if (!H.loud) this.start('caught'); this.phoned(30); }
     if (!H.loud) { this.look(dt); if (P.shot > 0.15 && P.w !== 'fists') this.start('shot'); } else { this.control(dt); if (P.shot > 0.15 && P.w !== 'fists') this.phoned(50, 'Shots reported'); if (H.cops !== null && !H.raid && !s.siege) { H.cops -= dt; if (H.cops <= 0) { H.cops = 0; this.wave(dt); } } else if (H.raid) this.wave(dt); if (H.alarm && !H.raid && (H.blink = (H.blink || 0) - dt) <= 0) { H.blink = 0.9; G.gfx.flash(H.R.x + H.L.alarm[0], 2.6, H.R.z + H.L.alarm[1] + 0.5, 0xff2a1a, 60, 0.4); } }
-    for (const p of H.people) if (p.dead && !p.told) { p.told = 1; H.hurt++; } if (!s.siege) G.ui.timer(H.loud && H.cops !== null && !H.raid ? H.cops : null); G.ui.foe(...(this.bar() || [null])); this.draw(dt);
+    for (const p of H.people) if (p.dead && !p.told) { p.told = 1; H.hurt++; } if (!s.siege) G.ui.timer(this.clock()); G.ui.foe(...(this.bar() || [null])); this.draw(dt);
   }
+  /** the seconds on screen: how long until the police are here */
+  clock() { const H = this.H; return H.loud && H.cops !== null && !H.raid ? H.cops : null; }
+  /** worth drawing what they can see? */
+  get cones() { return true; }
   /** the line at the top and the bar: suspicion while you shop, control once you do not */
   words() { const H = this.H; if (!H) return null; return `${H.loud ? (H.raid ? 'Get out' : 'Grab it and go') : this.sum ? 'Get out unseen' : 'Case the place'}${this.sum ? `. Bag <b>${money(this.sum)}</b>` : ''}`; }
   bar() { const H = this.H; if (!H) return null; if (!H.loud) return H.sus > 0.02 ? ['Suspicion', H.sus] : null; return H.crowd && !H.raid ? ['Fear', H.ctl] : null; }
   draw() {
-    const H = this.H, s = this.G.sim, P = s.player, E = H.loud ? [] : H.people.filter((p) => p.shop !== 'cust' && this.awake(p)).sort((a, b) => (a.shop === 'guard' ? 0 : 1) - (b.shop === 'guard' ? 0 : 1)); this.fans.forEach((m, i) => { const p = E[i]; m.visible = !!p; if (!p) return; const a = m.geometry.attributes.position, w = p.shop === 'guard' ? 0.72 : 0.85, R = p.shop === 'guard' ? 7.5 : 6; a.setXYZ(0, p.x, 0.045, p.z); for (let q = 1; q < 16; q++) { const h = p.h - w + (q - 1) / 14 * w * 2, x = Math.sin(h), z = Math.cos(h); let d = s.ray(p.x, p.z, x, z, R); const L = H.R; d = Math.min(d, x > 0 ? (L.x1 - p.x) / x : (L.x0 - p.x) / Math.min(x, -1e-6), z > 0 ? (L.z1 - p.z) / z : (L.z0 - p.z) / Math.min(z, -1e-6)); a.setXYZ(q, p.x + x * d, 0.045, p.z + z * d); } a.needsUpdate = true; const hot = p.sus > 0; m.material.color.setHex(hot ? 0xff3a20 : 0xffd040); m.material.opacity = hot ? 0.4 : p.shop === 'guard' ? 0.22 : 0.15; });
+    const H = this.H, s = this.G.sim, P = s.player, E = H.loud || !this.cones ? [] : this.eyes.filter((p) => p.shop !== 'cust' && this.awake(p)).map((p) => [p, dist(p.x, p.z, P.x, P.z) - (p.shop === 'guard' ? 3 : 0)]).sort((a, b) => a[1] - b[1]).map((q) => q[0]); this.fans.forEach((m, i) => { const p = E[i]; m.visible = !!p; if (!p) return; const a = m.geometry.attributes.position, w = p.shop === 'guard' ? 0.72 : 0.85, R = this.reach(p); a.setXYZ(0, p.x, 0.045, p.z); for (let q = 1; q < 16; q++) { const h = p.h - w + (q - 1) / 14 * w * 2, x = Math.sin(h), z = Math.cos(h); let d = s.ray(p.x, p.z, x, z, R); const L = H.R; d = Math.min(d, x > 0 ? (L.x1 - p.x) / x : (L.x0 - p.x) / Math.min(x, -1e-6), z > 0 ? (L.z1 - p.z) / z : (L.z0 - p.z) / Math.min(z, -1e-6)); a.setXYZ(q, p.x + x * d, 0.045, p.z + z * d); } a.needsUpdate = true; const hot = p.sus > 0; m.material.color.setHex(hot ? 0xff3a20 : 0xffd040); m.material.opacity = hot ? 0.4 : p.shop === 'guard' ? 0.22 : 0.15; });
     const L = this.spots().filter((o) => dist(o.x, o.z, P.x, P.z) < 5 && (o.k !== 'note' || !H.hint || o.i === H.note)).sort((a, b) => dist(a.x, a.z, P.x, P.z) - dist(b.x, b.z, P.x, P.z)); this.dots.forEach((m, i) => { const o = L[i]; m.visible = !!o; if (!o) return; let { x, z } = o; if (o.k === 'case') { const c = H.L.cases[o.i]; if (c.turn) x += c.x < 0 ? 0.85 : -0.85; else z += 0.8; } m.position.set(x, 0.05, z); m.scale.setScalar(1 + Math.sin(s.t * 4 + i) * 0.08); });
   }
 
   /* ---------- the way out ---------- */
   async leave(how) { const G = this.G; if (G.busy) return; G.busy = true; G.mode('cut'); G.audio.door(); await G.ui.fade(true); this.out(how); await G.ui.fade(false); G.busy = false; G.mode('play'); G.store(); }
+  /** where the back door comes out */
+  alley() { const G = this.G, x = G.outside.x, z = G.outside.z - 1.2 - 41.6; for (const q of [0, 2, -2, 4, -4, 7]) if (!G.sim.hitStatic(x + q, z - 1, 0.6)) return { x: x + q, z: z - 1 }; return null; }
   /** back on the street, with whatever you carried */
   out(how) {
     const G = this.G, H = this.H, s = G.sim, P = s.player, S = this.st(H.id), back = how === 'back', loud = H.loud, known = loud && (H.raid || H.alarm || H.cops !== null), ghost = !loud && !H.blown, sum = this.sum + Object.keys(H.pills).length; let st = known ? Math.max(H.raid ? 2 : 1, H.raid ? s.stars : 1 + (H.alarm ? 1 : 0)) + (H.hurt > 1 ? 1 : 0) : 0; if (st && H.tape) st--; if (st && back && !H.raid) st--; st = clamp(st, 0, s.maxStar);
-    if (back) { const x = G.outside.x, z = G.outside.z - 1.2 - 41.6; for (const q of [0, 2, -2, 4, -4, 7]) if (!s.hitStatic(x + q, z - 1, 0.6)) { G.outside = { x: x + q, z: z - 1 }; break; } } const kin = P.host; this.reset(); s.live = false; G.goOut(); if (kin) kin.room = null; s.stars = 0; s.heat = 0; s.evade = 0;
+    const at = back && this.alley(); if (at) G.outside = at; const kin = P.host; this.reset(); s.live = false; G.goOut(); if (kin) kin.room = null; s.stars = 0; s.heat = 0; s.evade = 0;
     if (sum) { let k = ghost ? 1.5 : H.hurt ? 1 : 1.2; const v = H.bag ? G.earn(H.bag * k, null, true) : 0; if (H.ice) G.save.hot = this.hot + Math.round(H.ice * k); for (const g in H.pills) G.trade.bag[g] = (G.trade.bag[g] || 0) + H.pills[g]; const total = v + Math.round(H.ice * k); S.n++; S.t = G.save.stats.time + 480; G.save.stats.heists = (G.save.stats.heists || 0) + 1; G.save.stats.best = Math.max(G.save.stats.best || 0, total); G.xp(35 + total / 45); G.respect((ghost ? 12 : 7) + (H.id === 'jewel' ? 6 : 0)); G.daily('shop'); if (ghost) G.daily('ghost'); G.audio.win(); G.buzz([30, 40, 60]); G.ui.pop(ghost ? 'Ghost' : H.hurt ? 'Robbed' : 'Clean job', total, 'hot'); if (H.ice) G.life.after(2, () => G.tip('hot', 'Sell the jewelry at the pawn shop. Vin takes it too, for less.', 6)); if (total > 1500) G.life.after(3, () => G.ui.call('dice', 'Dice', rnd.pick(SAY.dice))); } else if (loud) S.t = G.save.stats.time + 240;
     if (st && !s.cheat.nocops) { s.setHeat(HEAT[st]); s.stars = st; s.seen = !back; if (back) { s.evade = 0.35; s.lastSeen = { x: G.outside.x, z: G.outside.z + 42 }; } } if (G.hostage.wheels) { G.hostage.wheels = false; G.hostage.cruiser(P.x + 3, P.z + (back ? -4 : 5)); }
   }

@@ -15,6 +15,7 @@ export function makeRng(seed) {
   r.int = (a, b) => Math.floor(r.range(a, b + 1));
   r.pick = (arr) => arr[Math.floor(r() * arr.length)];
   r.chance = (p) => r() < p;
+  r.shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
   r.reseed = (n) => { a = n >>> 0; };
   return r;
 }

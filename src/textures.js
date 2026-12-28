@@ -177,6 +177,7 @@ export const SIGNS = [
   ['CINEMA PARADISO', '#ffe08a', '#35101a'], ['BLUE NOTE BAR', '#6aa8ff', '#0c1428'], ['SUDS LAUNDRY', '#9be8ff', '#12303a'], ['OCEAN SPA', '#5ff0d0', '#0d2a2c'],
   ['MOTOR WORKS', '#ff8a3c', '#24201d'], ['AMMO DEPOT', '#ff5a4a', '#20211c'], ['SPRAY SHOP', '#8aff5c', '#182215'], ['CARGO CO.', '#ffffff', '#20435c'],
   ['24H DELI', '#7dff9a', '#0f2016'], ['2ND CHANCE PAWN', '#ffb347', '#24170c'], ['FEELGOOD', '#6fe0ff', '#0c2230'], ['KARAT & SONS', '#ffe08a', '#33101c'], // these four have a door you can use
+  ['THE GOLDEN GATOR', '#ffd23f', '#2a0a18'], ['CASINO', '#ff4fc8', '#1c0a24'],
 ];
 export function signAtlas() {
   const rows = Math.ceil(SIGNS.length / 2), H = rows * 128, c = cv(1024, H), g = ctx(c), cells = []; g.textAlign = 'center'; g.textBaseline = 'middle';

@@ -5,6 +5,7 @@ import { patch, U } from './gfx.js';
 import { colliders } from './city.js';
 import { makeRng, TAU } from './util.js';
 import { buildShops, SHOP_LIGHT } from './shops.js';
+import { buildCasino, CASINO_LIGHT } from './casino.js';
 
 const col = new THREE.Color();
 class Kit {
@@ -27,7 +28,7 @@ export const LIGHTING = {
   loft: { key: 0xffd2a0, power: 2.6, sky: 0xc8b8d8, ground: 0x6a5048, fill: 0.9, exp: 1.0, bg: 0x120d10 },
   ammo: { key: 0xf2f4ff, power: 3.4, sky: 0xb8c8d0, ground: 0x4a4a44, fill: 1.25, exp: 1.08, bg: 0x0c0e10 },
   noodle: { key: 0xffb870, power: 2.8, sky: 0xe8a890, ground: 0x6a3028, fill: 0.8, exp: 1.02, bg: 0x140a0a },
-  club: { key: 0xb48cff, power: 2.6, sky: 0x9a74ff, ground: 0xc02a90, fill: 2.1, exp: 1.15, bg: 0x07050f }, ...SHOP_LIGHT,
+  club: { key: 0xb48cff, power: 2.6, sky: 0x9a74ff, ground: 0xc02a90, fill: 2.1, exp: 1.15, bg: 0x07050f }, ...SHOP_LIGHT, ...CASINO_LIGHT,
 };
 
 export function buildRooms(scene) {
@@ -50,5 +51,5 @@ export function buildRooms(scene) {
   make('club', 3, 14, 11, (k) => { k.shell({ floor: 0x231c33, alt: 0x1d172c, tile: 1, wall: 0x2c1c4a, wall2: 0x241640, trim: null, skirt: 0x0e0a18 }); const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1.06, 0.06, 1.06), new THREE.MeshBasicMaterial(), 25); const m = new THREE.Matrix4(); for (let i = 0; i < 25; i++) { tiles.setMatrixAt(i, m.makeTranslation(k.x - 0.8 + (i % 5 - 2) * 1.12, 0.03, k.z + 0.4 + ((i / 5 | 0) - 2) * 1.12)); tiles.setColorAt(i, col.set(0xffffff)); }
     k.block(5, 0.6, 1.6, 0x140f20, -0.8, -4.4, 0.59).box(2.2, 0.55, 0.8, 0x2f2f3a, -0.8, 0.6, -4.3).cyl(0.3, 0.05, 0x111114, -1.4, 1.15, -4.3).cyl(0.3, 0.05, 0x111114, -0.2, 1.15, -4.3); for (const x of [-4.4, 2.8]) k.block(1.1, 2.3, 1, 0x121018, x, -4.7).cyl(0.01, 0.01, 0, x, 0, 0); for (const x of [-4.4, 2.8]) for (const y of [0.6, 1.6]) k.put(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 18).rotateX(Math.PI / 2), 0x46e6ff, x, y, -4.18, 0.7); k.block(1, 1.1, 5.4, 0x3a2050, 5.4, 0.4).box(1.15, 0.07, 5.6, 0xff4fc8, 5.4, 1.1, 0.4, 1.3); for (let i = 0; i < 4; i++) k.cyl(0.24, 0.7, 0xd8c8f0, 4.3, 0, -1.6 + i * 1.3); for (let i = 0; i < 9; i++) k.box(0.13, 0.4, 0.13, r.pick([0x46e6ff, 0xffb030, 0x7dff9a]), 5.6, 1.17, -1.8 + i * 0.5, 1.2); for (const z of [-2, 1, 3.6]) k.block(1, 0.5, 2, 0x7a2a6a, -6.2, z).box(0.3, 0.6, 2, 0x642058, -6.7, 0.45, z); k.box(6, 0.12, 0.08, 0xff4fc8, -0.8, 2.5, -5.4, 2).box(6, 0.12, 0.08, 0x46e6ff, -0.8, 2.8, -5.4, 2).box(0.08, 0.12, 8, 0x46e6ff, -6.9, 2.6, 0, 2);
     return { mesh: tiles, anim: (t) => { const b = Math.floor(t * 2.05); for (let i = 0; i < 25; i++) { const h = ((i * 37 + b * 53) % 25) / 25; col.setHSL((h * 0.45 + 0.5 + t * 0.03) % 1, 0.95, ((i + b) % 3) ? 0.16 : 0.55).multiplyScalar(1.5); tiles.setColorAt(i, col); } tiles.instanceColor.needsUpdate = true; } }; });
-  buildShops(make, r); void U; return rooms;
+  buildShops(make, r); buildCasino(make, r); void U; return rooms;
 }

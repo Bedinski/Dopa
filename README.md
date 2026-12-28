@@ -18,6 +18,8 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 - **The dog:** a stray turns up. Pet it, name it, and it bites whoever attacks you, fetches loot and rides along. A close friend sniffs out mixtapes.
 - **Throwables:** grenades and molotovs from Ammo or off the dead.
 - **Shop heists:** four shops you can walk into: a deli, a pawn shop, a pharmacy and a jeweller. Look around first, then pick your way: pull a gun and work through staff, guard and glass before the cops arrive; slip behind the counter, find the code and empty the safe with nobody the wiser (pays half as much again); or grab somebody and make the others fill your bag. Sell stolen jewelry at the pawn shop or to Vin.
+- **The Golden Gator:** a casino you can walk around in. Blackjack, roulette, dice, hold'em against three regulars, three slot machines, alligator racing and a free wheel, all with one thumb. Honest odds, a jackpot, a cage that washes money, better treatment the more you bet, and ways to cheat if you can live with the pit boss.
+- **The casino job:** a plan on your phone, two errands, photos from the floor, a crew that wants its cut, and three different heists in the same building: in the dark, in a stolen uniform, or with a drill. Then you still have to drive the money home.
 - **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
 - **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
 - **Drugs:** five of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch.
@@ -61,7 +63,7 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 
 ## Tests
 
-`npm install && npx playwright install chromium && npm test` runs the whole game in a real browser: every system, a full story played by a bot that can only do what a thumb can, six phone sizes, old and broken saves, and speed. It takes about two minutes.
+`npm install && npx playwright install chromium && npm test` runs the whole game in a real browser: every system, a full story played by a bot that can only do what a thumb can, six phone sizes, old and broken saves, and speed. It takes about three minutes.
 
 `node test/run.mjs heist` runs one file, `--only "words"` one test, `--shots` keeps pictures in `test/out`, `--list` shows everything there is. A test gets the running game as `T` (`test/page.js`): `T.fresh()` for a clean street, `T.run(2)` for two seconds of play, `T.press('Rob')` for a button.
 
@@ -81,6 +83,9 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
 | `src/toss.js`, `src/dog.js`, `src/turf.js`, `src/trade.js` | Throwables, the dog, corners and raids, buying and selling |
 | `src/shops.js`, `src/heist.js` | The four shops; suspicion, alarms, staff, safes, cases, raids and getaways |
+| `src/casino.js`, `src/gator.js`, `src/art.js` | The casino building, the alligator, and the drawings on cards and reels |
+| `src/games.js`, `src/tables.js` | The rules and odds of every game; the panel you play them on |
+| `src/score.js`, `src/prep.js` | A night at the casino, the big job with its three plans, its errands and the getaway |
 | `src/hostage.js`, `src/mug.js`, `src/deal.js` | Human shields and bargaining with the police; robbing and threatening |
 | `src/drugs.js` | What each drug does, to you and to them |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |

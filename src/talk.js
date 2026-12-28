@@ -126,3 +126,33 @@ export const HEIST = {
   till: ['The register! Here! Take the coins too!', 'That is everything from today! And yesterday!'], code: ['Four, one, nine, seven! That is the code! PLEASE!', 'The safe! My birthday! I am a Leo!', 'I will tell you the code! Just stop waving that!'], extra: ['There is a second drawer! Under the first drawer!', 'My boss skims! It is behind the calendar!'], empty: ['There is nothing left! Look at me!', 'You have it ALL! Go home!'], guard: ['Take the bullets. I never liked them.', 'Here! Ammo! I am a painter really!'],
   dice: ['I saw it on the news. You looked thin. Well done.', 'Karat called me crying. Best call of my week.', 'Now THAT is shopping.'],
 };
+// The Golden Gator. DEAL: whoever runs the table you are sitting at, by what just happened to you
+export const DEAL = {
+  all: { hi: ['Welcome, moneybags.', 'Sit. Lose. Tip me.', 'Fresh meat!'], win: ['Beginner\'s luck.', 'Ugh. Fine.', 'Look at you!', 'Even a broken clock.'], lose: ['Ouch.', 'The house thanks you.', 'So close. Not really.', 'My kids need shoes anyway.'], big: ['HOLY SHIT!', 'Somebody call upstairs!', 'You are cut off! Kidding. Mostly.'], broke: ['Your pockets are crying.', 'We buy kidneys on Tuesdays.', 'Go rob somebody. I will wait.'], eye: ['Hands where I can see them.', 'Security is looking at you, hon.', 'What was that? What was THAT?'], roll: ['Come on, baby needs a boat!', 'Hot hands!'] },
+  blackjack: { hi: ['Twenty-one. Even you can count that.', 'Place your bet, handsome mess.', 'Hit, stand, or cry.'], lose: ['Bust. Story of my marriage.', 'Dealer wins. Dealer does not get paid more.', 'Oof. That one hurt ME.'], win: ['Fine, take it.', 'You counting cards? You can count?'] },
+  roulette: { hi: ['Red, black, regret.', 'Round and round it goes, there goes your rent.', 'Pick a number, honey.'], lose: ['Zero sympathy. Get it?', 'Wrong. Beautifully wrong.'], win: ['The ball likes you.', 'Lucky little shit.'] },
+  dice: { hi: ['Throw the bones, big shot!', 'Dice are hot. So is the air con bill.', 'No spitting on the dice!'], lose: ['Seven out! Pay the ugly man!', 'Dead dice!'], win: ['WINNER! Shit, do it again!', 'Feed the shooter!'], roll: ['Again! AGAIN!', 'Baby needs a new liver!'] },
+  poker: { hi: ['No crying on the felt.', 'Phones off, wallets out.', 'Big Earl farted. You have been warned.'], win: ['Ship it.', 'Nice hand. Horrible person.'], lose: ['Next hand.', 'You had THAT?'] },
+  race: { hi: ['Six gators, one steak. Pick.', 'Number four ate my cousin. Good runner.', 'Fast money, slow reptiles.'], go: ['THEY ARE OFF!', 'RELEASE THE STEAK!', 'GO, YOU HANDBAGS!'], lose: ['That one is a handbag tomorrow.', 'He stopped for a nap. He does that.'], win: ['Look at that beautiful bastard swim!', 'Winner! Do not pet it.'] },
+  wheel: { hi: ['Free spin! Nothing here is free!', 'Spin it, sugar.'], big: ['The CAR? Oh, I am getting fired.'] },
+};
+export const SCORE = {
+  // people on the gaming floor, to nobody in particular
+  floor: ['I am up two hundred! From minus nine thousand.', 'One more spin and I go home. I live here.', 'My wife thinks I am at church.', 'That machine looked at me first!', 'I bet the car. It was not my car.', 'Is it Tuesday? What MONTH is it?', 'The buffet gave me visions.', 'I can stop whenever I am broke.', 'Blow on my dice. No, not like that.', 'They comped my room. I lost my house.', 'I have a system! It is losing!', 'Somebody peed on machine six.', 'This is my kid\'s college. Go, college!', 'Do NOT touch my lucky machine, bitch.'],
+  staff: ['Smile, they are watching.', 'No refunds. No bathroom. No hope.', 'My feet hurt in two languages.', 'Drinks are free. The hangover is extra.', 'Do not feed the gator. We feed the gator.'], bar: ['House special. Mostly petrol.', 'You look like you need two.', 'That one will take the paint off.', 'Drink up. Judgment goes first.'], cage: ['Clean money in, clean money out.', 'We do not ask. We REALLY do not ask.'], gator: ['*burp*', 'That was somebody\'s watch.', 'He likes you. Sprinkled.'],
+  photo: ['Hey! No pictures!', 'Put the phone DOWN, tourist!'], thrown: ['Out! And stay out until I forget your face!', 'Nice try, Ansel fucking Adams. OUT!'],
+  boss: ['We have a camera over every table, genius.', 'You know what we feed the gator? Guess.', 'My mother cheats better, and she is DEAD.'], fined: ['Pleasure. Cheat better next time.', 'Good. Now lose some honestly.'], joke: ['Ha! Balls on this one. Get back to your table.', 'You are lucky I am hungover.'], nojoke: ['Do I look like I am laughing?', 'That was not even a GOOD lie.'],
+  // the job
+  open: ['EVERYBODY ON THE FUCKING FLOOR!', 'NOBODY MOVES! THE HOUSE LOSES TONIGHT!'], power: ['Who turned off the lights?!', 'Not again. Did somebody pay the bill?', 'Nobody move! I hear chips!', 'Hello? I have a torch and a bad knee!'], back: ['Lights are back! Check the vault!', 'Power is up! Eyes open, people!'],
+  jam: ['Drill is stuck! Fix it!', 'It is jammed! Kick the fucking thing!'], vault: ['Holy shit. Look at all that.', 'I could cry. I am crying.', 'Bag it! Bag ALL of it!'], full: ['I am full! Move!', 'Bags are packed! Go go go!'], second: ['Boss? There is ANOTHER pick-up crew out front.', 'Uh. Who are the guys out front, then?'], onto: ['Wait. You are not Jerry.', 'HEY! That is not the pick-up crew!'], run: ['The gator is OUT! THE GATOR IS OUT!', 'IT ATE GREG!', 'WHO LET HIM OUT?!'], mate: ['Watch the door!', 'Clear! Keep moving!', 'I love this job!'], matedown: ['Shit! They got one of ours!'],
+  crewin: ['Copy.', 'Rolling.', 'Born ready.'], done: ['I just heard. The GATOR? You magnificent bastard.', 'They are saying aliens. Let them say aliens.', 'Every crook in this city just stood up straighter.'],
+};
+/** what the manager wants to know before he opens the vault. The first answer is the right one */
+export const QUIZ = [
+  ['You are early. Where is Jerry?', ['Kidney stones. He named them.', 'Who is Jerry?', 'Dead. Very dead.']],
+  ['How many bags did we say?', ['As many as fit. Like every week.', 'Bags? What bags?', 'All of them. ALL of them.']],
+  ['You boys usually use the front?', ['Loading dock is flooded. Again.', 'We love the carpet.', 'We are not boys, we are robbers. RECEIVERS.']],
+  ['What is that smell?', ['The truck. Do not ask.', 'Fear?', 'Gunpowder. I mean cologne.']],
+  ['Paperwork?', ['In the truck. Under a sandwich.', 'Paper is murder.', 'Here is a drawing of a horse.']],
+  ['You are sweating.', ['You try wearing polyester in this heat.', 'Because I am nervous about the crime.', 'It is blood.']],
+];

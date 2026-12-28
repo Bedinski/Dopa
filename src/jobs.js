@@ -7,7 +7,8 @@ import { randomLook, LOOKS } from './people.js';
 import { clamp, dist, rnd, money } from './util.js';
 const { cellC, roadC, spots, N } = City;
 export const WHO = { lou: { id: 'lou', name: 'Lou', c: '#ff8f6b' }, vin: { id: 'vin', name: 'Vin', c: '#ffa53a' }, dice: { id: 'dice', name: 'Dice', c: '#4fd6c4' }, baron: { id: 'baron', name: 'The Baron', c: '#e9e2d4' } };
-export const at = (i, j, dx = 0, dz = 20.8) => ({ x: cellC(i) + dx, z: cellC(j) + dz }), S = (id) => ({ x: spots[id][0], z: spots[id][1] }), lane = (i, j, d, f = 14) => { const [dx, dz] = DIR[d]; return { x: roadC(i) - dx * f - dz * 2.4, z: roadC(j) - dz * f + dx * 2.4, h: Math.atan2(dx, dz) }; };
+export const at = (i, j, dx = 0, dz = 20.8) => ({ x: cellC(i) + dx, z: cellC(j) + dz }), lane = (i, j, d, f = 14) => { const [dx, dz] = DIR[d]; return { x: roadC(i) - dx * f - dz * 2.4, z: roadC(j) - dz * f + dx * 2.4, h: Math.atan2(dx, dz) }; };
+const S = (id) => ({ x: spots[id][0], z: spots[id][1] });
 export const gang = (o) => ({ role: 'gang', outfit: rnd.pick(['hoodie', 'beanie', 'jacket', 'cap']), look: { ...LOOKS.gang, skin: randomLook().skin }, ...o });
 
 class Run {
@@ -42,10 +43,12 @@ class Run {
     }, () => { pick ||= 'on'; G.mode('play'); });
     while (!pick) yield; yield; if (pick === 'out') return false; if (pick !== 'on') { G.temp ||= {}; G.temp[pick.k] = (G.temp[pick.k] || 0) + cardValue(pick) * 2; G.fit(); } S.player.hp = Math.min(S.player.maxHp, S.player.hp + S.player.maxHp * 0.35); return true;
   }
+  /** something to do with the yellow button at a spot. secs: how long you have to stand there */
+  *hold(T, { label, sub = '', secs = 0, r = 1.8 }) { let t = -1; const P = this.sim.player; for (;;) { const near = !P.car && !P.dead && dist(P.x, P.z, T.x, T.z) < r; this.T = T; if (!near) t = -1; else if (t >= 0 && (t += this.dt) >= secs) break; this.use = !near ? (P.car && P.car.speed < 9 && dist(P.x, P.z, T.x, T.z) < r + 5 ? { label: 'Get out', sub: label, run: () => this.sim.leaveCar() } : null) : t >= 0 ? { label, sub: 'Stay where you are', k: t / secs, run() {} } : { label, sub, run: () => { t = 0; P.h = Math.atan2(T.x - P.x, T.z - P.z); this.G.audio.click(); } }; yield; } this.use = this.T = null; }
   *escape() { while (this.sim.stars) { this.obj('Lose the cops'); this.T = null; yield; } }
-  clean(ok) { this.target(null); for (const o of this.own) { o.keep = false; o.mark = null; if (o.gone) continue; if (o.model) { o.god = false; if (o === this.sim.player.car) o.role = 'player'; else { o.role = 'left'; o.leftT = this.sim.t; if (o.mode === 'ai') o.mode = 'free'; } } else if (!o.dead && !ok) this.sim.removePed(o); else if (!o.dead) { o.role = 'ped'; o.state = 'flee'; o.t = 30; o.fx = o.x; o.fz = o.z; o.home = [o.x, o.z]; o.lim = [-210, 210, -210, 210]; } } for (const p of this.drops) if (this.sim.pickups.includes(p)) p.keep = false; this.ui.objective(''); this.ui.timer(null); this.ui.foe(null); this.sim.density = 1; }
+  clean(ok) { this.target(null); for (const m of this.props || []) m.removeFromParent(); for (const o of this.own) { o.keep = false; o.mark = null; if (o.gone) continue; if (o.model) { o.god = false; if (o === this.sim.player.car) o.role = 'player'; else { o.role = 'left'; o.leftT = this.sim.t; if (o.mode === 'ai') o.mode = 'free'; } } else if (!o.dead && !ok) this.sim.removePed(o); else if (!o.dead) { o.role = 'ped'; o.state = 'flee'; o.t = 30; o.fx = o.x; o.fz = o.z; o.home = [o.x, o.z]; o.lim = [-210, 210, -210, 210]; } } for (const p of this.drops) if (this.sim.pickups.includes(p)) p.keep = false; this.ui.objective(''); this.ui.timer(null); this.ui.foe(null); this.sim.density = 1; }
 }
-const nodeRoute = (c, r) => { c.think = (q, dt) => { const T = r(q); if (!T) { q.thr = -1; q.steer = 0; return; } q.sim.driveTo(q, T.x, T.z, dt, T.o); }; };
+export const nodeRoute = (c, r) => { c.think = (q, dt) => { const T = r(q); if (!T) { q.thr = -1; q.steer = 0; return; } q.sim.driveTo(q, T.x, T.z, dt, T.o); }; };
 
 /* ---------- story ---------- */
 export const STORY = [
