@@ -8,6 +8,9 @@ import { clamp, damp, lerp, rnd } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** key, fill sky, fill ground, two edge lights: one mood per place */
 const LIGHT = {
+  threads: [0xffe0d0, 0xc090a8, 0x4a2838, 0xff7ad0, 0xffcf6a], motors: [0xfff0dc, 0xa8b8d0, 0x3a3a44, 0xff5a4a, 0x5fb0ff],
+  biz: [0xfff0dc, 0xb0b8c8, 0x4a4238, 0xffb05a, 0x7fd0ff],
+  home: [0xffd8b0, 0xb09080, 0x4a3028, 0xff8f5a, 0x70b8ff],
   noodle: [0xffd0a0, 0xc07850, 0x4a2018, 0xff4a30, 0xffb060], club: [0xffc8dc, 0x7050a0, 0x201030, 0xff2f86, 0x2fd0ff], chop: [0xffd8a8, 0x7088a0, 0x3a2a1a, 0xff8a30, 0x60b0ff], day: [0xffe2bc, 0x9fc4e8, 0x6a5040, 0xfff0d8, 0x9fd0ff], night: [0xffc8a0, 0x4a5a90, 0x2a1a30, 0xff4f9a, 0x35b8ff], wreck: [0xffb080, 0x505a80, 0x30140c, 0xff5020, 0x4a80ff],
 };
 // width and height of the picture around the head (metres), how far round the camera stands, how far above the middle the face sits
@@ -53,7 +56,7 @@ export class Talk {
   /** o: {who: 'lou' or any cast id, name, npc, place: 'noodle'|'club'|'chop'|null, me} */
   async open(o) {
     const G = this.G, S = this.S, P = G.sim.player; this.o = o; G.mode('cine'); G.ui.cine(true); G.audio.ui(); G.zoom = o.npc ? { x: (o.npc.x + P.x) / 2, z: (o.npc.z + P.z) / 2 } : null; const t0 = performance.now(); let ok = false; try { if (G.fast) throw 0; const [a, b] = await Promise.all([o.who ? S.star('you', o.who) : 1, S.star('me', 'hero')]); ok = !!(a && b); } catch { ok = false; }
-    if (!G.fast) await wait(Math.max(0, (o.npc ? 520 : 0) - (performance.now() - t0))); this.live = ok; if (ok) { this.set(o); S.stars.me.blood(P.actor.bld.value > 0.15 ? clamp(P.actor.bld.value * 1.2, 0.3, 1) : 0); } return this;
+    if (!G.fast) await wait(Math.max(0, (o.npc ? 520 : 0) - (performance.now() - t0))); this.live = ok; if (ok) { this.set(o); { const W = G.threads.W, L = G.threads.look(); if (W.fit !== 'hero' || W.c.hero) S.stars.me.dye(W.fit === 'muscle' ? 0xf4f0e6 : L.top, L.pants); } S.stars.me.blood(P.actor.bld.value > 0.15 ? clamp(P.actor.bld.value * 1.2, 0.3, 1) : 0); } return this;
   }
   /** the Skip button: jump to the next decision, or the end */
   hurry() { this.skip = true; this.ui.say1?.(true); }

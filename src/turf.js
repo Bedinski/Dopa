@@ -7,6 +7,7 @@ import { LOOKS, randomLook } from './people.js';
 import { patch } from './gfx.js';
 import { dist, rnd, money, clamp } from './util.js';
 import { news } from './moment.js';
+import { hoodOf } from './trade.js';
 
 // what they wear, what they carry, how hard they are, what a corner is worth
 export const CREWS = {
@@ -29,6 +30,8 @@ export class Turf {
   get open() { return this.G.save.story >= OPEN; }
   get own() { return (this.G.save.turf ||= {}); }
   get count() { return BLOCKS.reduce((n, b) => n + (this.own[b.id] ? 1 : 0), 0); }
+  /** corners of yours in one neighbourhood */
+  held(h) { return BLOCKS.reduce((n, b) => n + (this.own[b.id] && hoodOf(b.x, b.z) === h ? 1 : 0), 0); }
   get income() { return BLOCKS.reduce((n, b) => n + (this.own[b.id] ? CREWS[b.crew].inc : 0), 0); }
   /** the first corners hit softer than the last ones */
   get ease() { return clamp(0.5 + this.count * 0.04, 0.5, 0.9); }

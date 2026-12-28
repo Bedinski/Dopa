@@ -30,6 +30,8 @@ const SKIN = { // light that wraps round and warms where it fades, so skin does 
 function material(p) {
   const o = { map: p.tex, roughness: p.rough, metalness: 0, envMapIntensity: 0.55, side: p.two ? THREE.DoubleSide : THREE.FrontSide }; let m;
   if (p.kind === 'skin') { m = new THREE.MeshPhysicalMaterial({ ...o, roughness: 0.52, specularIntensity: 0.55, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffc0a0), bumpMap: p.tex, bumpScale: 1.6 }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace(...SKIN.frag); }; } else if (p.kind === 'eyes') m = new THREE.MeshPhysicalMaterial({ ...o, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.1 }); else m = new THREE.MeshStandardMaterial(o);
+  if (p.kind === 'outfit') { const u = m.userData.dye = { uTop: { value: new THREE.Color(0, 0, 0) }, uLeg: { value: new THREE.Color(0, 0, 0) }, uDye: { value: 0 } }; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTop,uLeg; uniform float uDye;').replace('#include <map_fragment>', `#include <map_fragment>
+ if(uDye>0.){ vec3 d=diffuseColor.rgb; float r=smoothstep(.35,.7,(d.r-max(d.g,d.b))/max(d.r,.002)), b=smoothstep(.12,.4,(d.b-d.r)/max(d.b,.002))*(1.-r); diffuseColor.rgb=mix(mix(d,uTop*(.25+d.r*1.7),r),uLeg*(.3+d.b*7.),b); }`); }; m.customProgramCacheKey = () => 'dye'; }
   if (p.kind === 'teeth') return new THREE.MeshBasicMaterial({ map: p.tex, color: 0x8d8378 });
   if (p.kind === 'eyes') { m.transparent = false; m.alphaTest = 0.5; } else if (p.kind === 'hair') { m.alphaTest = 0.5; m.roughness = 0.5; } else if (p.alpha) { m.transparent = true; m.alphaTest = 0.04; m.depthWrite = false; } return m;
 }
@@ -49,6 +51,8 @@ export class Star {
     this.root.updateMatrixWorld(true); const sk = new THREE.Skeleton(L); this.meshes = C.parts.map((p) => { const m = new THREE.SkinnedMesh(p.g, material(p)); m.name = p.name; m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = p.kind !== 'lashes' && p.kind !== 'brows' && p.kind !== 'eyes'; m.receiveShadow = true; m.renderOrder = p.kind === 'brows' ? 2 : p.kind === 'lashes' ? 3 : 0; if (p.names.length) { m.updateMorphTargets(); m.map = p.names; } this.root.add(m); if (p.kind === 'hair' && p.alpha) { const w = new THREE.SkinnedMesh(p.g, m.material.clone()); Object.assign(w.material, { transparent: true, alphaTest: 0.03, depthWrite: false }); w.bind(sk, new THREE.Matrix4()); w.frustumCulled = false; w.renderOrder = 1; this.root.add(w); this.wisps = w; } return m; }); for (const k of H.props) PROPS[k]?.(this, H);
     this.head = H.joints[4]; this.bones.head.scale.setScalar(1.05); this.f = Object.fromEntries(H.morphs.map((k) => [k, 0])); this.want = {}; this.mood = 'flat'; this.t = rnd() * 9; this.blink = 1 + rnd() * 3; this.look = { x: 0, y: 0 }; this.gaze = { x: 0, y: 0 }; this.talkT = 0; this.g = 0; this.ges = 0; this.nod = 0; this.pose = 'stand';
   }
+  /** the clothes you bought, on the man in the close-up: his jacket and jeans take the new colors */
+  dye(top, leg) { for (const m of this.meshes) { const u = m.material.userData.dye; if (u) { u.uTop.value.set(top); u.uLeg.value.set(leg); u.uDye.value = 1; } } }
   dispose() { this.gored?.dispose(); this.wisps?.material.dispose(); for (const m of this.meshes) m.material.dispose(); this.root.removeFromParent(); }
   /** splash blood over the face, 0 to 1 */
   blood(k) {

@@ -98,7 +98,7 @@ export class CarRenderer {
     this.scene = scene; this.m = {}; this.kits = new Map(); this.few = !!few; this.dummy = new THREE.Object3D(); this.mat = this.material(); this._m = new THREE.Matrix4(); this._w = new THREE.Matrix4(); this._c = new THREE.Color();
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); void depth;
     if (!few) for (const k in MODELS) this.inst(k, carBody(MODELS[k]), CAP);
-    this.wheels = this.inst('wheel', wheelGeo(), few ? 8 : CAP * 10); this.wheels.mesh.castShadow = false;
+    this.wheels = this.inst('wheel', wheelGeo(), few === true ? 8 : few || CAP * 10); this.wheels.mesh.castShadow = false;
     const bm = new THREE.MeshBasicMaterial({ map: beam(), color: 0xffe9c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide }), bg = new THREE.PlaneGeometry(5.6, 13); bg.rotateX(-Math.PI / 2); bg.rotateY(Math.PI); bg.translate(0, 0.07, 6.5); this.beams = new THREE.InstancedMesh(bg, bm, 80); this.beams.frustumCulled = false; this.beams.renderOrder = 2; scene.add(this.beams); this.beamMat = bm;
     // soft contact shadow keeps cars planted
     const sg = new THREE.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: glow(), color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 160); this.blob.frustumCulled = false; this.blob.renderOrder = 1; scene.add(this.blob);

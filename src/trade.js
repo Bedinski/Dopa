@@ -27,7 +27,7 @@ export class Trade {
   /** what one costs here right now: habit, a slow tide, how much you have moved lately, and shortages */
   price(id, h) { const { g } = split(id), t = this.G.sim.t / 170, i = Object.keys(GOODS).indexOf(g) * 2.1 + Object.keys(HOODS).indexOf(h) * 1.7 + this.seed; return GOODS[g].base * GOODS[g].k[h] * (1 + 0.13 * Math.sin(t + i) + 0.07 * Math.sin(t * 2.3 + i * 3)) * (1 + (this.push[g + h] || 0)) * (this.rush?.g === g && this.rush.h === h ? 2 : 1) * this.bulk(id); }
   /** a full bag moves the price by a fifth, and it takes a couple of minutes to settle */
-  quote(id, h, n, sell) { const { g } = split(id); let sum = 0, p = this.price(id, h) / (1 + (this.push[g + h] || 0)), k = this.push[g + h] || 0; const q = 0.2 / this.cap; for (let i = 0; i < n; i++) { sum += p * (1 + k) * (sell ? SPREAD : 1); k = clamp(k + (sell ? -q : q), -0.45, 0.6); } return { sum: Math.round(sum), k }; }
+  quote(id, h, n, sell) { const { g } = split(id); let sum = 0, p = this.price(id, h) / (1 + (this.push[g + h] || 0)), k = this.push[g + h] || 0; const q = 0.2 / this.cap; for (let i = 0; i < n; i++) { sum += p * (1 + k) * (sell ? SPREAD * (1 + (this.G.sim.buff?.deal || 0)) : 1); k = clamp(k + (sell ? -q : q), -0.45, 0.6); } return { sum: Math.round(sum), k }; }
   /** how many you can carry and pay for */
   room(g, h, most = 99) { const id = join(g, this.grade(g, h)); let n = Math.min(most, this.cap - this.held); while (n > 0 && this.quote(id, h, n).sum > this.G.funds) n--; return Math.max(0, n); }
   best(g, not) { return Object.keys(HOODS).filter((h) => h !== not).map((h) => [h, this.price(g, h) * SPREAD]).sort((a, b) => b[1] - a[1])[0]; }

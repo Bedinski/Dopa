@@ -209,7 +209,7 @@ export class Score extends Heist {
   }
   /** the car you won is at the kerb */
   gate() { const G = this.G, s = G.sim; if (!this.won) return; this.won = false; const c = s.addCar('sport', spots.casino[0] + 7, spots.casino[1] + 17, Math.PI / 2, { color: 0xf0b41c, role: 'left', hp: 220, maxHp: 220 }); c.leftT = s.t; c.mark = '#8fd077'; G.mine = c; }
-  reset() { const G = this.G, H = this.H, P = G.sim.player; if (H) { if (G.tables.on) { G.tables.game?.quit?.(); G.tables.close(); } if (H.plan === 'con') P.actor.dress('hero', 'hero'); H.L.loose.on = false; H.L.gator.g.scale.setScalar(0.72); } this.beast = null; super.reset(); this.plan = null; }
+  reset() { const G = this.G, H = this.H; if (H) { if (G.tables.on) { G.tables.game?.quit?.(); G.tables.close(); } if (H.plan === 'con') G.threads.wear(); H.L.loose.on = false; H.L.gator.g.scale.setScalar(0.72); } this.beast = null; super.reset(); this.plan = null; }
 
   /* ---------- the board ---------- */
   tab(b) {

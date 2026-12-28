@@ -108,6 +108,38 @@ A home screen, one icon per app, a red number where something waits. **Hunch** i
 
 `src/phone.js` is the home screen, `src/hunch.js` the odds and the shares, `src/headlines.js` every question with both answers.
 
+## Homes
+
+Ten places with a sign outside, from a motel room to the villa, each with a price that belongs to its neighborhood. The index of all six moves by itself, drops when you shoot the place up and rises with the corners you hold. The **Homes** app has the charts, the listings and your own.
+
+- **Viewing.** Somebody is waiting inside to sell it to you, and there are eight of them: one adds an alligator, one pays you to join her oil business, one comes with a religion, one takes four percent off per punch in the face. Everything wrong with the place is a button: point at it, hear the excuse, and the price drops.
+- **What you find.** Thirteen kinds of trouble: a stranger cooking pills, squatters, clowns, raccoons with a knife, a rug with shoes, a safe, a ghost called Doris. Every one can be thrown out, and most can be kept and put to work.
+- **Fixing it up.** The board by the door: walls, a cleaning crew, three styles (each neighborhood pays more for one), six extras you can use. Every line says what it adds to the price before you pay.
+- **Then** live there, throw parties for people who buy what you carry, rent it to tenants with problems, or put it on the market and wait for offers. Selling a house with a lab in it is how you meet the police.
+- Burglars call ahead, in a way: your neighbor phones and you have three minutes to get there. An alligator or a shark tank solves that for good.
+
+`src/homes.js` is what there is, `src/realtors.js` who sells it and what they say, `src/interior.js` draws the rooms, `src/estate.js` runs it.
+
+## Spending it
+
+**Drip or Drown** (Downtown) sells fifteen outfits. Each does one thing for you, from 12% less heat to better product prices, colors are free, and the close-ups wear what you bought. `src/clothes.js` is the list, `src/threads.js` the shop and the closet on your phone.
+
+**Pico Motors** (Midtown) has three cars on the floor and the rest on the screen: nine ordinary ones, eight one-of-a-kinds and one deal a day. Drive it round the block for 75 seconds, pay now, or pay 30% now and the rest by the minute. Miss two payments and a tow truck comes. `src/motors.js`.
+
+**Businesses**: seven of them, each a room you walk into. Upgrade it twice, give somebody the keys (cousin Dale, Uncle Sal, Brenda, a retired judge, a raccoon in a tie), and choose how filthy the trade in the back is. They call when something goes wrong, with two answers to choose from, and now and then a crew is inside breaking things. Each has one thing to do there and one perk that follows you around:
+
+| Business | There | Everywhere |
+| --- | --- | --- |
+| Pixel Arcade | Cop Whacker | 10% more experience |
+| The Greasy Gull | Eat | 15 more health |
+| Suds Laundry | Wash your cash, 10% on top | the same at its door |
+| Iron Temple | Lift for health you keep, up to 20 | Fists hit 40% harder |
+| Club Velvet | Buy everybody a drink | Product sells for 10% more |
+| Cabbage Cabs | A cab | A cab from your phone |
+| Harbor Cargo | Open what fell off a ship | a crate every five minutes |
+
+`src/firms.js` has the businesses, bosses, calls and rooms, `src/biz.js` runs them, `src/hall.js` is what every room that comes and goes has in common.
+
 ## Chemistry
 
 | Grade | Price | Good part | Bad part |
@@ -202,6 +234,8 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/boost.js` | Car dealers, prices and wanted cars |
 | `src/street.js` | Customers, undercover cops, stick-ups, orders, corners that sell |
 | `src/phone.js`, `src/hunch.js`, `src/headlines.js` | The phone, bets, shares and the news |
+| `src/homes.js`, `src/realtors.js`, `src/interior.js`, `src/estate.js` | Homes: what there is, who sells it, the rooms, the market |
+| `src/clothes.js`, `src/threads.js`, `src/motors.js`, `src/firms.js`, `src/biz.js`, `src/hall.js` | Clothes, new cars, businesses, and the rooms they are in |
 | `src/goods.js`, `src/lab.js` | Grades, effects, reactions and prices; the mixing table |
 | `src/drugs.js` | What each drug does, to you and to them |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |

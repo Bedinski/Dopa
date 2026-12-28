@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { U } from './gfx.js';
 import { CarRenderer } from './cars.js';
 import { gunGeo } from './guns3d.js';
+import { Actor } from './people.js';
 import { glow } from './textures.js';
 import { clamp, damp } from './util.js';
 
@@ -20,7 +21,9 @@ export class Stage {
   /** put a car on the stage. Pass the same object again after changing it */
   car(c) { this.gunOff(); this.c = c; this.size = [c.model.L, (c.model.cab?.h || 2.4) + (c.look?.top || c.look?.wing > 1 ? 0.5 : 0.15)]; this.mid = this.size[1] * 0.42; this.floor.visible = this.pool.visible = true; this.pad.visible = false; this.fill.intensity = 0.7; const r = 5; Object.assign(this.key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 16 }); this.key.shadow.camera.updateProjectionMatrix(); this.live = 0.3; }
   gun(k, m) { this.gunOff(); this.c = null; const g = gunGeo(k, m); g.computeBoundingBox(); const B = g.boundingBox, c = new THREE.Vector3(); B.getCenter(c); g.translate(-c.x, -c.y, -c.z); g.scale(10, 10, 10); const e = this.g = this.cars.inst('gun', g, 1); delete this.cars.m.gun; e.mesh.count = 1; e.mesh.setMatrixAt(0, new THREE.Matrix4()); this.size = [B.max.z - B.min.z, B.max.y - B.min.y]; this.mid = 0; this.floor.visible = this.pool.visible = false; this.pad.visible = true; this.fill.intensity = 3.6; this.pad.scale.set(this.size[0] * 1.9, this.size[0] * 1.15, 1); const r = this.size[0] * 0.7; Object.assign(this.key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 16 }); this.key.shadow.camera.updateProjectionMatrix(); this.live = 0.3; }
-  gunOff() { if (this.g) { this.g.mesh.removeFromParent(); this.g.mesh.geometry.dispose(); this.g = null; } }
+  /** somebody in an outfit, standing still like a man at the tailor's */
+  person(outfit, look) { const P = this.G.people; this.gunOff(); this.c = null; const A = this.actor ||= new Actor(P, outfit, look, 1.22); A.dress(outfit, look); if (!A.root.parent) { this.scene.add(A.root); A.play('idle'); A.mixer.update(0.4); } A.root.visible = true; this.size = [1.25, 2.32]; this.mid = 1.12; this.floor.visible = this.pool.visible = true; this.pad.visible = false; this.fill.intensity = 1.3; const r = 2; Object.assign(this.key.shadow.camera, { left: -r, right: r, top: r + 1, bottom: -r, near: 0.5, far: 16 }); this.key.shadow.camera.updateProjectionMatrix(); this.live = 0.4; }
+  gunOff() { if (this.actor) this.actor.root.visible = false; if (this.g) { this.g.mesh.removeFromParent(); this.g.mesh.geometry.dispose(); this.g = null; } }
   drag(dx, dy) { this.to[0] -= dx * 0.011; this.to[1] = clamp(this.to[1] + dy * 0.006, 0.02, 1.1); this.live = 0.6; }
   /** true while there is something new to see */
   get busy() { return this.live > 0; }
