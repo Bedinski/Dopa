@@ -30,7 +30,7 @@ function tapped(G, I) {
   if (kind === 'foe') { G.hunt = o; G.huntT = s.t; G.lockT = 0.6; G.audio.click(); return; }
   if (kind === 'dog') return G.dog.pet(); if (P.car) return; if (kind === 'ground') { G.hunt = null; if (I.mag < 0.1) G.errand = { kind, x: o.x, z: o.z, t: s.t }; return; }
   // a second tap on somebody you already picked starts the trouble
-  if (kind === 'who' && (o.role === 'ped' || o.cool) && (G.picked === o || G.life.mark === o) && s.t - (G.pickT || -9) < 6) { G.hunt = o; G.huntT = s.t; G.picked = null; G.audio.click(); return; }
+  if (kind === 'who' && (o.role === 'ped' || o.cool || o.tame) && (G.picked === o || G.life.mark === o) && s.t - (G.pickT || -9) < 6) { G.hunt = o; G.huntT = s.t; G.picked = null; G.audio.click(); return; }
   if (kind === 'who') { G.picked = o; G.pickT = s.t; } if (kind === 'car' && o.mode === 'rail') o.halt = s.t + 6; G.hunt = null; G.errand = { kind, o, t: s.t }; G.audio.click();
 }
 /** walk there by yourself, sidestepping whatever is in the way. Touching the stick takes over again */

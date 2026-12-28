@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { rnd, dist, clamp, dampA } from './util.js';
 import { FOLK, street } from './scenes.js';
 import { DOPE } from './drugs.js';
+import { aim, arm } from './bones.js';
 import { MOODS, SAY, REACT, ME, CHATS, ROWS, WORK } from './talk.js';
 import { LOOKS, randomLook } from './people.js';
 import { U } from './gfx.js';
@@ -92,7 +93,7 @@ export class Life {
   /* ---------- robbing and threatening ---------- */
   /** who the Rob button is about: the nearest person in arm's reach, and it sticks to them */
   choose() {
-    const s = this.G.sim, P = s.player, foe = this.G.foe; if (P.car || P.dead || P.host || (s.room && !this.G.heist.on) || s.locked || (foe && !foe.dead && !foe.gone)) return null; const ok = (p, r) => p && p.role === 'ped' && !p.room === !s.room && !p.mad && p.high?.k !== 'snow' && !p.dead && !p.gone && !p.fly && p.state !== 'fight' && p.kind !== 'jogger' && dist(p.x, p.z, P.x, P.z) < r; const Q = this.G.picked; if (Q && s.t - this.G.pickT < 8 && Q !== this.mark && !this.mark?.deal && ok(Q, 3) && Q.state !== 'flee') return Q; const M = this.mark; if (ok(M, M?.deal ? 6 : 3.4) && !(M.state === 'flee' && !M.deal)) return M;
+    const s = this.G.sim, P = s.player, foe = this.G.foe; if (P.car || P.dead || P.host || (s.room && !this.G.heist.on) || s.locked || (foe && !foe.dead && !foe.gone)) return null; const ok = (p, r) => p && (p.role === 'ped' || (p.tame && p.lame)) && !p.room === !s.room && !p.mad && p.high?.k !== 'snow' && !p.dead && !p.gone && !p.fly && p.state !== 'fight' && p.kind !== 'jogger' && dist(p.x, p.z, P.x, P.z) < r; const Q = this.G.picked; if (Q && s.t - this.G.pickT < 8 && Q !== this.mark && !this.mark?.deal && ok(Q, 3) && Q.state !== 'flee') return Q; const M = this.mark; if (ok(M, M?.deal ? 6 : 3.4) && !(M.state === 'flee' && !M.deal)) return M;
     let b = null, bd = 2.7; for (const p of s.peds) if (ok(p, bd) && (p.state !== 'flee' || p.lame)) { bd = dist(p.x, p.z, P.x, P.z); b = p; } return b;
   }
   /** they stop and put their hands up, you square up to them */
@@ -163,17 +164,14 @@ export class Life {
 }
 
 /* ---------- body language: arms and heads posed on top of whatever clip is playing ---------- */
-const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _m = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
-/** turn one bone so its child points along (x: their left, y: up, z: forward) */
-function aim(a, name, child, x, y, z, k) { const b = a.bones[name], c = a.bones[child]; if (a.cut['arm' + name.at(-1)]) return; b.parent.getWorldQuaternion(_q).invert(); _d.set(x, y, z).normalize().applyQuaternion(_m.copy(a.root.quaternion)).applyQuaternion(_q); _p.copy(c.position).normalize(); _r.setFromUnitVectors(_p, _d); b.quaternion.slerp(_r, k); }
-const arm = (a, s, u, l, k) => { const S = s > 0 ? 'L' : 'R'; aim(a, 'UpperArm' + S, 'LowerArm' + S, s * u[0], u[1], u[2], k); aim(a, 'LowerArm' + S, 'Wrist' + S, s * l[0], l[1], l[2], k); };
+const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 /** the player with somebody in front of them: one arm round the neck, the gun past their ear */
 export const clutch = (a, t) => { aim(a, 'UpperArmL', 'LowerArmL', 0.25, -0.12, 1, 1); aim(a, 'LowerArmL', 'WristL', -0.95, 0.12 + Math.sin(t * 3) * 0.03, 0.35, 1); aim(a, 'UpperArmR', 'LowerArmR', -0.55, -0.05, 0.85, 1); aim(a, 'LowerArmR', 'WristR', -0.05, 0.08, 1, 1); };
 export function pose(p, t, dt, F) {
   if (p.kind === 'corner' && !p.dead) p.actor.self.value = 0.06 + U.uNight.value * 0.55;
-  const a = p.actor, act = p.dead || p.stun > 0 || p.swing > 0 || p.waveT > 0 ? null : p.lame ? 'crawl' : p.doing; a.pk = act ? Math.min(1, (a.pk || 0) + dt * 6) : 0; const k = a.pk, w = Math.sin(t * 5 + p.born), j = Math.sin(t * 9 + p.born); a.root.rotation.z = 0;
+  const a = p.actor, act = p.dead || p.stun > 0 || p.swing > 0 || p.waveT > 0 ? null : p.mask || p.lame ? null : p.doing; a.pk = act ? Math.min(1, (a.pk || 0) + dt * 6) : 0; const k = a.pk, w = Math.sin(t * 5 + p.born), j = Math.sin(t * 9 + p.born); a.root.rotation.z = 0;
   if (act) {
-    if (act === 'crawl') { const q = Math.sin(t * 3 + p.born); arm(a, 1, [0.25, 0.9 + q * 0.2, 0.25 - q * 0.3], [0.1, 1, 0.1 - q * 0.4], k); arm(a, -1, [0.25, 0.9 - q * 0.2, 0.25 + q * 0.3], [0.1, 1, 0.1 + q * 0.4], k); } else if (act === 'hands') { arm(a, 1, [0.9, 0.25, 0.15], [0.1 + w * 0.05, 1, 0.1], k); arm(a, -1, [0.9, 0.25, 0.15], [0.1 - w * 0.05, 1, 0.1], k); } else if (act === 'give') { arm(a, -1, [0.15, -0.25, 1], [0, 0.1, 1], k); arm(a, 1, [0.9, 0.25, 0.15], [0.1, 1, 0.1], k); }
+    if (act === 'hands') { arm(a, 1, [0.9, 0.25, 0.15], [0.1 + w * 0.05, 1, 0.1], k); arm(a, -1, [0.9, 0.25, 0.15], [0.1 - w * 0.05, 1, 0.1], k); } else if (act === 'give') { arm(a, -1, [0.15, -0.25, 1], [0, 0.1, 1], k); arm(a, 1, [0.9, 0.25, 0.15], [0.1, 1, 0.1], k); }
     else if (act === 'choke') { arm(a, 1, [0.4, -0.55, 0.55], [-0.55, 0.85, 0.15 + w * 0.06], k); arm(a, -1, [0.4, -0.55, 0.55], [-0.5, 0.85, 0.2 - w * 0.06], k); a.root.rotation.z = Math.sin(t * 3 + p.born) * 0.03; } else if (act === 'down') { arm(a, 1, [0.5, 0.6, 0.4], [-0.6, 0.6, 0.1], k); arm(a, -1, [0.5, 0.6, 0.4], [-0.6, 0.6, 0.1], k); } else if (act === 'drop') { arm(a, 1, [0.35, -0.9, 0.1], [0.1, -1, 0.1], k); arm(a, -1, [0.35, -0.9, 0.1], [0.1, -1, 0.1], k); }
     else if (act === 'phone') arm(a, -1, [0.55, -0.55, 0.45], [-0.2, 1, 0.05], k); else if (act === 'film') { arm(a, -1, [0.1, 0.1, 1], [-0.15, 0.7, 0.6], k); arm(a, 1, [0.1, 0.1, 1], [-0.15, 0.7, 0.6], k); }
     else if (act === 'cross') { arm(a, 1, [0.35, -0.9, 0.3], [-0.9, 0.2, 0.5], k); arm(a, -1, [0.35, -0.9, 0.35], [-0.9, 0.1, 0.55], k); } else if (act === 'finger') { arm(a, -1, [0.5, 0.05, 0.7], [0.05, 1, 0.1 + w * 0.12], k); }

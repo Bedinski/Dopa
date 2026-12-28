@@ -5,6 +5,7 @@ import { open } from './lib.mjs';
 const SCENES = {
   walk: async (T) => { await T.fresh({ save: { story: 4 }, crowd: true }); await T.run(1); },
   fight: async (T) => { await T.fresh({ save: { story: 4, toss: { nade: 3, fire: 2, k: 'nade' } }, guns: { smg: 200, pistol: 50 }, w: 'smg', god: true }); T.s.dirty = 123456; T.s.setHeat(30); T.s.rage = 1; T.foe({ d: 7 }); T.foe({ d: 8, a: 0.5 }); T.G.call('legend'); await T.run(0.6); },
+  focus: async (T) => { await T.fresh({ save: { story: 4 }, guns: { pistol: 50 }, w: 'pistol', god: true, nocops: true }); T.G.eye.k = 1; T.foe({ d: 7, a: 2.3 }).stun = 99; await T.until(() => T.buttons().includes('Focus'), 1); T.press('Focus'); await T.run(0.6); T.draw(); await T.wait(250); T.after = () => T.G.eye.stop(); },
   car: async (T) => { await T.fresh({ save: { story: 4 }, guns: { smg: 200 }, w: 'smg', god: true }); const c = T.s.addCar('muscle', T.P.x + 2, T.P.z, 0, { role: 'left' }); T.s.enterCar(c); T.s.setHeat(30); await T.run(0.8); },
   rob: async (T) => { await T.fresh({ save: { story: 4 }, guns: { pistol: 50 }, w: 'pistol', nocops: true }); const p = T.civ({ d: 1.6, deal: 'cash' }); await T.run(0.4); T.press('Rob'); await T.run(0.8); void p; },
   hostage: async (T) => { await T.fresh({ save: { story: 4 }, guns: { pistol: 50 }, w: 'pistol', god: true }); const p = T.civ({ d: 1.2 }); await T.run(0.2); T.G.hostage.grab(p); T.s.setHeat(30); await T.run(2); },

@@ -142,7 +142,7 @@ export class Gfx {
         c+=texture2D(t,vUv+p).rgb+texture2D(t,vUv-p).rgb+texture2D(t,vUv+vec2(p.x,-p.y)).rgb+texture2D(t,vUv+vec2(-p.x,p.y)).rgb;
         gl_FragColor=vec4(c/16.*uK,1.); }`, { t: T(), uPx: V2(), uK: { value: 1 } }, { blending: THREE.AdditiveBlending });
     this.mFinal = mk(/* glsl */`
-      varying vec2 vUv; uniform sampler2D tC,tB,tA,tS; uniform vec2 uPx,uPxA; uniform float uExp,uAO,uTilt,uTime,uDmg,uSlow,uBloom; uniform vec3 uTint,uTrip;
+      varying vec2 vUv; uniform sampler2D tC,tB,tA,tS; uniform vec2 uPx,uPxA; uniform float uExp,uAO,uTilt,uTime,uDmg,uSlow,uBloom; uniform vec3 uTint,uTrip,uEye;
       vec3 aces(vec3 v){ const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777); const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
         v=a*v; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(b*v,0.,1.); }
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -165,11 +165,13 @@ export class Gfx {
         col=mix(col,col*col*(3.-2.*col),.12); col+=(1.-col)*vec3(.02,.014,.03)*(1.-l);
         if(uTrip.x>0.){ float a=uTrip.x*1.25*sin(uTime*.8+vUv.x*3.+vUv.y*2.); const vec3 k=vec3(.57735); col=max(col*cos(a)+cross(k,col)*sin(a)+k*dot(k,col)*(1.-cos(a)),0.); }
         if(uTrip.y>0.) col*=1.-uTrip.y*smoothstep(.12,.6,length(c))*(.85+.15*sin(uTime*4.));
+        // focus: everything away from the person you are looking at goes dark and grey
+        if(uEye.z>0.){ float r=length((vUv-uEye.xy)/uPx)*min(uPx.x,uPx.y); col=mix(col,vec3(.05,.06,.1)*(l+.05),smoothstep(.3,.62,r)*uEye.z); }
         col=mix(col,vec3(.62,.02,.05)*(l+.25),uDmg*smoothstep(.2,.75,length(c)));
         col=mix(col*12.92,1.055*pow(max(col,1e-5),vec3(1./2.4))-.055,step(.0031308,col));
         col+=(h(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.022;
         gl_FragColor=vec4(col,1.);
-      }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uTint: { value: this.tint }, uTrip: { value: new THREE.Vector3() } });
+      }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uTint: { value: this.tint }, uTrip: { value: new THREE.Vector3() }, uEye: { value: this.eye = new THREE.Vector3(0.5, 0.5, 0) } });
   }
 
   /** 32 bits a pixel instead of 64 where the GPU can draw to it: half the memory traffic, and the final grain hides the difference */

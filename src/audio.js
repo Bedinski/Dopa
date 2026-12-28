@@ -12,10 +12,13 @@ const CLUB = { bpm: 124, chords: [[57, 60, 64], [57, 60, 64], [53, 57, 60], [55,
 
 export class Audio {
   constructor() { this.sfxVol = 0.8; this.musicVol = 0.5; this.station = 0; this.L = { x: 0, z: 0 }; this.last = {}; }
+  /** the world through a wall: only low sounds get in while you focus */
+  tunnel(on) { if (!this.ac) return; const t = this.ac.currentTime, f = this.tn ||= (() => { const q = this.ac.createBiquadFilter(); q.type = 'lowpass'; q.connect(this.comp); return q; })(); f.frequency.cancelScheduledValues(t); if (on) { this.master.disconnect(); this.master.connect(f); f.frequency.setValueAtTime(9000, t); f.frequency.exponentialRampToValueAtTime(380, t + 0.15); clearTimeout(this.tnT); } else { f.frequency.setValueAtTime(380, t); f.frequency.exponentialRampToValueAtTime(9000, t + 0.3); this.tnT = setTimeout(() => { this.master.disconnect(); this.master.connect(this.comp); }, 350); } }
+  thump() { this.fx(undefined, 0, 1, (o, t) => { this.tone(o, t, 0.14, 'sine', 74, 40, 1); this.tone(o, t + 0.17, 0.12, 'sine', 66, 36, 0.7); }); }
   /** must be called from a tap: browsers keep audio locked until then */
   unlock() {
     if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac = new AC({ latencyHint: 'interactive' });
-    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(ac.destination); this.master = ac.createGain(); this.master.connect(comp); this.sfx = ac.createGain(); this.sfx.connect(this.master); this.music = ac.createGain(); this.music.gain.value = 0;
+    const comp = this.comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(ac.destination); this.master = ac.createGain(); this.master.connect(comp); this.sfx = ac.createGain(); this.sfx.connect(this.master); this.music = ac.createGain(); this.music.gain.value = 0;
     this.mf = ac.createBiquadFilter(); this.mf.type = 'lowpass'; this.mf.frequency.value = 9000; this.music.connect(this.mf); this.mf.connect(this.master); const dl = this.dl = ac.createDelay(1), fb = ac.createGain(); dl.delayTime.value = 0.29; fb.gain.value = 0.34; dl.connect(fb); fb.connect(dl); dl.connect(this.music);
     const n = ac.sampleRate * 2, b = this.nb = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     // engine

@@ -194,8 +194,8 @@ export class Actor {
   sever(part, P, geo, mat) { const b = this.bones[P.at], s = this.stumps?.[part] || new THREE.Mesh(geo, mat), r = part === 'head' ? 0.0013 : 0.0015; (this.stumps ||= {})[part] = s; b.scale.setScalar(1e-3); s.position.copy(b.position); s.scale.setScalar(r); b.parent.add(s); this.cut[part] = P; this.bare(); }
   /** feet hang from the root of this rig, so a lost leg has to pull its foot up to the knee */
   mend() { for (const k in this.cut) { const f = this.cut[k].foot; if (!f) continue; const b = this.bones[f]; this.bones[this.cut[k].at].getWorldPosition(_v); b.parent.worldToLocal(_v); b.position.copy(_v); b.scale.setScalar(1e-3); } }
-  reset() { this.mixer.stopAllAction(); this.cur = null; this.root.rotation.x = 0; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; this.bare(); }
+  reset() { this.mixer.stopAllAction(); this.cur = null; this.root.rotation.x = this.root.rotation.z = this.rig.rotation.y = 0; this.mk = this.pk = 0; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; this.bare(); }
   /** bones only need looking through when something is attached to one */
   bare() { const v = !!this.gunM || Object.keys(this.cut).length > 0; for (const b of this.tops) b.visible = v; }
-  gun(k) { if (this.gunK === k) return; this.gunK = k; if (this.gunM) this.hand.remove(this.gunM); this.gunM = k && GUNS[k] ? gunMesh(k) : null; if (this.gunM) this.hand.add(this.gunM); this.bare(); }
+  gun(k, left) { if (this.gunK === k) return; this.gunK = k; this.gunM?.removeFromParent(); this.gunM = k && GUNS[k] ? gunMesh(k) : null; if (this.gunM) { (left ? this.bones.WristL : this.hand).add(this.gunM); if (left) this.gunM.rotation.y = Math.PI; } this.bare(); }
 }

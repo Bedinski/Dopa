@@ -16,12 +16,12 @@ export class Mug {
   get dread() { return this.G.life.t < this.fear ? 0.3 : 1; }
   /** the arc for the person in front of you, nearest the thumb first */
   list(p, car) {
-    if (!p) return []; const G = this.G, held = p.deal || p.mouthy, gun = this.armed, H = G.hostage; if (p.lame) return [gun ? 'exec' : 'finish']; if (p.out) return [car && 'car', !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean);
+    if (!p) return []; const G = this.G, held = p.deal || p.mouthy, gun = this.armed, H = G.hostage; if (p.lame) return [car && 'car', p.role === 'ped' && !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean); if (p.out) return [car && 'car', !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean);
     if (!held) return [car && 'car', p.robbed || p.kind === 'beat' ? 'threat' : 'rob', !car && !p.robbed && p.kind !== 'beat' && !p.shop && 'threat', H.can(p) && 'grab'].filter(Boolean);
     return [!p.warned && (gun ? 'warn' : 'slap'), !p.kneed && (gun ? 'leg' : 'snap'), H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean);
   }
   act(k) {
-    const G = this.G, L = G.life, p = L.mark; if (k === 'rob' && p?.out) { if (!p.robbed) { G.audio.swish(); L.pay(p, 1.2, true); p.doing = null; } return; } if (k === 'rob') return L.rob(); if (k === 'threat') return L.threaten(); if (!p || p.dead || p.gone) return; if (k === 'grab') return G.hostage.grab(p);
+    const G = this.G, L = G.life, p = L.mark; if (k === 'rob' && (p?.out || p?.lame)) { if (!p.robbed) { G.audio.swish(); L.pay(p, 1.2, true); p.doing = null; } return; } if (k === 'rob') return L.rob(); if (k === 'threat') return L.threaten(); if (!p || p.dead || p.gone) return; if (k === 'grab') return G.hostage.grab(p);
     if (k === 'warn' || k === 'slap') this.warn(p, k === 'warn'); else if (k === 'leg' || k === 'snap') this.leg(p, k === 'leg'); else if (k === 'exec' || k === 'finish') this.exec(p, k === 'exec');
   }
   /** square up and pull the trigger once. Returns the heading */
@@ -44,7 +44,7 @@ export class Mug {
   /** they will not be running anywhere */
   leg(p, gun) {
     const G = this.G, L = G.life, s = G.sim, paid = p.deal === 2, P = s.player; p.kneed = p.warned = true; p.mouthy = false; L.stop(p); if (p.kind === 'thug') { L.turn(p); } const a = gun ? this.fire(p) : this.hit(p), dx = Math.sin(a), dz = Math.cos(a);
-    G.gore.spray(p.x, p.y + 0.6, p.z, gun ? 26 : 8, dx, dz, 4, 4, 0.28); G.gore.streaks(p.x, p.z, gun ? 4 : 1, dx, dz, 4); s.audio?.scream(p.x, p.z); if (gun) { s.audio?.gib(p.x, p.z); this.noise(p, 17); } p.actor.bld.value = Math.max(p.actor.bld.value, 0.3); p.hp = Math.min(p.hp, 24); p.killer = P; p.bleed = gun ? 0.7 : 0; if (gun && P.w === 'shotgun') { p.bleed = 1.6; G.gore.sever(p, rnd() < 0.5 ? 'legL' : 'legR', dx, dz, 5); } s.crime(gun ? 8 : 4);
+    G.gore.spray(p.x, p.y + 0.6, p.z, gun ? 26 : 8, dx, dz, 4, 4, 0.28); G.gore.streaks(p.x, p.z, gun ? 4 : 1, dx, dz, 4); s.audio?.scream(p.x, p.z); if (gun) { s.audio?.gib(p.x, p.z); this.noise(p, 17); } p.actor.bld.value = Math.max(p.actor.bld.value, 0.3); p.hp = Math.min(p.hp, 24); p.killer = P; p.bleed = gun ? 0.7 : 0; if (gun && P.w === 'shotgun') { G.gore.sever(p, rnd() < 0.5 ? 'legL' : 'legR', dx, dz, 5); p.bleed = 1.6; } s.crime(gun ? 8 : 4);
     if (p.role !== 'ped') return void s.floor(p); s.floor(p); p.state = 'held'; p.doing = null; G.heist?.scared(p, 0.6); if (p.shop && G.heist.squeeze(p)) return; p.deal = 2; L.after(0.5, () => { if (p.dead || p.gone) return; G.ui.say(p, speak(this.G, MUG.leg), 2.4); L.pay(p, paid ? 0.8 : 2.2, true); G.spoils(p.x, p.z, 0.3); }); this.hold(p, 4.5);
   }
   /** and that is that. Nobody nearby says no to you for a while */

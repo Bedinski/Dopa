@@ -32,7 +32,7 @@ export class Toss {
   aim(I) {
     const G = this.G, s = G.sim, P = s.player, k = this.kind; G.input.lob = k && !G.heist.H?.dial && (!s.room || (G.heist.on && k !== 'fire')) && !P.dead && !P.fly && !s.locked ? (P.car ? 1 : 2) : 0; const was = this.show; this.show = null; if (!G.input.lob) return;
     // one thumb resting on the glass is only a thumb, unless it is resting on somebody who wants you dead
-    if (I.press && under(G, I.press.x, I.press.y).kind === 'foe') G.input.grip(); const F = s.focus(), self = (T) => dist(T.x, T.z, F.x, F.z) < 1.8;
+    if (I.press) { const U = under(G, I.press.x, I.press.y); if (U.kind === 'foe' || U.o.tame) G.input.grip(); } const F = s.focus(), self = (T) => dist(T.x, T.z, F.x, F.z) < 1.8;
     if (I.lob) { const T = this.spot(I.lob.x, I.lob.y); this.show = { ...T, k: I.lob.k, R: DOPE[k] ? WIDE : TOSS[k].R, no: self(T) }; if (I.lob.k >= 1 && !(was?.k >= 1)) { this.slow = 2.4; G.buzz(14); G.audio.click(); } if (I.lob.k >= 1 && (this.slow -= G.dt || 0.016) > 0 && G.foe) { s.slowS = 0.4; s.slowT = 0.05; } }
     if (I.toss) { const T = this.spot(I.toss.x, I.toss.y); if (!self(T)) this.send(k, T); }
   }

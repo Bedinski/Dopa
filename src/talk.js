@@ -185,6 +185,15 @@ export const HEIST = {
   dice: ["{shop}. I saw it on the news. Good work, darling.", "They're saying it was a professional. It was, wasn't it?"],
 };
 // The Golden Gator. DEAL: whoever runs the table you are sitting at, by what just happened to you
+/** people with parts missing. Each way of being in pieces has its own words, plus what they say when they do something about it */
+export const CUT = {
+  clutch: ['My arm! Where\'s my ARM?!', "It won't stop! It won't STOP!", 'Somebody find my arm!'], lefty: ['My hand! You took my HAND!', "I needed that one!"], chicken: ["I can't feel my hands! I don't HAVE hands!", 'Get it off! Get it OFF! ...It\'s off!', 'Where are they?! Where ARE they?!'],
+  hop: ["I can make it! I can make it!", "Still got one! Still got one!", "Don't look down. Don't look down."], scoot: ["Stop! Look at me! I'm done! I'm DONE!", 'I have kids! I have a dog!', 'Please! What do you want?!'], drag: ["I can't feel my legs!", 'Somebody! Please! Pull me!', 'Keep going. Keep going.'],
+  log: ['Roll! Just roll!', 'Why is everything spinning?!'], spin: ["I'm going in circles! Why am I going in CIRCLES?!", 'Help! I can\'t steer!'], swim: ['Come on, move! MOVE!', "It's only blood. It's only blood."], tripod: ["Two's enough. Two's enough.", 'Get me out of here!'],
+  worm: ['Not like this. Not like THIS.', 'Mom?'], back: ["Don't you come near me!", "I can see you! I can still SEE you!"], haul: ['One more. One more pull.', 'I got one arm and I\'m USING it!'], grab: ['Come here. Come HERE!', "You're not walking away from this!"],
+  stump: ["Is that all you got?!", "Come back here! I'll bite you!", "I'll kill you! Give me a minute!", 'Well, go on! Finish it, you coward!'], crawl: ['My leg! My fucking leg!', "Don't shoot! I'm down! I'm down!"],
+  spare: ["Good thing I shoot with both!", "I've got another hand, asshole!"], wallet: ['Take it! Take the wallet! Just stop!', "Here! That's everything! Here!"], ankle: ['Got you!', "You're coming with me!"],
+};
 export const DEAL = {
   all: { hi: ['evening|Evening. Have a seat.', 'Table\'s open. Place your bet.', 'Glad you could join us.'], win: ['Nicely done.', 'Congratulations.', "That's yours."], lose: ['Bad luck.', 'The house wins.', 'Next time.'], big: ["That's the best win I've paid all week.", 'They felt that one upstairs.', 'Drinks are on you, I think.'], broke: ['Come back when you\'re funded.', "There's an ATM by the door.", 'Maybe call it a night.'], eye: ['Keep your hands on the table, please.', 'The camera is right above you.', "I'd stop doing that if I were you."], roll: ['Good luck.', "Let's see it."] },
   blackjack: { hi: ['Blackjack pays three to two.', 'Place your bets, please.', 'Room for one more. Sit down.'], lose: ['Dealer wins.', 'Dealer has it. Sorry.', 'Tough hand.'], win: ['Player wins.', 'Well played.', 'You read that right.'], big: ['Blackjack. Beautiful.', "I don't deal many of those."] },

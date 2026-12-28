@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Sprites } from './fx.js';
 import { patch } from './gfx.js';
 import { rnd, clamp, dist, TAU } from './util.js';
+import { BIT } from './maim.js';
 
 const PARTS = {
   head: { at: 'Head', from: 'Neck', has: /^Head$/ }, armL: { at: 'UpperArmL', from: 'ShoulderL', has: /^(UpperArm|LowerArm|Wrist|Index\d|Middle\d|Ring\d|Pinky\d|Thumb\d)L$/ }, armR: { at: 'UpperArmR', from: 'ShoulderR', has: /^(UpperArm|LowerArm|Wrist|Index\d|Middle\d|Ring\d|Pinky\d|Thumb\d)R$/ },
@@ -29,7 +30,7 @@ export class Gore {
   hit(x, y, z, dx, dz, k = 1) { this.spray(x, y, z, 12 * k, dx, dz, 5, 4.5, 0.27); this.streaks(x, z, 1.6 * k, dx, dz, 3.4); if (rnd() < 0.3 * k) this.chunks(x, y, z, 1.4, dx, dz, 4, 0.1); }
   /** take one part off a body and send it flying */
   sever(p, part, dx, dz, sp = 5, burst) {
-    const A = p.actor, P = PARTS[part]; if (A.cut[part]) return; A.root.position.set(p.x, p.y, p.z); A.root.rotation.y = p.h; const b = A.bones[P.at]; b.getWorldPosition(_v);  const x = _v.x, y = Math.max(_v.y, p.y + 0.3), z = _v.z; A.sever(part, P, this.lump, this.red); this.spurts.push({ p, b: P.at, t: rnd.range(2.2, 4), n: 0 }); this.spray(x, y, z, 18, dx, dz, 4, 7, 0.32);
+    const A = p.actor, P = PARTS[part]; if (A.cut[part]) return; if (!p.dead && BIT[part]) p.mask = (p.mask || 0) | BIT[part]; if (!(p.lie > 0) && !p.reel) { A.root.position.set(p.x, p.y, p.z); A.root.rotation.y = p.h; } const b = A.bones[P.at]; b.getWorldPosition(_v);  const x = _v.x, y = Math.max(_v.y, p.y + 0.3), z = _v.z; A.sever(part, P, this.lump, this.red); this.spurts.push({ p, b: P.at, t: rnd.range(2.2, 4), n: 0 }); this.spray(x, y, z, 18, dx, dz, 4, 7, 0.32);
     if (burst) { this.chunks(x, y, z, 9, dx, dz, 5, 0.13); return; } const key = A.outfit + part, geo = this.cache[key] ||= this.people.part(A.outfit, P.has), L = this.limbs[this.bi]; this.bi = (this.bi + 1) % this.limbs.length; if (!geo) return; L.m.geometry = geo; L.m.visible = true; L.m.userData.pal.value.forEach((c, i) => c.copy(A.pal.value[i])); L.m.userData.bld.value = 0.55; L.m.scale.setScalar(SIZE * 1.15); Object.assign(L, { t: 0, life: 15, x, y, z, vx: dx * sp * rnd.range(0.5, 1.2) + rnd.range(-2, 2), vz: dz * sp * rnd.range(0.5, 1.2) + rnd.range(-2, 2), vy: rnd.range(4, 8.5), wx: rnd.range(-13, 13), wz: rnd.range(-13, 13), rest: 0, next: 0, r: part === 'head' ? 0.16 : 0.09 }); L.m.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
   }
   /** nothing left to bury */
@@ -45,8 +46,8 @@ export class Gore {
   }
   /** somebody still standing loses a part. Returns which one, or null when they are not that hurt yet */
   maim(p, share, h = {}) {
-    if (this.k < 1) return null; const cut = p.actor.cut, n = Object.keys(cut).length; if (n > 1 || share > (n ? 0.32 : 0.62) || (p.maimT || -9) > this.fx.time - 0.22) return null; p.maimT = this.fx.time;
-    const L = order(cut), k = n ? L.find((q) => q.startsWith('leg')) : L[0]; if (!k) return null; this.sever(p, k, h.dx || 0, h.dz || 0, 5); this.audio?.gib(p.x, p.z); return k;
+    if (this.k < 1) return null; const cut = p.actor.cut, n = Object.keys(cut).length; if (share > [0.62, 0.34, 0.16, 0.06, 0][n] || (p.maimT || -9) > this.fx.time - 0.22) return null; p.maimT = this.fx.time;
+    const L = order(cut).filter((q) => q !== 'head'), leg = rnd() < (n ? 0.62 : 0.3), k = L.find((q) => q.startsWith('leg') === leg) || L[0]; if (!k) return null; this.sever(p, k, h.dx || 0, h.dz || 0, 5); this.audio?.gib(p.x, p.z); return k;
   }
   /** h: how it happened { kind, dx, dz, d, crit, rage, near, exec } */
   death(p, h = {}) {

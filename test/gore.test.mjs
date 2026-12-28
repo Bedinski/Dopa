@@ -30,4 +30,27 @@ export default {
     const r = await t.game(async (T) => { await T.fresh({ nocops: true, god: true, ctl: 'full' }); for (let i = 0; i < 6; i++) { const p = T.foe({ a: i, d: 5 }); T.hit(p, 'shotgun', 300, { near: true }); } await T.run(1.2); await T.fresh({}); let bad = 0; for (let i = 0; i < 70; i++) { const a = T.civ({ d: 3 + i * 0.2, a: i }).actor; if (Object.keys(a.cut).length || a.root.rotation.x) bad++; for (const b of ['Head', 'UpperArmL', 'UpperArmR', 'LowerLegL', 'LowerLegR']) if (a.bones[b].scale.x < 0.9) bad++; } return bad; });
     t.eq(r, 0, 'missing parts on recycled people');
   },
+  async 'every combination of missing arms and legs has its own way of carrying on'(t) {
+    const r = await t.game(async (T) => {
+      const B = { 1: 'armL', 2: 'armR', 4: 'legL', 8: 'legR' }, { WAYS } = await import('/src/maim.js'), o = {}, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+      for (let m = 1; m < 16; m++) {
+        await T.fresh({ nocops: true, god: true, seed: 5, guns: { pistol: 9 } }); const p = T.foe({ d: 4, a: 1, hp: 60 }); T.G.sim.assist = 0; for (const b of [1, 2, 4, 8]) if (m & b) { T.G.gore.sever(p, B[b], 0.5, 0.5, 5); T.s.lost(p, B[b], T.P); } p.rout = false; const keep = p.bleed, hp = p.hp; p.bleed = 0; p.hp = 9999; await T.run(0.8);
+        const d0 = T.dist(p), q = { id: WAYS[m].id, w0: p.w, far: 0, turn: 0, roll: 0, up: 0, back: 0, life: hp / keep, tame: !!p.tame, shots: T.s.shots?.length }; let x = p.x, z = p.z, h = p.h, rr = p.actor.rig.rotation.y, flat = 0, n = 0; const hist = [];
+        await T.run(5, 1 / 30, () => { const dx = p.x - x, dz = p.z - z, st = Math.hypot(dx, dz); q.far += st; q.turn += Math.abs(wrap(p.h - h)); q.roll += Math.abs(wrap(p.actor.rig.rotation.y - rr)); if (st > 0.004 && Math.cos(Math.atan2(dx, dz) - p.h) < -0.5) q.back++; if (Math.abs(p.actor.root.rotation.x) > 1) flat++; n++; x = p.x; z = p.z; h = p.h; rr = p.actor.rig.rotation.y; void hist; });
+        q.flat = flat / n; q.d = T.dist(p) - d0; q.w = p.w; q.left = p.actor.gunM?.parent === p.actor.bones.WristL; q.snag = T.P.snag !== undefined && T.s.t - T.P.snag < 3; q.bad = !Number.isFinite(p.x + p.z + p.actor.root.position.y); o[m] = q; p.hp = 1; p.bleed = 3; await T.run(1.2); q.dead = !!p.dead; q.still = p.actor.root.position.y;
+        T.P.snag = undefined;
+      } return o;
+    });
+    const L = Object.values(r); t.eq(new Set(L.map((q) => q.id)).size, 15, 'fifteen different ways'); for (const m in r) { const q = r[m]; t.ok(!q.bad, `${q.id}: still a real place`); t.ok(q.dead, `${q.id}: bleeds out`); t.more(q.life, 5, `${q.id}: time enough to be seen`); t.less(q.life, 20, `${q.id}: but not all day`); }
+    t.ok(r[2].left && r[2].w === 'pistol', 'gun arm gone: a spare gun in the other hand'); t.ok(r[1].w === 'pistol' && !r[1].tame, 'left arm gone: still shooting'); t.more(r[3].turn, 4, 'no arms: running in circles'); t.more(r[3].far, 9, 'and running'); t.less(r[4].flat, 0.75, 'left leg gone: hops as well as falls'); t.more(r[8].back, 20, 'right leg gone: shuffles away backwards, facing you'); t.more(r[8].d, 0.5, 'away from you');
+    for (const m of [12, 6, 9, 7, 13]) { t.more(r[m].far, 0.5, `${r[m].id}: gets somewhere`); t.less(r[m].far, 8, `${r[m].id}: slowly`); } t.more(r[5].roll, 6, 'left side gone: rolls away'); t.more(r[10].turn, 6, 'right side gone: round and round'); t.less(r[14].d, -0.3, 'only a left arm: comes for your ankle'); t.less(r[15].far, 0.4, 'nothing left: going nowhere'); for (const m of [3, 6, 7, 10, 11, 15]) t.ok(r[m].tame, `${r[m].id}: no longer worth a bullet`); for (const m of [4, 8, 9, 12]) t.ok(!r[m].tame && r[m].w === 'pistol', `${r[m].id}: still has the gun, still dangerous`);
+    t.note(L.map((q) => `${q.id} ${q.far.toFixed(1)} m`).join(', '));
+  },
+  async 'one shot can end three ways: a body part, a wound that slows them, or a last few steps without a head'(t) {
+    const r = await t.game(async (T) => {
+      const o = { ache: {}, walk: 0, knees: 0, n: 0, far: 0 }; for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, seed: i + 1, ctl: 'full' }); const p = T.foe({ hp: 90, d: 6, a: 3, w: 'fists' }); T.hit(p, 'gun', 24); if (p.ache) o.ache[p.ache] = 1; await T.run(0.2); }
+      for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, seed: i + 1, ctl: 'full' }); const p = T.foe({ hp: 30, d: 6, a: 3 }); T.hit(p, 'gun', 99, { crit: i % 2 === 0 }); if (T.cut(p).includes('head')) o.n++; const x = p.x, z = p.z; if (p.reel) o[p.reel.how || p.reel] = (o[p.reel.how || p.reel] || 0) + 1; await T.run(2.4); if (p.dead) o.far = Math.max(o.far, Math.hypot(p.x - x, p.z - z)); } return o;
+    });
+    t.more(Object.keys(r.ache).length, 1, 'more than one kind of wound'); t.more(r.walk, 0, 'a headless body takes a few steps'); t.more(r.knees, 0, 'some drop to their knees first'); t.less(r.far, 6, 'nobody walks off for good');
+  },
 };

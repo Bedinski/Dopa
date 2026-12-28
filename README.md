@@ -71,6 +71,37 @@ In a fight the camera pulls back and slides over to keep you and the nearest att
 
 Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
 
+## Focus
+
+When somebody wants you dead and you hold a loaded gun, a blue Focus button appears. Tap it and time drops to a fifth, the camera goes in on that person and six marks show what you can hit: head, body, each arm, each leg. One tap is one shot, and it lands. When they are finished the view slides to the next one by itself. Tap somebody else to switch, or let go with the big button.
+
+It costs you the rest of the street. The map, your health, the markers and most of the sound are gone, everything around the target turns dark, you stand still, and anybody you are not looking at hurts you half as much again. The bar lasts about five seconds, shots and pain drain it, and it fills slowly by itself or a little with every head.
+
+## In pieces
+
+Losing a limb takes away what that limb did, and every combination has its own way of carrying on (`src/maim.js`):
+
+| Gone | What they do |
+|---|---|
+| Left arm | Stagger, holding the hole. A gunman keeps shooting, badly |
+| Right arm | Drop the gun, then pull a spare with the left |
+| Both arms | Run in circles until they trip |
+| Left leg | Hop for it, fall, try again |
+| Right leg | Shuffle backwards on the seat of their pants, throw you the wallet, beg |
+| Both legs | Crawl on the belly, hand over hand |
+| Left arm and leg | Roll away like a barrel |
+| Right arm and leg | Spin on the spot, kicking |
+| Left arm, right leg | Swim for it on one side |
+| Right arm, left leg | Three-point crawl |
+| Both arms, left leg | Inch along like a caterpillar |
+| Both arms, right leg | Shove along on the back, staring at you |
+| All but the right arm | Reach, haul, rest, reach again |
+| All but the left arm | Come for your ankle and hang on. Dodge to get loose |
+| Everything | Lie there and insult you |
+
+Shots that take nothing off still leave a wound: belly, shoulder, thigh or throat, each held and walked differently. Some bodies take a few steps without a head, some go down on their knees first. The fewer parts are left, the sooner they bleed out, and it counts as yours. Nobody wastes bullets on somebody who is done for: walk up to finish or rob them.
+
+
 ## Tests
 
 `npm install && npx playwright install chromium && npm test` runs the whole game in a real browser: every system, a full story played by a bot that can only do what a thumb can, six phone sizes, old and broken saves, and speed. It takes about three minutes.
@@ -99,6 +130,9 @@ Tap the minimap for the full map, settings and stats. Set Controls to Full there
 | `src/hostage.js`, `src/mug.js`, `src/deal.js` | Human shields and bargaining with the police; robbing and threatening |
 | `src/drugs.js` | What each drug does, to you and to them |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
+| `src/maim.js` | What people do with parts missing: fifteen ways of moving, wounds, headless steps |
+| `src/bones.js` | Small helpers to pose a body by hand |
+| `src/eye.js` | Focus: slow time, zoom in, pick a body part |
 | `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |
 | `src/life.js`, `src/talk.js`, `src/moment.js` | Street people: who they are, what they do and say, robbing and threatening. What is true right now, so a line fits |
