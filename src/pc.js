@@ -66,7 +66,7 @@ export class PC {
     if (this.ask) { e.preventDefault(); if (e.code !== 'Escape' && !/^Digit[1-5]$/.test(e.code)) this.rebind(this.ask, e.code); this.ask = null; G.audio.ui(); G.ui.refresh(); return; }
     e.preventDefault(); if (G.m !== 'play') { this.menu(e); return; } this.held.add(e.code); if (e.repeat) return; this.hit.add(e.code);
     if (e.code === 'Escape') { this.hit.clear(); if (G.eye.on) G.eye.stop(); else G.menu(); return; } const f = { phone: () => G.phone(), bag: () => G.phone('Bag'), map: () => G.menu(), drugs: () => G.drugs.sheet() || G.pop('Your pockets are empty', null, 'bad') }; for (const k in f) if (this.tapped(k)) { this.hit.clear(); this.held.clear(); G.eye.stop(); f[k](); return; }
-    if (this.tapped('near')) { const T2 = G.save.set; T2.cam = ((T2.cam || 0) + 1) % 3; G.pop(`Camera: ${['close', 'normal', 'far'][T2.cam]}`); } if (this.tapped('radio') && G.sim.player.car) G.audio.nextStation(); const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) this.wield(GUNS[n[1] - 1]);
+    if (this.tapped('near')) { const T2 = G.save.set; T2.zoom = ((T2.zoom || 0) + 1) % 3; G.pop(`Camera: ${['normal', 'far', 'close'][T2.zoom]}`); } if (this.tapped('radio') && G.sim.player.car) G.audio.nextStation(); const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) this.wield(GUNS[n[1] - 1]);
   }
   /** the mouse on the street. Input.js asks first, so a click never also counts as a finger */
   down(e) { return this.on && e.pointerType === 'mouse'; }

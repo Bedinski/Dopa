@@ -71,7 +71,7 @@ One thumb is enough. The street itself is the button.
 | Big button | Tap to attack the nearest target, hold to keep firing, drag to aim | Boost |
 | Other buttons, only when useful | Rob, Threaten, Talk, Rampage, enter, buy | Get out, Rampage, respray, sell, bank |
 
-The camera hangs low and close behind a wide lens: you fill about 15% of the height on a computer or a phone on its side, 9% on an upright phone, and still see well up the street. In a fight it slides over, and pulls back only as far as it has to, to keep you and the nearest attackers in view and out from under your thumbs. Red marks on the edge of the screen point at the rest.
+The camera hangs low and close behind a wide lens: you fill about 12% of the height on a computer, 13% on a phone on its side and 8% on an upright phone, and still see well up the street. In a fight it slides over, and pulls back only as far as it has to, to keep you and the nearest attackers in view and out from under your thumbs. Red marks on the edge of the screen point at the rest.
 
 Tap the minimap for the full map, settings and stats. Set Controls to Full there for separate roll, drift, swap and fire buttons. Camera distance, gore, left-handed buttons and button size are in there too. The phone next to it holds calls, side bets, gear and skills.
 

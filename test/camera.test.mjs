@@ -2,7 +2,7 @@
 import { open } from './lib.mjs';
 export const title = 'Camera: close to you, wide enough for a fight, and nobody hidden or popping in';
 export const weight = 3;
-const SIZES = [['phone', {}, 0.088, 0.06], ['phone on its side', { size: [844, 390] }, 0.14, 0.1], ['computer', { pc: true, size: [1600, 900] }, 0.14, 0.1]];
+const SIZES = [['phone', {}, 0.076, 0.055], ['phone on its side', { size: [844, 390] }, 0.115, 0.09], ['computer', { pc: true, size: [1600, 900] }, 0.11, 0.085]];
 /** the same page function on every kind of screen */
 const each = (t, fn) => Promise.all(SIZES.map(async ([n, o, ...want]) => { const g = await open(t.browser, t.base, o), r = await g.page.evaluate(fn); t.eq(g.errors, [], `${n}: errors`); await g.close(); return [n, r, ...want]; }));
 
@@ -42,7 +42,7 @@ export default {
   async 'somebody shooting from behind is in the picture within a second'(t) {
     for (const [n, r] of await each(t, async () => { const T = window.T, G = T.G, C = G.gfx.camera, o = []; document.querySelector('#play').click(); for (const a of [0.785, 2.356, -0.785]) { await T.fresh({ save: { story: 4 }, crowd: false, nocops: true, god: true, x: 0, z: -30 }); await T.run(1); const f = T.foe({ d: a > 0 && a < 1 ? 7 : 5.5, a }); f.stun = 99; o.push(await T.until(() => { const v = C.position.clone().set(f.x, 1, f.z).project(C); return Math.max(Math.abs(v.x), Math.abs(v.y)) < 0.97; }, 3)); } return o; })) { t.ok(r.every((q) => q !== null && q < 1), `${n}: seconds until you see him from below, right and left: ${r.map((q) => q?.toFixed(2)).join(', ')}`); t.note(`${n}: ${r.map((q) => q?.toFixed(2)).join(', ')} s`); }
   },
-  async 'three distances to choose from, and the first is the closest'(t) {
-    for (const [n, r] of await each(t, async () => { const T = window.T, G = T.G, o = []; document.querySelector('#play').click(); await T.fresh({ crowd: false, nocops: true }); o.push(G.save.set.cam || 0); for (const k of [0, 1, 2]) { G.save.set.cam = k; await T.run(4); o.push(+G.cam.H.toFixed(1)); } G.save.set.cam = 0; return o; })) { t.eq(r[0], 0, `${n}: starts close`); t.ok(r[2] > r[1] * 1.15 && r[3] > r[2] * 1.15, `${n}: ${r.slice(1).join(', ')} m`); }
+  async 'three distances to choose from, starting in the middle'(t) {
+    for (const [n, r] of await each(t, async () => { const T = window.T, G = T.G, o = []; document.querySelector('#play').click(); await T.fresh({ crowd: false, nocops: true }); o.push(G.save.set.zoom || 0); for (const k of [2, 0, 1]) { G.save.set.zoom = k; await T.run(4); o.push(+G.cam.H.toFixed(1)); } G.save.set.zoom = 0; return o; })) { t.eq(r[0], 0, `${n}: starts on normal`); t.ok(r[2] > r[1] * 1.15 && r[3] > r[2] * 1.15, `${n}: close, normal, far: ${r.slice(1).join(', ')} m`); t.note(`${n}: ${r.slice(1).join(', ')} m`); }
   },
 };

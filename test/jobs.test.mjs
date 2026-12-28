@@ -20,4 +20,8 @@ export default {
   async 'dying in a job keeps your cash and offers the retry'(t) {
     const r = await t.game(async (T) => { await T.fresh({ save: { story: 1 } }); T.G.jobs.start(T.G.jobs.story, 1, 'story'); await T.real(() => { if (T.G.ui.choose) T.G.ui.choose(0); T.G.ui.say1?.(true); return T.G.m === 'play' && !!T.G.jobs.cur?.T; }, 6000); await T.run(0.3); T.s.dirty = 800; T.s.hurtPed(T.P, 9999, T.foe({ d: 5 })); await T.real(() => T.G.m === 'pause' && !!document.querySelector('#big .btn'), 9000); return { b: [...document.querySelectorAll('#big .btn')].map((b) => b.textContent), cash: T.s.dirty, dead: T.P.dead }; }); t.eq(r.b, ['Retry', 'Walk away'], 'retry'); t.eq([r.cash, r.dead], [800, false], 'cash safe, alive');
   },
+  async 'news never wipes a question off the screen, it waits for the answer'(t) {
+    const r = await t.game(async (T) => { await T.fresh({ save: { story: 1 }, god: true }); const G = T.G, E = document.querySelector('#big'), see = () => [E.querySelector('b').textContent, E.querySelectorAll('.btn').length, E.className.includes('on')], o = []; G.retry = { kind: 'story', def: G.jobs.story, lvl: 1, from: { x: 62, z: 30 }, fails: 1 }; G.offer('Test.'); G.ui.big('Runner', 'Vin will leave a car', 'good', [], 3); o.push(see()); [...E.querySelectorAll('.btn')].find((b) => b.textContent === 'Walk away').click(); o.push([G.m, E.className]); await T.real(() => E.className.includes('on'), 3000); o.push(see()); await T.real(() => !E.className.includes('on'), 6000); o.push([G.m, E.className]); return o; });
+    t.eq(r, [['Failed', 2, true], ['play', ''], ['Runner', 0, true], ['play', '']], 'the question stays, then the news');
+  },
 };
