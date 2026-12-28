@@ -1,9 +1,9 @@
 // Touch input. The first finger moves, anywhere. A tap means "that one", a flick means "dodge", and a second finger dragged
-// anywhere aims by hand, and a finger held still picks a spot to throw at. Buttons are only for what the screen cannot say. Pointer events, so a mouse works too.
-import { clamp } from './util.js';
+// anywhere aims by hand, and a finger held still picks a spot to throw at. Buttons are only for what the screen cannot say. Keys and a mouse are in pc.js.
+import { clamp, UP } from './util.js';
 const S = Math.SQRT1_2;
 /** a drag on the glass as a compass heading in the city */
-const heading = (x, y) => Math.atan2(x + y / 0.86, y / 0.86 - x);
+const heading = (x, y) => Math.atan2(x + y / UP, y / UP - x);
 
 /** when the finger really moved, not when a busy phone got round to telling us */
 const when = (e) => { const n = performance.now(), d = n - e.timeStamp; return d >= 0 && d < 2000 ? e.timeStamp : n; };
@@ -14,7 +14,7 @@ export class Input {
     this.pad = stick.cloneNode(true); this.pad.id = 'aim'; stick.after(this.pad); this.padK = this.pad.firstElementChild;
     this.I = { stick: true, stickMode: true, auto: true, wx: 0, wz: 0, mag: 0, run: false, aimAng: 0, thr: 0, steer: 0 };
     zone.addEventListener('pointerdown', (e) => {
-      if (!this.enabled) return; if (this.eye) { e.preventDefault(); this.tap = { x: e.clientX, y: e.clientY }; return; } const now = when(e), side = this.left ? e.clientX : innerWidth - e.clientX;
+      if (!this.enabled || this.pc?.down(e)) return; if (this.eye) { e.preventDefault(); this.tap = { x: e.clientX, y: e.clientY }; return; } const now = when(e), side = this.left ? e.clientX : innerWidth - e.clientX;
       if (this.wide && side < 190 && innerHeight - e.clientY < 230) return; // a missed tap near the buttons never does anything
       // two-thumb players who lift the moving thumb for a moment still aim with the other one
       const aims = this.id !== null || (this.wide ? now - this.duo < 9000 && now - this.seen < 1600 && Math.abs(e.clientX - this.last) > innerWidth * 0.45 : side < innerWidth * 0.4);
@@ -49,7 +49,7 @@ export class Input {
   clear() { this.release(); this.held = {}; this.tapped = {}; this.ax = this.ay = 0; this.up = this.quick = false; this.g = this.tap = this.flick = this.lb = this.out = null; this.pad.classList.remove('on'); this.fb?.classList.remove('aim'); document.querySelectorAll('.down').forEach((b) => b.classList.remove('down')); }
   /** read the current frame of input in world space; taps are consumed */
   poll(h) {
-    const I = this.I, T = this.tapped, H = this.held, y = this.sy / 0.86, m = clamp((Math.hypot(this.sx, this.sy) - 0.14) / 0.8, 0, 1), l = Math.hypot(this.sx, y) || 1, hand = !!this.g?.aim; I.mag = m; I.wx = (this.sx + y) / l * S * (m ? 1 : 0); I.wz = (y - this.sx) / l * S * (m ? 1 : 0); I.run = m > 0.92; const drag = !!(this.ax || this.ay) && (H.fire || hand || this.up); I.auto = !drag; I.aimAng = drag ? heading(this.ax, this.ay) : m > 0 ? Math.atan2(I.wx, I.wz) : h; I.up = !!this.up; I.hold = !!(H.fire || hand); this.up = false; if (!I.hold) this.ax = this.ay = 0;
+    const I = this.I, T = this.tapped, H = this.held, y = this.sy / UP, m = clamp((Math.hypot(this.sx, this.sy) - 0.14) / 0.8, 0, 1), l = Math.hypot(this.sx, y) || 1, hand = !!this.g?.aim; I.mag = m; I.wx = (this.sx + y) / l * S * (m ? 1 : 0); I.wz = (y - this.sx) / l * S * (m ? 1 : 0); I.run = m > 0.92; const drag = !!(this.ax || this.ay) && (H.fire || hand || this.up); I.auto = !drag; I.aimAng = drag ? heading(this.ax, this.ay) : m > 0 ? Math.atan2(I.wx, I.wz) : h; I.up = !!this.up; I.hold = !!(H.fire || hand); this.up = false; if (!I.hold) this.ax = this.ay = 0;
     { const n = performance.now(), g = this.g, s = this.s; I.press = null; if (this.lob && !this.lb) { if (g && !g.aim && g.far < 12 && n - g.t > 330) this.lb = { id: g.id, x: g.x, y: g.y, x0: g.x, y0: g.y, t: n }; else if (this.lob > 1 && this.id !== null && !s.asked && s.far < 12 && n - s.t > 190) { s.asked = true; I.press = { x: s.x, y: s.y }; } } I.lob = this.lb ? { x: this.lb.x, y: this.lb.y, k: this.full(this.lb) } : null; I.toss = this.out || null; this.out = null; }
     I.tap = this.tap || null; I.flick = this.flick ?? null; I.quick = !!this.quick; I.saved = false; this.tap = this.flick = null; this.quick = false;
     I.fire = !!(H.fire || T.fire || hand); I.roll = !!T.roll || I.flick !== null; I.enter = !!T.car; I.hb = !!H.drift; I.boost = !!H.boost; I.gas = I.rev = false; I.use = !!T.use; I.swap = !!T.swap; I.rage = !!T.rage; I.eye = !!T.eye; I.pick = Object.keys(T).find((k) => k.startsWith('k:'))?.slice(2) || null; this.tapped = {}; return I;

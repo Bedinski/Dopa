@@ -260,7 +260,7 @@ export class Gfx {
     if (was?.up && late) { this.wait = Math.min(7200, (this.wait || 900) * 2); this.fit(was.s); return; }
     if (was && !was.up && late && this.avg > was.avg * 0.94 && ++this.dud >= 3) { this.goal = this.avg * 1.12; this.dud = 0; if (this.avg > 25 && gap < 25) this.onTired?.(); this.fit(Math.min(1, was.top)); return; }
     if (was && !was.up && this.avg <= was.avg * 0.94) this.dud = 0;
-    if (late && s > 0.55) { this.trial = { s, avg: this.avg, top: was && !was.up ? was.top : s }; this.dud ||= 0; this.fit(Math.max(0.55, s - 0.12)); } else if (late && this.q.ao) { this.q.ao = false; this.settle = 0; this.resize(); } else if (late && this.avg > 25 && gap < 25) { this.settle = 0; this.onTired?.(); } else if (!late && s < 1 && this.settle > (this.wait || 900)) { this.trial = { s, up: true }; this.fit(Math.min(1, s + 0.12)); }
+    if (late && s > 0.55) { this.trial = { s, avg: this.avg, top: was && !was.up ? was.top : s }; this.dud ||= 0; this.fit(Math.max(0.55, s - 0.12)); } else if (late && this.q.ao) { this.q.ao = false; this.settle = 0; this.resize(); } else if (late && this.avg > 25 && gap < 25) { this.settle = 0; this.onTired?.(); } else if (!late && s < 1 && this.settle > (this.wait || this.brisk || 900)) { this.trial = { s, up: true }; this.fit(Math.min(1, s + 0.12)); }
   }
   fit(s) { this.settle = 0; this.scale = s; this.resize(); }
 }

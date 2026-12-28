@@ -39,9 +39,9 @@ export class Bench {
   async shot(name) { if (!this.shots) return; await mkdir(join(ROOT, 'test/out'), { recursive: true }); await this.page.evaluate(() => window.T?.draw()); await this.page.screenshot({ path: join(ROOT, 'test/out', `${this.suite}-${name}.png`) }); }
 }
 
-/** open the game on a phone of the given size, stopped, ready to be stepped by hand */
-export async function open(browser, base, { size = [390, 844], query = '', live = false, storage = null, bench = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), page = await ctx.newPage(), errors = [];
+/** open the game on a phone of the given size, or on a computer with a mouse, stopped, ready to be stepped by hand */
+export async function open(browser, base, { size = [390, 844], query = '', live = false, storage = null, bench = true, pc = false, dpr = 1 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(pc ? {} : { hasTouch: true, isMobile: true }), deviceScaleFactor: dpr }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack || '').split('\n').slice(1, 3).join(' ').trim()}`)); page.on('console', (m) => { if (m.type() === 'error' && !/swiftshader|GPU stall|WebGL/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
   if (storage) await page.addInitScript((s) => { if (!sessionStorage.primed) { sessionStorage.primed = 1; for (const k in s) localStorage.setItem(k, s[k]); } }, storage);
   await page.goto(`${base}index.html?test=1&dpr=1${query}`); await page.waitForFunction(() => window.G, null, { timeout: 60000 }); if (bench) { if (!live) await page.evaluate(() => { G.loop = () => {}; }); await page.addScriptTag({ url: base + 'test/page.js', type: 'module' }); await page.waitForFunction(() => window.T); }

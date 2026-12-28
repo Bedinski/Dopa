@@ -23,4 +23,9 @@ export function makeRng(seed) {
 export const rnd = makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
 /** a binary asset packed by tools/pack.mjs, as an ArrayBuffer */
 export async function asset(name) { const s = atob((await import(`../assets/${name}.js`)).default), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
+/** the glass in the units the interface is drawn in. On a big monitor one of those is more than one pixel of the browser */
+export const view = { s: 1, get w() { return innerWidth / this.s; }, get h() { return innerHeight / this.s; }, box(e) { const r = e.getBoundingClientRect(), s = this.s; return { left: r.left / s, right: r.right / s, top: r.top / s, bottom: r.bottom / s, width: r.width / s, height: r.height / s }; } };
+export const S2 = Math.SQRT1_2;
+/** how steeply the camera looks down, and how much of a metre on the ground is left of it on the way up the screen */
+export const TILT = 0.86, UP = Math.sin(TILT);
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');

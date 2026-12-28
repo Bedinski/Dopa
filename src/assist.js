@@ -1,7 +1,7 @@
 // Simple controls: one thumb moves, the game does the rest. It picks the gun, shoots back, saves you when it gets tight and
 // drifts. Tapping the city itself works in both modes: tap somebody to go for them, a car to take it, the ground to run there.
 // Hold still on an enemy to throw something at them (toss.js).
-import { dist, wrapA } from './util.js';
+import { dist, view, wrapA } from './util.js';
 
 export const simple = (G) => G.save.set.ctl !== 'full';
 /** plain-language help for people playing with the simple controls */
@@ -19,7 +19,7 @@ function pick(G, f) {
 /* ---------- tapping the city ---------- */
 /** what is under the finger: people first, enemies before strangers, then cars, then the ground */
 export function under(G, x, y, self) {
-  const s = G.sim, P = s.player, cam = G.gfx.camera, v = cam.position.clone(), W = innerWidth, H = innerHeight; let best = null, bd = 1;
+  const s = G.sim, P = s.player, cam = G.gfx.camera, v = cam.position.clone(), W = view.w, H = view.h; x /= view.s; y /= view.s; let best = null, bd = 1;
   const at = (o, up, rx, ry, k, kind) => { v.set(o.x, (o.y || 0) + up, o.z).project(cam); const dx = ((v.x + 1) / 2 * W - x) / rx, dy = ((1 - v.y) / 2 * H - y) / ry, d = Math.hypot(dx, dy) * k; if (d < bd) { bd = d; best = { kind, o }; } }, px = H / (G.cam.H || 26);
   if (!s.room || s.room.shop || s.room.brawl) { for (const p of s.peds) if (!p.dead && !p.room === !s.room && p.role !== 'crew' && p.role !== 'host' && s.inView(p.x, p.z, 1)) { const foe = s.isFoe(p); at(p, 0.95, foe ? 40 : 28, foe ? 52 : 40, foe ? 0.6 : 0.8, foe ? 'foe' : 'who'); } if (!s.room) for (const c of s.cars) if (!c.dead && c !== P.car && s.inView(c.x, c.z, 2)) at(c, 0.7, Math.max(26, c.model.hl * px * 0.8), Math.max(26, c.model.hl * px * 0.7), 1, (c.role === 'cop' && s.stars > 1) || c.target ? 'foe' : 'car'); }
   { const D = G.dog; if (D?.save && D.root.visible) at({ x: D.x, y: D.y, z: D.z }, 0.6, 30, 30, 0.9, 'dog'); } if (self && !P.dead) at(P.car || P, 0.9, 24, 38, 1.15, 'me'); if (best) return best; v.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(cam).sub(cam.position); const k = (P.y - cam.position.y) / v.y; return { kind: 'ground', o: { x: cam.position.x + v.x * k, z: cam.position.z + v.z * k } };

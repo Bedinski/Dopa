@@ -36,7 +36,7 @@ export default {
   },
   async 'they notice you: a gun, blood, the dog, and what you did'(t) {
     const count = (L, re) => L.filter((q) => !q.me && re.test(q.line)).length, base = { x: 62, z: 30, hour: 14, save: { story: 3, rep: 0 } }, calm = await listen(t, { ...base, seed: 7 }), gun = await listen(t, { ...base, seed: 7, w: 'pistol', guns: { pistol: 50 } }), shop = await listen(t, { ...base, seed: 7, news: { shop: { shop: 'Karat & Sons' } } }), re = /gun|put that away|waistband|somebody here has|wallet|point that|loaded|trigger|die by|big gun|prepared|scaring/i;
-    t.eq(count(calm, re), 0, 'empty hands, no word about a gun'); t.more(count(gun, re), 0, 'a gun gets noticed'); t.eq(count(calm, /Karat/), 0, 'no robbery, no news'); t.more(count(shop, /Karat/), 1, 'a robbery is the talk of the street');
+    t.eq(calm.filter((q) => !q.me && re.test(q.line)).map((q) => q.line), [], 'empty hands, no word about a gun'); t.more(count(gun, re), 0, 'a gun gets noticed'); t.eq(count(calm, /Karat/), 0, 'no robbery, no news'); t.more(count(shop, /Karat/), 1, 'a robbery is the talk of the street');
   },
   async 'conversations are heard from the first word, one at a time'(t) {
     const r = await t.game(async (T) => { const { CHATS, ROWS } = await import('/src/talk.js'), G = T.G, L = [], say = G.ui.say, P = T.P, strip = (q) => q.slice(q.indexOf('|') + 1), where = {}; for (const c of [...Object.values(CHATS).flat(), ...ROWS]) c.forEach((l, i) => (where[strip(l)] ||= []).push([c, i])); let n = 0, broken = [], over = 0;

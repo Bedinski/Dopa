@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { WEAPONS } from './sim.js';
 import { fire, weight, hit as landed } from './perks.js';
-import { dist, clamp } from './util.js';
+import { dist, clamp, view } from './util.js';
 
 const PARTS = { head: 'Head', body: 'Torso', armL: 'LowerArmL', armR: 'LowerArmR', legL: 'LowerLegL', legR: 'LowerLegR' }, KEYS = Object.keys(PARTS), GUNS = ['pistol', 'smg', 'shotgun'];
 const SLOW = 0.2, MIN = 0.3, GAP = 46, _v = new THREE.Vector3();
@@ -34,12 +34,12 @@ export class Eye {
     if ((this.beat -= dt) <= 0) { this.beat = 0.85 - 0.35 * (1 - this.k); G.audio.thump(); G.buzz(8); }
     if (T.dead || T.gone || T.gibbed || (T.tame && this.shots && !I.tap)) { if (this.hold <= 0) this.hold = T.tame && !T.dead ? 0.9 : 0.6; if ((this.hold -= dt) <= 0) { const n = this.next(); if (!n) return this.stop(); this.look(n); T = n; G.audio.swish(); } }
     if (this.k <= 0) { this.k = 0; return this.stop(); } if (P.guns[P.w] <= 0 || !GUNS.includes(P.w)) { const g = GUNS.find((w) => P.guns[w] > 0); if (!g) return this.stop(); P.w = g; }
-    P.h = Math.atan2(T.x - P.x, T.z - P.z); P.hunt = T; P.aimT = 0.3; if (I.tap) this.tap(I.tap.x, I.tap.y); I.tap = null; if (this.on) G.zoom = { x: this.T.x, z: this.T.z, H: innerWidth < innerHeight ? 5.8 : 4.6, up: -0.09, eye: true };
+    P.h = Math.atan2(T.x - P.x, T.z - P.z); P.hunt = T; P.aimT = 0.3; if (I.tap) this.tap(I.tap.x / view.s, I.tap.y / view.s); I.tap = null; if (this.on) G.zoom = { x: this.T.x, z: this.T.z, H: innerWidth < innerHeight ? 5.8 : 4.6, up: -0.09, eye: true };
   }
   /** the closest part under the finger, or somebody else entirely */
   tap(x, y) {
     let b = null, bd = 95; if (!this.T.dead) for (const k of KEYS) { const q = this.at[k]; if (!q) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; b = k; } }
-    const s = this.G.sim, cam = this.G.gfx.camera; let o = null, od = Math.min(bd, 60); for (const p of s.peds) if (p !== this.T && this.can(p)) { _v.set(p.x, p.y + 1.1, p.z).project(cam); const d = Math.hypot((_v.x + 1) / 2 * innerWidth - x, (1 - _v.y) / 2 * innerHeight - y) * 0.8; if (d < od) { od = d; o = p; } }
+    const s = this.G.sim, cam = this.G.gfx.camera; let o = null, od = Math.min(bd, 60); for (const p of s.peds) if (p !== this.T && this.can(p)) { _v.set(p.x, p.y + 1.1, p.z).project(cam); const d = Math.hypot((_v.x + 1) / 2 * view.w - x, (1 - _v.y) / 2 * view.h - y) * 0.8; if (d < od) { od = d; o = p; } }
     if (o) { this.look(o); this.G.audio.click(); } else if (b) this.shoot(b);
   }
   shoot(k) {
@@ -53,10 +53,11 @@ export class Eye {
   }
   /** after everything has moved: put the marks where the body parts are now, never closer together than a fingertip */
   draw(cam) {
-    if (!this.on || !this.T) return; const T = this.T, A = T.actor, W = innerWidth, H = innerHeight, L = [];
+    if (!this.on || !this.T) return; const T = this.T, A = T.actor, W = view.w, H = view.h, L = [];
     for (const k of KEYS) { const cut = T.dead || A.cut[k], d = this.dots[k]; d.style.opacity = cut ? 0 : 1; this.at[k] = null; if (cut) continue; A.bones[PARTS[k]].getWorldPosition(_v); if (k === 'head') _v.y += 0.12; _v.project(cam); L.push(this.at[k] = [(_v.x + 1) / 2 * W, (1 - _v.y) / 2 * H, k === 'body' ? 0 : k === 'head' ? 0.25 : 1]); }
     for (let n = 0; n < 4; n++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const p = L[i], q = L[j]; let x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y); if (l >= GAP) continue; if (l < 2) { x = i % 2 ? 1 : -1; y = 0.4; l = 1.08; } const m = (GAP - l) / l / (p[2] + q[2]); p[0] -= x * m * p[2]; p[1] -= y * m * p[2]; q[0] += x * m * q[2]; q[1] += y * m * q[2]; }
     for (const k of KEYS) { const q = this.at[k]; if (q) this.dots[k].style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`; }
+    const C = this.G.pc; if (C.on) { let b = null, bd = 95; for (const k of KEYS) { const q = this.at[k], d = q ? Math.hypot(q[0] - C.mx / view.s, q[1] - C.my / view.s) : 99; if (d < bd) { bd = d; b = k; } } for (const k of KEYS) this.dots[k].classList.toggle('hot', k === b); }
   }
   /** how narrow the world has become, for the picture: comes fast, leaves slowly */
   tunnel(dt) { this.fade = clamp(this.fade + (this.on ? dt * 5 : -dt * 1.6), 0, 1); return this.fade; }

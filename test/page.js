@@ -1,8 +1,9 @@
 // Runs inside the game. Everything a test needs to set a scene, play it at any speed and look at what happened.
-import { rnd } from '../src/util.js';
+import { rnd, UP } from '../src/util.js';
 import { voice, hush } from '../src/moment.js';
 import { today } from '../src/hustle.js';
 import { randomLook, LOOKS } from '../src/people.js';
+import { KEYS } from '../src/pc.js';
 
 const G = window.G, s = G.sim, P = s.player, wait = (ms) => new Promise((r) => setTimeout(r, ms)), $$ = (q) => [...document.querySelectorAll(q)];
 const seen = () => new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : 1), set: () => true });
@@ -37,14 +38,14 @@ const T = window.T = {
   hit(p, kind, d, o = {}) { const a = Math.atan2(p.x - P.x, p.z - P.z); p.last = { t: s.t, kind, dx: Math.sin(a), dz: Math.cos(a), ...o }; s.gore.hit(p.x, 1.3, p.z, Math.sin(a), Math.cos(a)); s.hurtPed(p, d, P); },
   cut: (p) => Object.keys(p.actor.cut),
   /** labels of the round buttons on screen */
-  buttons: () => $$('#btns button').map((b) => b.textContent.trim()).filter(Boolean),
+  buttons: () => $$('#btns button,#btns .do span,#btns .side p span').map((b) => b.textContent.trim()).filter(Boolean),
   /** press one by its label, like a thumb would. False when it is not there */
-  press(label) { const b = $$('#btns button').find((q) => q.textContent.trim().startsWith(label)); if (!b) return false; G.input.tapped[b.dataset.act] = true; return true; },
+  press(label) { const k = G.pc.on && $$('#btns p').find((q) => q.querySelector('span').textContent.startsWith(label))?.querySelector('kbd').textContent; if (k) { for (const q in KEYS) if (G.pc.name(q) === k) G.pc.hit.add(G.pc.bind(q)); if (/^Right/.test(k)) G.pc.turn = 1; if (k === 'Click') G.pc.shot = true; return true; } const b = $$('#btns button').find((q) => q.textContent.trim().startsWith(label)); if (!b) return false; G.input.tapped[b.dataset.act] = true; return true; },
   /** the yellow button */
   offer: () => { const e = document.querySelector('#use'); return e.classList.contains('on') ? e.textContent : null; },
   use() { if (!T.offer()) return false; G.input.tapped.use = true; return true; },
   /** the stick, as a compass heading */
-  stick(a, k = 1) { if (a === null) { G.input.sx = G.input.sy = 0; return; } const x = Math.sin(a), z = Math.cos(a); G.input.sx = (x - z) * 0.7071 * k; G.input.sy = (x + z) * 0.7071 * 0.86 * k; },
+  stick(a, k = 1) { if (a === null) { G.input.sx = G.input.sy = 0; return; } const x = Math.sin(a), z = Math.cos(a); G.input.sx = (x - z) * 0.7071 * k; G.input.sy = (x + z) * 0.7071 * UP * k; },
   to: (o) => Math.atan2(o.x - P.x, o.z - P.z), dist: (o) => Math.hypot(o.x - P.x, o.z - P.z),
   /** answers on screen during a scene */
   answers: () => $$('#cine .asks button').map((b) => b.textContent), rows: () => $$('#sheet .row').map((b) => b.textContent),

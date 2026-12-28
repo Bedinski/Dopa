@@ -1,6 +1,6 @@
 // The part of the casino you play with one thumb. One panel for every game: the table on top, your bet in the middle, big
 // buttons at the bottom, and never more than two taps to a wager. The rules are in games.js, the pictures in art.js.
-import { clamp, rnd, money, TAU } from './util.js';
+import { clamp, rnd, money, TAU, view } from './util.js';
 import { speak } from './moment.js';
 import * as R from './games.js';
 import { symbol, picture, cardEl, dieEl, gatorHead, canvas, word, disc } from './art.js';
@@ -13,7 +13,7 @@ const LANE = ['#ff5a4a', '#ffc83a', '#5fd08a', '#5fb0ff', '#ff7ad0', '#f4efe4'];
 
 export class Tables {
   constructor(G) {
-    this.G = G; const e = this.e = el('div'); e.id = 'table'; e.innerHTML = '<header><div><b></b><small></small></div><button class="cheat" hidden><span></span><i><u></u></i></button><button class="how" aria-label="Rules">?</button><button class="x" aria-label="Leave">&times;</button></header><div class="stage"></div><p class="msg"></p><div class="bet"><button aria-label="Less">&minus;</button><div><small></small><b></b></div><button aria-label="More">+</button></div><div class="acts"></div><div class="help"></div>'; document.body.append(e);
+    this.G = G; const e = this.e = el('div'); e.id = 'table'; e.innerHTML = '<header><div><b></b><small></small></div><button class="cheat" hidden><span></span><i><u></u></i></button><button class="how" aria-label="Rules">?</button><button class="x" aria-label="Leave">&times;</button></header><div class="stage"></div><p class="msg"></p><div class="bet"><button aria-label="Less">&minus;</button><div><small></small><b></b></div><button aria-label="More">+</button></div><div class="acts"></div><div class="help"></div>'; document.querySelector('#ui').append(e);
     const q = (s) => e.querySelector(s); Object.assign(this, { stage: q('.stage'), msgE: q('.msg'), betE: q('.bet'), actsE: q('.acts'), helpE: q('.help'), cheatE: q('.cheat'), todo: [], speed: 1, eye: 0 }); new ResizeObserver(() => { this.box = null; }).observe(e); q('.x').onclick = () => this.leave(); q('.how').onclick = () => this.help(!this.helpE.classList.contains('on')); this.helpE.onclick = () => this.help(false); this.cheatE.onclick = () => this.cheat(); const [a, b] = this.betE.querySelectorAll('button'); a.onclick = () => this.step(-1); b.onclick = () => this.step(1); this.stage.addEventListener('click', () => { if (this.busy) this.speed = 4; });
   }
   /** what the house remembers about you */
@@ -27,8 +27,8 @@ export class Tables {
     const G = this.G, P = G.sim.player; this.id = id; this.key = o.id || id; this.o = o; this.todo.length = 0; this.busy = false; this.speed = 1; this.sum = 0; this.rounds = 0; this.help(false); this.stage.replaceChildren(); this.stage.className = 'stage ' + id; this.say(''); this.ladder = R.LADDER.filter((n) => n <= this.max); this.bet = clamp(this.S.bets[this.key] || (this.max > 500 ? 100 : 25), this.ladder[0], this.max); this.label = 'Bet'; if (o.at) { P.x = o.at[0]; P.z = o.at[1]; P.h = o.h ?? Math.PI; P.vx = P.vz = 0; } G.mode('table'); G.audio.ui(); this.e.classList.add('on'); this.game = new GAMES[id](this, o); this.top(); this.fit(); this.game.idle(); this.talk('hi'); G.zoom = { x: o.look[0], z: o.look[1], k: id === 'slots' ? 0.4 : 0.48, up: 0, side: 0 }; this.aim();
   }
   /** keep the table in the part of the glass the panel leaves free */
-  aim() { const Z = this.G.zoom; if (!Z || !this.on) return; const r = this.box ||= [this.e.offsetWidth, this.e.offsetHeight], wide = innerWidth > innerHeight; Z.up = wide ? 0 : r[1] / innerHeight / 2; Z.side = wide ? r[0] / innerWidth / 2 : 0; }
-  fit() { const wide = innerWidth > innerHeight; this.e.classList.toggle('wide', wide); this.e.classList.toggle('low', innerHeight < 740); const w = wide && this.on ? this.e.offsetWidth : 0, L = document.documentElement.classList.contains('left'); this.G.ui.pad = [L ? w : 0, L ? 0 : w]; this.box = null; this.game?.fit?.(); }
+  aim() { const Z = this.G.zoom; if (!Z || !this.on) return; const r = this.box ||= [this.e.offsetWidth, this.e.offsetHeight], wide = innerWidth > innerHeight; Z.up = wide ? 0 : r[1] / view.h / 2; Z.side = wide ? r[0] / view.w / 2 : 0; }
+  fit() { const wide = innerWidth > innerHeight; this.e.classList.toggle('wide', wide); this.e.classList.toggle('low', view.h < 740); const w = wide && this.on ? this.e.offsetWidth : 0, L = document.documentElement.classList.contains('left'); this.G.ui.pad = [L ? w : 0, L ? 0 : w]; this.box = null; this.game?.fit?.(); }
   /** the cross in the corner. A hand you are in is played out at once, nobody loses money to a button */
   leave() { const G = this.G; if (!this.on) return; this.game.quit?.(); this.close(); G.mode('play'); G.audio.ui(); G.store(); }
   close() { const s = this.sum; this.game = null; this.todo.length = 0; this.e.classList.remove('on'); this.G.zoom = null; this.G.ui.pad = null; for (const q of this.G.ui.bub || []) q.t = Math.min(q.t, 1.2); if (this.rounds) this.G.xp(Math.min(30, 2 + this.rounds)); return s; }
@@ -37,10 +37,10 @@ export class Tables {
   after(t, f) { this.todo.push([t, f]); }
   tick(dt) { if (!this.on) return; this.aim(); this.eye = Math.max(0, this.eye - dt * 0.006); let k = dt * this.speed; if (this.G.fast) k = dt; for (let i = 0; i < this.todo.length; i++) this.todo[i][0] -= k; for (;;) { const i = this.todo.findIndex((q) => q[0] <= 0); if (i < 0) break; this.todo.splice(i, 1)[0][1](); if (!this.on) return; } this.game.tick?.(k); if (this.eyeS !== (this.eyeS = Math.round(this.eye * 40))) this.eyeBar(); }
   top() { const [b, s] = this.e.querySelectorAll('header b, header small'); b.textContent = this.game.name; s.textContent = `${money(this.G.funds)}${this.sum ? `  ${this.sum > 0 ? '+' : '−'}${money(Math.abs(this.sum))}` : ''}`; s.className = this.sum > 0 ? 'up' : ''; }
-  say(t, c = '') { this.msgE.textContent = t; this.msgE.className = 'msg ' + c; }
+  say(t, c = '') { this.msgE.textContent = this.G.ui.w(t); this.msgE.className = 'msg ' + c; }
   /** something the dealer cannot keep to themselves */
   talk(k, p = 0.8) { const G = this.G, D = this.o.npc, L = DEAL[this.id]?.[k] || DEAL.all[k]; if (!D || D.gone || !L || rnd() > p || G.sim.t + this.rounds < (this.hush || 0)) return; G.ui.say(D, speak(G, L), 2.6); }
-  acts(L) { this.actsE.replaceChildren(...L.filter(Boolean).map((a) => { const b = el('button', a.cls || '', a.t); if (a.sub) b.append(el('small', '', a.sub)); b.disabled = !!a.no; b.onclick = () => { if (a.no) return; this.G.audio.ui(); a.fn(); }; return b; })); this.actsE.dataset.n = this.actsE.children.length; this.cheatShow(); }
+  acts(L) { this.actsE.replaceChildren(...L.filter(Boolean).map((a) => { const b = el('button', a.cls || '', a.t); if (a.sub) b.append(el('small', '', this.G.ui.w(a.sub))); b.disabled = !!a.no; b.onclick = () => { if (a.no) return; this.G.audio.ui(); a.fn(); }; return b; })); this.actsE.dataset.n = this.actsE.children.length; this.cheatShow(); }
   /** the bet row. false hides it */
   bets(on = true, label = 'Bet', list) { this.betE.classList.toggle('off', !on); this.label = label; this.list = list || this.ladder; if (list && !list.includes(this.bet)) this.bet = list.filter((n) => n <= Math.max(this.G.funds, list[0])).pop(); this.betE.querySelector('small').textContent = label; this.betE.querySelector('b').textContent = money(this.bet); const [a, , b] = this.betE.children; a.disabled = this.bet <= this.list[0]; b.disabled = this.bet >= this.list[this.list.length - 1]; }
   step(d) { const L = this.list, i = L.indexOf(this.bet), n = L[clamp((i < 0 ? 0 : i) + d, 0, L.length - 1)]; if (n === this.bet) return; this.bet = n; this.S.bets[this.key] = n; this.G.audio.click(); this.bets(true, this.label, this.list); this.game.wager?.(); if (n === this.max && d > 0 && this.tier < 3 && !this.list.includes(BUY[0])) this.say(`Table limit. ${R.TIERS[this.tier + 1].name}s bet more`); }
@@ -140,7 +140,7 @@ class Roulette {
   risk() { return this.total; }
   quit() { const T = this.T; if (this.t === undefined || this.ended) return; const b = R.paid(this.bets, this.n); T.back(b); T.S.net += b - this.total; }
   forfeit() { this.bets = {}; }
-  rules() { return [el('h3', '', 'Guess where the ball lands'), el('p', '', 'Tap a spot to put your chip on it. Tap again for more.'), el('p', '', 'Colors, odd, even and halves double your money. Thirds pay three times. A single number pays 36 times.'), el('p', '', 'Zero is green, and it belongs to the house.')]; }
+  rules() { return [el('h3', '', 'Guess where the ball lands'), el('p', '', this.T.G.ui.w('Tap a spot to put your chip on it. Tap again for more.')), el('p', '', 'Colors, odd, even and halves double your money. Thirds pay three times. A single number pays 36 times.'), el('p', '', 'Zero is green, and it belongs to the house.')]; }
 }
 
 /* ---------- dice ---------- */
@@ -225,7 +225,7 @@ class Race {
   trick() { return !this.T.busy && !this.dope[this.pick] ? 'Dope it' : null; }
   cheat() { const T = this.T, bag = T.G.trade.bag, k = Object.keys(bag).filter((q) => bag[q] > 0 && DOPE[q]).sort((a, b) => bag[b] - bag[a])[0]; if (!k) { T.say('You need some product on you', 'bad'); T.G.audio.click(); return false; } bag[k]--; this.dope[this.pick] = 2.6; T.say(`${this.L[this.pick].name} just had some ${DOPE[k].name.toLowerCase()}`, 'good'); this.show(); }
   quit() { const T = this.T; if (this.t !== undefined && !this.ended) { const b = this.order[0] === this.pick ? T.bet * this.L[this.pick].odds : 0; T.back(b); T.S.net += b - T.bet; } }
-  rules() { return [el('h3', '', 'Pick the one that is hungriest'), el('p', '', 'Tap a gator, set your bet, race. Only first place pays.'), el('p', '', 'The number on the right is what your bet is multiplied by. Long shots pay more because they are bad at this.')]; }
+  rules() { return [el('h3', '', 'Pick the one that is hungriest'), el('p', '', this.T.G.ui.w('Tap a gator, set your bet, race. Only first place pays.')), el('p', '', 'The number on the right is what your bet is multiplied by. Long shots pay more because they are bad at this.')]; }
 }
 
 /* ---------- the free wheel ---------- */

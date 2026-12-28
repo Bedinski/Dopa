@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dopa City</title>
-<meta name="claude:search" content="Dopa City: an isometric open-world crime game for phones. Steal cars, build heat for bigger payouts, loot rare gear, level up, lose the police, bank the cash and buy up the city.">
+<meta name="claude:search" content="Dopa City: an isometric open-world crime game for phones and computers. Steal cars, build heat for bigger payouts, loot rare gear, level up, lose the police, bank the cash and buy up the city.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#120d10">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,6 +16,7 @@
 <canvas id="c"></canvas>
 <div id="zone"></div>
 <div id="stick"><i></i></div>
+<div id="ui">
 <div id="hud">
   <button id="map" aria-label="Open map"><canvas width="224" height="224"></canvas><span id="district"></span></button>
   <button id="phone" aria-label="Phone"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zM10 18.500h4"/></svg><b></b></button>
@@ -46,6 +47,7 @@
 <div id="sheet"><div class="card"><header><button class="bk" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2></h2><button class="x" aria-label="Close">&times;</button></header><div class="scroll"></div></div></div>
 <div id="title"><div class="t"><h1>Dopa<br>City</h1><p>Heat pays. Bank it before they catch you.</p></div><div class="go"><div id="load"><u></u></div><button id="play" hidden>Play</button><button id="fresh" hidden>New game</button></div></div>
 <div id="fade"></div>
+</div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

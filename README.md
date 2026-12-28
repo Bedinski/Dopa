@@ -1,6 +1,6 @@
 # Dopa City
 
-An isometric open-world crime game for phones. Plain ES modules and three.js, no build step. Contains violence, blood, strong language and drug references.
+An isometric open-world crime game for phones and computers. Plain ES modules and three.js, no build step. Contains violence, blood, strong language and drug references.
 
 **The loop:** cause trouble, earn dirty cash, and let your wanted stars multiply every payout. Then lose the police and bank it. Get busted and the dirty cash is gone (half of it once you are a Shot Caller); get killed and you drop a quarter. Failing a job never costs cash. Banked money buys guns, upgrades and four businesses. Finish the eight story jobs and own every business to take the city. After the story, the arrow leads to the next business you can afford, or to a job that helps pay for it.
 
@@ -30,7 +30,7 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 
 ## Run it
 
-Any static server works, for example `python3 -m http.server`, then open the address on a phone. Every push also deploys to GitHub Pages through `.github/workflows/pages.yml`.
+Any static server works, for example `python3 -m http.server`, then open the address on a phone or a computer. Every push also deploys to GitHub Pages through `.github/workflows/pages.yml`.
 
 ## Street people
 
@@ -53,6 +53,8 @@ Every line lives in `src/talk.js` (the street), `src/script.js` (phone calls, ba
 A line can ask for its moment with tags in front: `'night,beach|Beach is better at night.'` only comes up at night on the beach. `src/moment.js` knows the tags: time, weather, neighbourhood, who you are to people, what you carry, blood, the dog, shots and killings nearby, whose corner this is, how far the story is, and the last few minutes of news (a robbed shop, the casino, a corner, a big chase). `{shop}` and friends are filled in from that news. Conversations between strangers start when you are close enough to listen, run from the first word to the last, and only one plays at a time. `test/talk.test.mjs` fails when a line is too long, is there twice, mentions rain without asking for rain, or turns up at the wrong moment.
 
 ## Controls
+
+### On a phone
 
 One thumb is enough. The street itself is the button.
 
@@ -224,7 +226,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 ## Tests
 
-`npm install && npx playwright install chromium && npm test` runs the whole game in a real browser: every system, a full story played by a bot that can only do what a thumb can, six phone sizes, old and broken saves, and speed. It takes about three minutes.
+`npm install && npx playwright install chromium && npm test` runs the whole game in a real browser: every system, a full story played by a bot that can only do what a thumb can, six phone sizes, two computer screens, real keys and a real mouse, old and broken saves, and speed. It takes about three minutes.
 
 `node test/run.mjs heist` runs one file, `--only "words"` one test, `--shots` keeps pictures in `test/out`, `--list` shows everything there is. A test gets the running game as `T` (`test/page.js`): `T.fresh()` for a clean street, `T.run(2)` for two seconds of play, `T.press('Rob')` for a button.
 
@@ -260,6 +262,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/maim.js` | What people do with parts missing: fifteen ways of moving, wounds, headless steps |
 | `src/bones.js` | Small helpers to pose a body by hand |
 | `src/eye.js` | Focus: slow time, zoom in, pick a body part |
+| `src/pc.js` | Keyboard, mouse, menus without a finger, interface size on big screens |
 | `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |
 | `src/life.js`, `src/talk.js`, `src/moment.js` | Street people: who they are, what they do and say, robbing and threatening. What is true right now, so a line fits |
@@ -280,11 +283,36 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 City, vehicles, props, textures, music and sound are all made in code.
 
+### On a computer
+
+The game notices a mouse or a keyboard by itself. Touch a touchscreen and the thumb controls come back.
+
+| Key | On foot | Driving |
+|---|---|---|
+| W A S D or arrows | Move. Two keys together follow the street | Gas, brake and reverse, steer |
+| Mouse | Aim. What is under the pointer is what you hit | Aim out of the window |
+| Left click | Hit or shoot, hold to keep firing | The same |
+| Right click | Focus: slow time and pick a body part | |
+| Wheel, 1 to 5 | Change gun | The same |
+| Shift | Sprint | Boost |
+| Space | Dodge roll | Handbrake |
+| E | Whatever the yellow sign says: talk, buy, enter, sell | The same |
+| F | Get in | Get out |
+| R, T, C, V, X, Z | Rob, threaten or warn, grab, kneecap, execute, let go | |
+| G | Hold to aim a throw, let go to throw | |
+| Q | Rampage | The same |
+| Tab, I, H, M | Phone, bag, pockets, map and settings | The same |
+| N, B | | Next station, camera distance (B works on foot too) |
+
+The keys for robbing, grabbing and the rest only appear when there is somebody to use them on. Every key can be changed under Keys in the menu, and driving can be switched to "point where you want to go". Menus work with the mouse or with arrows, Enter and Esc, answers with the number keys, table games with Space.
+
+The interface keeps the same share of the screen on a laptop and on a 4K monitor, drawn at the full resolution of each. `src/pc.js` has all of it: keys, mouse, menus, sizes and the wording. It fills in the same frame of input that `src/input.js` fills in for thumbs, so the rest of the game does not know the difference.
+
 ## Performance
 
 - **Draw calls:** each prop shape is one instanced mesh for the whole city, holding only what is on screen (`Field` in `src/city.js`). Building shadows are a single merged mesh.
 - **People:** about a third of the original triangles on screen, a tenth in shadows and outlines. Anyone off screen or fully behind a building is not animated or drawn.
 - **Simulation:** people and cars are kept sorted by position (`chart()` in `src/sim.js`), so each check only looks at close neighbours.
-- **Resolution:** `adapt()` in `src/gfx.js` lowers it when a phone falls behind and raises it again when that did not help or is no longer needed.
+- **Resolution:** `adapt()` in `src/gfx.js` lowers it when a device falls behind and raises it again when that did not help or is no longer needed. A 4K screen starts a little lower and climbs within seconds if the graphics card keeps up.
 
-**Battery.** The game draws only what is worth drawing: at least 60 pictures a second in action (on a 120 Hz screen, exactly 60 instead of 120), 30 when you stand still with nobody after you or watch a scene, and none while a menu is open. Settings has Balanced, Smooth (as fast as the screen goes) and Saver (30, softer image, smaller crowds). Balanced switches to Saver under 20% battery on browsers that report the charge. A phone that cannot keep up at its lowest resolution gets a steady 30 for a while.
+**Battery.** The game draws only what is worth drawing: at least 60 pictures a second in action (on a 120 Hz screen, exactly 60 instead of 120), 30 when you stand still with nobody after you or watch a scene, and none while a menu is open. Settings has Balanced, Smooth (as fast as the screen goes) and Saver (30, softer image, smaller crowds). Balanced switches to Saver under 20% battery on browsers that report the charge. A phone that cannot keep up at its lowest resolution gets a steady 30 for a while. A computer on mains power goes up to 144 pictures a second, and its limit stays at 60 or more except in menus.

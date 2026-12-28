@@ -14,7 +14,7 @@ export class Lab {
   get book() { return (this.G.save.book ||= {}); }
   /** effects you have seen with your own eyes */
   get found() { return Object.keys(FX).filter((f) => this.book['=' + f]); }
-  open(id) { const G = this.G, L = G.drugs.list; if (!L.length) { G.pop('Nothing to mix. Buy something first', null, 'bad'); return; } this.id = L.includes(id) ? id : L[0]; this.m = null; if (!this.el) { this.el = $('div'); this.el.id = 'lab'; document.body.append(this.el); } this.on = true; this.new = null; G.mode('pause'); G.audio.ui(); this.el.classList.add('on'); this.draw(); }
+  open(id) { const G = this.G, L = G.drugs.list; if (!L.length) { G.pop('Nothing to mix. Buy something first', null, 'bad'); return; } this.id = L.includes(id) ? id : L[0]; this.m = null; if (!this.el) { this.el = $('div'); this.el.id = 'lab'; document.querySelector('#ui').append(this.el); } this.on = true; this.new = null; G.mode('pause'); G.audio.ui(); this.el.classList.add('on'); this.draw(); }
   close() { if (!this.on) return; this.on = false; this.el.classList.remove('on'); this.G.mode('play'); this.G.store(); this.done?.(); this.done = null; }
   n(id = this.id) { return this.G.trade.bag[id] || 0; }
   /** what you already know about tipping this in: an effect, '' for unknown, null when it will not go */

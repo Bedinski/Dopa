@@ -17,7 +17,7 @@ export default {
     t.less(r.d, 2.6, 'walked over'); t.eq(r.hp, 40, 'and did not hit them'); t.ok(r.b.includes('Rob'), 'Rob is there'); t.less(h, 40, 'the second tap hits');
   },
   async 'tap a car to get in, tap the ground to walk there'(t) {
-    const H = await hands(t); await scene(t); await val(t, (T) => { window.k = T.s.addCar('sedan', T.P.x + 2, T.P.z - 5, 0.4, { role: 'left' }); }); await H.S(250); await H.tap(...await H.xy('window.k')); await H.S(2600); const car = await val(t, (T) => T.P.car === window.k);
+    const H = await hands(t); await scene(t); await val(t, (T) => { window.k = T.s.addCar('sedan', T.P.x + 1.4, T.P.z - 4.4, 0.4, { role: 'left' }); }); await H.S(250); await H.tap(...await H.xy('window.k')); await H.S(2600); const car = await val(t, (T) => T.P.car === window.k);
     await scene(t); const p = await val(t, (T) => { window.g = { x: T.P.x + 3, z: T.P.z + 3, g: 0 }; return 1; }); await H.S(100); await H.tap(...await H.xy('window.g')); await H.S(1700); const d = await val(t, (T) => T.dist(window.g)); t.ok(p && car, 'driving'); t.less(d, 0.9, 'right where the finger was');
   },
   async 'flick to roll, in the direction of the flick'(t) {
