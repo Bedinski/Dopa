@@ -5,12 +5,14 @@ import { patch, U } from './gfx.js';
 import { mergeGeometries, toCreasedNormals } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { beam, glow } from './textures.js';
 import { clamp, lerp } from './util.js';
+import { carKit, kitKey, NEON } from './carkit.js';
+import { LOOK } from './custom.js';
 
 const CAP = 34; // instances per model
 const interp = (pts, z) => { if (z <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (z <= pts[i][0]) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return b + (d - b) * (z - a) / (c - a); } return pts[pts.length - 1][1]; };
 
 /* light ids: 1 head, 2 tail, 3 siren red, 4 siren blue, 5 always on */
-class Parts {
+export class Parts {
   constructor() { this.g = []; }
   add(g, color, { r = 0.5, m = 0, paint = 0, light = 0 } = {}) {
     g = g.index ? g.toNonIndexed() : g; if (!g.attributes.normal) g.computeVertexNormals(); for (const k in g.attributes) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
@@ -21,7 +23,7 @@ class Parts {
   sides(w, h, d, x, y, z, color, o, rx) { this.box(w, h, d, x, y, z, color, o, rx); return this.box(w, h, d, -x, y, z, color, o, rx); }
   geo() { return mergeGeometries(this.g); }
 }
-const PAINT = { r: 0.32, m: 0.35, paint: 1 }, GLASS = { r: 0.05, m: 0.85 }, TRIM = { r: 0.6, m: 0.1 }, CHROME = { r: 0.18, m: 1 }, RUB = { r: 0.9 };
+export const PAINT = { r: 0.32, m: 0.35, paint: 1 }, GLASS = { r: 0.05, m: 0.85 }, TRIM = { r: 0.6, m: 0.1 }, CHROME = { r: 0.18, m: 1 }, RUB = { r: 0.9 };
 
 function loft(stations, sect) { // stations z[], sect(z)->[[x,y],...] from bottom right edge, over the top, to bottom left
   const pos = [], rows = stations.map((z) => sect(z).map(([x, y]) => [x, y, z])), n = rows[0].length, tri = (a, b, c) => pos.push(...a, ...b, ...c);
@@ -81,18 +83,22 @@ export const MODELS = {
 };
 for (const k in MODELS) { const m = MODELS[k]; m.id = k; m.hw = m.W / 2; m.hl = m.L / 2; }
 
+/** height of the bodywork at z */
+export const deckOf = (m, z) => interp(m.deck, z);
+
 function wheelGeo() { // unit radius, width 1, axle along x, outer face on +x
   const P = new Parts(); const t = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true); t.rotateZ(Math.PI / 2); P.add(t, 0x121214, RUB); for (const q of [1, -1]) { const s = new THREE.RingGeometry(0.66, 1, 20); s.rotateY(q * Math.PI / 2); s.translate(q * 0.5, 0, 0); P.add(s, 0x18181a, RUB); }
-  const d = new THREE.CircleGeometry(0.67, 20); d.rotateY(Math.PI / 2); d.translate(0.36, 0, 0); P.add(d, 0x2a2c30, CHROME); const r = new THREE.CylinderGeometry(0.67, 0.67, 0.16, 20, 1, true); r.rotateZ(Math.PI / 2); r.scale(1, 1, 1); r.translate(0.43, 0, 0); P.add(r, 0x9aa0a6, CHROME);
-  for (let i = 0; i < 5; i++) { const b = new THREE.BoxGeometry(0.1, 0.66, 0.17); b.translate(0.45, 0.32, 0); b.rotateX(i / 5 * Math.PI * 2); P.add(b, 0xc4c9ce, CHROME); } const h = new THREE.CylinderGeometry(0.14, 0.14, 0.14, 10); h.rotateZ(Math.PI / 2); h.translate(0.46, 0, 0); P.add(h, 0xd8dce0, CHROME); return P.geo();
+  const d = new THREE.CircleGeometry(0.67, 20); d.rotateY(Math.PI / 2); d.translate(0.36, 0, 0); P.add(d, 0x2a2c30, CHROME); const r = new THREE.CylinderGeometry(0.67, 0.67, 0.16, 20, 1, true); r.rotateZ(Math.PI / 2); r.scale(1, 1, 1); r.translate(0.43, 0, 0); const RIM = { ...CHROME, paint: 1 }; P.add(r, 0x9aa0a6, RIM);
+  for (let i = 0; i < 5; i++) { const b = new THREE.BoxGeometry(0.1, 0.66, 0.17); b.translate(0.45, 0.32, 0); b.rotateX(i / 5 * Math.PI * 2); P.add(b, 0xc4c9ce, RIM); } const h = new THREE.CylinderGeometry(0.14, 0.14, 0.14, 10); h.rotateZ(Math.PI / 2); h.translate(0.46, 0, 0); P.add(h, 0xd8dce0, RIM); return P.geo();
 }
 
 export class CarRenderer {
-  constructor(scene) {
-    this.scene = scene; this.m = {}; this.dummy = new THREE.Object3D(); this.mat = this.material(); this._m = new THREE.Matrix4(); this._w = new THREE.Matrix4(); this._c = new THREE.Color();
+  /** few: a small set with only the bodies it is asked for */
+  constructor(scene, few) {
+    this.scene = scene; this.m = {}; this.kits = new Map(); this.few = !!few; this.dummy = new THREE.Object3D(); this.mat = this.material(); this._m = new THREE.Matrix4(); this._w = new THREE.Matrix4(); this._c = new THREE.Color();
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); void depth;
-    for (const k in MODELS) { const g = carBody(MODELS[k]); this.inst(k, g, CAP); }
-    this.wheels = this.inst('wheel', wheelGeo(), CAP * 10); this.wheels.mesh.castShadow = false;
+    if (!few) for (const k in MODELS) this.inst(k, carBody(MODELS[k]), CAP);
+    this.wheels = this.inst('wheel', wheelGeo(), few ? 8 : CAP * 10); this.wheels.mesh.castShadow = false;
     const bm = new THREE.MeshBasicMaterial({ map: beam(), color: 0xffe9c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide }), bg = new THREE.PlaneGeometry(5.6, 13); bg.rotateX(-Math.PI / 2); bg.rotateY(Math.PI); bg.translate(0, 0.07, 6.5); this.beams = new THREE.InstancedMesh(bg, bm, 80); this.beams.frustumCulled = false; this.beams.renderOrder = 2; scene.add(this.beams); this.beamMat = bm;
     // soft contact shadow keeps cars planted
     const sg = new THREE.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: glow(), color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 160); this.blob.frustumCulled = false; this.blob.renderOrder = 1; scene.add(this.blob);
@@ -104,28 +110,36 @@ export class CarRenderer {
         #ifdef USE_INSTANCING_COLOR
           vColor.rgb=mix(color,color*instanceColor.rgb,aMat.z);
         #endif`]], head: 'varying vec4 vMat; varying vec4 vState;', frag: [
-      ['#include <color_fragment>', 'diffuseColor.rgb*=vColor.rgb; float burnt=vState.w; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02)+.03*hash12(floor(vWPos.xz*9.)),burnt);'],
-      ['#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vMat.x,.95,burnt);'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y*(1.-burnt);'],
-      ['#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat*=vMat.z*(1.-burnt);'],
+      ['#include <color_fragment>', 'diffuseColor.rgb*=vColor.rgb; float fin=floor((vState.w+.01)*.5), burnt=vState.w-fin*2., coat=vMat.z*(1.-burnt)*step(.5,1.-vMat.w); vec3 vd=normalize(vViewPosition); float rim=1.-abs(dot(normalize(vNormal),vd)); if(fin>2.5&&fin<3.5) diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.gbr*1.25+.06,coat*smoothstep(.15,.85,rim)); if(fin>3.5) diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.15+.12,coat); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02)+.03*hash12(floor(vWPos.xz*9.)),burnt);'],
+      ['#include <roughnessmap_fragment>', 'float fr=fin<.5?vMat.x:fin<1.5?.78:fin<2.5?.3:fin<3.5?.24:.05; float roughnessFactor=mix(mix(vMat.x,fr,coat),.95,burnt);'], ['#include <metalnessmap_fragment>', 'float fm=fin<.5?vMat.y:fin<1.5?.05:fin<2.5?.9:fin<3.5?.6:1.; float metalnessFactor=mix(vMat.y,fm,coat)*(1.-burnt);'],
+      ['#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat*=vMat.z*(1.-burnt)*(fin>.5&&fin<1.5?0.:1.);'],
       ['#include <emissivemap_fragment>', /* glsl */`{ float id=vMat.w; vec3 e=vec3(0.); float fl=step(.5,fract(uTime*2.6));
         if(id>4.5) e=vColor.rgb*(.15+uNight*1.6); else if(id>3.5) e=vec3(.1,.35,1.)*vState.z*(1.-fl)*9.; else if(id>2.5) e=vec3(1.,.06,.04)*vState.z*fl*9.; else if(id>1.5) e=vec3(1.,.05,.03)*(vState.x*.9+vState.y*4.5); else if(id>.5) e=vec3(1.,.93,.78)*vState.x*5.;
         totalEmissiveRadiance+=e*(1.-burnt); }`]] });
   }
   inst(key, g, cap) { const st = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); st.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aState', st); const m = new THREE.InstancedMesh(g, this.mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.scene.add(m); this.m[key] = { mesh: m, st, cap }; return this.m[key]; }
 
+  /** the mesh with everything bolted on to this car. Rebuilt only when it changes, dropped when the car has been gone a while */
+  kit(c) {
+    const id = c.own || 'try', key = kitKey(c); let k = this.kits.get(id); if (!k || k.key !== key) { if (k?.e) this.drop(k); const g = carKit(c.model, c.up, c.look, c.color); k = { key, e: null }; if (g) { const e = k.e = this.inst('kit' + id, g, 1); delete this.m['kit' + id]; e.mesh.count = 1; } this.kits.set(id, k); } k.seen = 0; return k.e;
+  }
+  drop(k) { k.e.mesh.removeFromParent(); k.e.mesh.geometry.dispose(); k.e.mesh.dispose(); }
+  /** light from under the sills, on the road */
+  halo(n) { if (!this.neon) { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = this.neon = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: glow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 8); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(24), 3); m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); } return n < 8; }
   /** write every visible vehicle into its instanced mesh */
   sync(cars, camera, night, time) {
-    const n = {}; let w = 0, b = 0, s = 0, gl = 0; const D = this.dummy, q = camera.quaternion, glow = (x, y, z, size, r, g, bl) => { if (gl >= 200) return; D.position.set(x, y, z); D.quaternion.copy(q); D.scale.setScalar(size); D.updateMatrix(); this.glows.setMatrixAt(gl, D.matrix); this.glows.instanceColor.setXYZ(gl++, r, g, bl); };
-    for (const c of cars) { if (!c.vis) continue; const k = c.model.id, e = this.m[k], i = n[k] || 0; if (i >= e.cap) continue; n[k] = i + 1;
+    const n = {}; let w = 0, b = 0, s = 0, gl = 0, nn = 0; for (const [id, k] of this.kits) if (++k.seen > 1) { if (k.e) k.e.mesh.visible = false; if (k.seen > 600) { if (k.e) this.drop(k); this.kits.delete(id); } } const D = this.dummy, q = camera.quaternion, glow = (x, y, z, size, r, g, bl) => { if (gl >= 200) return; D.position.set(x, y, z); D.quaternion.copy(q); D.scale.setScalar(size); D.updateMatrix(); this.glows.setMatrixAt(gl, D.matrix); this.glows.instanceColor.setXYZ(gl++, r, g, bl); };
+    for (const c of cars) { if (!c.vis) continue; const k = c.model.id, e = this.m[k] || this.inst(k, carBody(c.model), this.few ? 1 : CAP), i = n[k] || 0, F = c.look, fin = c.burnt + (F?.finish || 0) * 2; if (i >= e.cap) continue; n[k] = i + 1;
       D.position.set(c.x, c.y, c.z); D.rotation.set(c.pitch, c.h, c.roll, 'YXZ'); D.scale.set(1, 1, 1); D.updateMatrix(); e.mesh.setMatrixAt(i, D.matrix); this._m.copy(D.matrix); this._c.set(c.color); e.mesh.instanceColor.setXYZ(i, this._c.r, this._c.g, this._c.b);
-      const on = c.lights && !c.dead ? 0.25 + night * 0.75 : 0; e.st.setXYZW(i, on, c.brake ? 1 : 0, c.siren ? 1 : 0, c.burnt);
-      const M = c.model; for (const [a, z] of M.axles.entries()) for (const sd of [1, -1]) { if (w >= this.wheels.cap) break; D.position.set(sd * (M.hw - 0.09), M.R - (c.susp || 0), z); D.rotation.set(sd > 0 ? c.spin : -c.spin, (a ? c.steerVis : 0) + (sd > 0 ? 0 : Math.PI), 0, 'YXZ'); D.scale.set(0.24, M.R, M.R); D.updateMatrix(); this._w.multiplyMatrices(this._m, D.matrix); this.wheels.mesh.setMatrixAt(w, this._w); this.wheels.st.setXYZW(w++, 0, 0, 0, c.burnt); }
+      const on = c.lights && !c.dead ? 0.25 + night * 0.75 : 0; e.st.setXYZW(i, on, c.brake ? 1 : 0, c.siren ? 1 : 0, fin);
+      if (F) { const q = this.kit(c); if (q) { q.mesh.setMatrixAt(0, D.matrix); q.mesh.instanceColor.setXYZ(0, this._c.r, this._c.g, this._c.b); q.st.setXYZW(0, on, 0, 0, fin); q.mesh.visible = true; q.mesh.instanceMatrix.needsUpdate = q.mesh.instanceColor.needsUpdate = q.st.needsUpdate = true; } this._r = (this._r || new THREE.Color()).set(LOOK.rims.o[F.rims]?.[2] ?? 0xffffff); if (F.neon && !c.dead && this.halo(nn)) { const f = F.neon === 6 && (time * 1.6) % 1 > 0.5 ? 0xff2020 : NEON[F.neon], p = (0.45 + night * 0.85) * 1.1; D.position.set(c.x, c.gy + 0.05, c.z); D.rotation.set(0, c.h, 0); D.scale.set(c.model.W * 2.5, 1, c.model.L * 1.75); D.updateMatrix(); this.neon.setMatrixAt(nn, D.matrix); this._c.set(f); this.neon.instanceColor.setXYZ(nn++, this._c.r * p, this._c.g * p, this._c.b * p); } }
+      const M = c.model; for (const [a, z] of M.axles.entries()) for (const sd of [1, -1]) { if (w >= this.wheels.cap) break; D.position.set(sd * (M.hw - 0.09), M.R - (c.susp || 0), z); D.rotation.set(sd > 0 ? c.spin : -c.spin, (a ? c.steerVis : 0) + (sd > 0 ? 0 : Math.PI), 0, 'YXZ'); D.scale.set(0.24, M.R, M.R); D.updateMatrix(); this._w.multiplyMatrices(this._m, D.matrix); this.wheels.mesh.setMatrixAt(w, this._w); if (F) this.wheels.mesh.instanceColor.setXYZ(w, this._r.r, this._r.g, this._r.b); else this.wheels.mesh.instanceColor.setXYZ(w, 1, 1, 1); this.wheels.st.setXYZW(w++, 0, 0, 0, c.burnt); }
       const fx = Math.sin(c.h), fz = Math.cos(c.h);
       if (s < 160 && c.air < 2.5) { D.position.set(c.x, c.gy + 0.04, c.z); D.rotation.set(0, c.h, 0); D.scale.set(M.W * 1.75, 1, M.L * 1.35); D.updateMatrix(); this.blob.setMatrixAt(s++, D.matrix); }
       if (on && night > 0.15 && b < 80 && c.air < 1) { D.position.set(c.x + fx * M.hl, c.gy + 0.02, c.z + fz * M.hl); D.rotation.set(0, c.h, 0); D.scale.set(1, 1, 1); D.updateMatrix(); this.beams.setMatrixAt(b++, D.matrix); }
       if (on && night > 0.15) for (const q2 of [1, -1]) { const lx = q2 * M.hw * 0.7, X = c.x + fz * lx, Z = c.z - fx * lx; glow(X + fx * M.hl, c.y + 0.68, Z + fz * M.hl, 1.1, 0.7 * night, 0.62 * night, 0.45 * night); if (c.brake) glow(X - fx * M.hl, c.y + 0.75, Z - fz * M.hl, 1.0, 0.8, 0.05, 0.03); }
       if (c.siren && !c.dead) { const f = (time * 2.6) % 1 > 0.5, h = M.cab ? M.cab.h + 0.3 : 2.4; const k = 0.22 + night * 0.3; glow(c.x, c.y + h, c.z, 5 + night * 4, f ? k : 0.02, 0.03, f ? 0.03 : k * 1.15); } }
     for (const k in this.m) { const e = this.m[k], c = k === 'wheel' ? w : n[k] || 0; e.mesh.count = c; e.mesh.visible = c > 0; if (c) { e.mesh.instanceMatrix.needsUpdate = true; e.mesh.instanceColor.needsUpdate = true; e.st.needsUpdate = true; } }
-    this.beams.visible = b > 0; this.blob.visible = s > 0; this.glows.visible = gl > 0; this.beams.count = b; this.beams.instanceMatrix.needsUpdate = true; this.beamMat.opacity = 0.34 * night; this.blob.count = s; this.blob.instanceMatrix.needsUpdate = true; this.glows.count = gl; this.glows.instanceMatrix.needsUpdate = true; this.glows.instanceColor.needsUpdate = true;
+    if (this.neon) { this.neon.visible = nn > 0; this.neon.count = nn; if (nn) this.neon.instanceMatrix.needsUpdate = this.neon.instanceColor.needsUpdate = true; } this.beams.visible = b > 0; this.blob.visible = s > 0; this.glows.visible = gl > 0; this.beams.count = b; this.beams.instanceMatrix.needsUpdate = true; this.beamMat.opacity = 0.34 * night; this.blob.count = s; this.blob.instanceMatrix.needsUpdate = true; this.glows.count = gl; this.glows.instanceMatrix.needsUpdate = true; this.glows.instanceColor.needsUpdate = true;
   }
 }

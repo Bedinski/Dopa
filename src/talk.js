@@ -194,6 +194,15 @@ export const CUT = {
   stump: ["Is that all you got?!", "Come back here! I'll bite you!", "I'll kill you! Give me a minute!", 'Well, go on! Finish it, you coward!'], crawl: ['My leg! My fucking leg!', "Don't shoot! I'm down! I'm down!"],
   spare: ["Good thing I shoot with both!", "I've got another hand, asshole!"], wallet: ['Take it! Take the wallet! Just stop!', "Here! That's everything! Here!"], ankle: ['Got you!', "You're coming with me!"],
 };
+/** the people who buy stolen cars. ok: any car, yes: one they ordered */
+export const FENCE = {
+  vin: { ok: ['Half of that is going in the river.', 'By noon this is six different cars.', 'I never saw it. You never had it.', 'Ugly. I love it.'], yes: ['That one was on the list. Nice.'] },
+  sunny: { ok: ['One careful owner, I will say.', 'I can smell the airbags. Fine, fine.', 'Oh, my wife is going to want this.', 'Low mileage by Thursday, trust me.'], yes: ['Gorgeous! Did anybody cry?', 'My client is going to wet himself.', 'You beautiful thieving bastard.'] },
+  colonel: { ok: ['It will be in Lagos by Friday.', 'Solid. Smells of dog. Acceptable.', 'Containers do not ask questions.', 'Another one for the boat, soldier.'], yes: ['Mission accomplished. At ease.', 'Exactly to order. I nearly smiled.', 'Good work. The buyer owns a country.'] },
+  rosa: { ok: ['Eat something, you look like death.', 'There is a child seat in here, idiot.', 'Did you steal this from my cousin?', 'Good boy. Wipe your feet.', 'My nephew sells it back to them.'], yes: ['Ay, perfect! Take a tamale. Take two.', 'I said a prayer and you brought a car.', 'For this you may call me mama.'] },
+  moth: { ok: ['You were never here. Neither was I.', 'Put it down. Walk away. Slowly.', 'No names. Not even mine.'], yes: ['They will miss this one. Good.', 'Somebody very bad says thank you.', 'I did not order this. Exactly.'] },
+  guard: ['Hey! Hands off the car!', 'You lost, asshole?', 'Boss said nobody touches it!', 'Get your greasy hands off that!'],
+};
 export const DEAL = {
   all: { hi: ['evening|Evening. Have a seat.', 'Table\'s open. Place your bet.', 'Glad you could join us.'], win: ['Nicely done.', 'Congratulations.', "That's yours."], lose: ['Bad luck.', 'The house wins.', 'Next time.'], big: ["That's the best win I've paid all week.", 'They felt that one upstairs.', 'Drinks are on you, I think.'], broke: ['Come back when you\'re funded.', "There's an ATM by the door.", 'Maybe call it a night.'], eye: ['Keep your hands on the table, please.', 'The camera is right above you.', "I'd stop doing that if I were you."], roll: ['Good luck.', "Let's see it."] },
   blackjack: { hi: ['Blackjack pays three to two.', 'Place your bets, please.', 'Room for one more. Sit down.'], lose: ['Dealer wins.', 'Dealer has it. Sorry.', 'Tough hand.'], win: ['Player wins.', 'Well played.', 'You read that right.'], big: ['Blackjack. Beautiful.', "I don't deal many of those."] },

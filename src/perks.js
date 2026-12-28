@@ -18,8 +18,15 @@ function jump(s, from, n, dmg, by) {
 }
 /** after a bullet has landed */
 export function hit(s, p, w, dmg, dx, dz, L, by) {
-  const B = s.buff, g = B?.gun[w], u = B?.u; if (!B || !u) return; if ((u.static && w === 'smg') || (g?.zap && rnd() < g.zap)) jump(s, p, u.static && w === 'smg' ? 2 : 1, dmg * 0.5, by); if (p.dead || bad(s, p)) return;
+  const B = s.buff, g = B?.gun[w], u = B?.u; if (s.dope && by?.isPlayer) spice(s, p, dmg, by); if (!B || !u) return; if ((u.static && w === 'smg') || (g?.zap && rnd() < g.zap)) jump(s, p, u.static && w === 'smg' ? 2 : 1, dmg * 0.5, by); if (p.dead || bad(s, p)) return;
   if ((u.breath && w === 'shotgun') || (g?.burn && rnd() < g.burn)) p.burn = Math.max(p.burn || 0, s.t + 2.4); if ((u.divorce && w === 'shotgun' && L < 11 && p.lopT !== s.t) || (g?.limb && rnd() < g.limb)) { p.lopT = s.t; lop(s, p, dx, dz, by); }
+}
+/** a hit by somebody full of hot sauce, or worse */
+export function spice(s, p, dmg, by) { const M = s.dope; if (M.zap && rnd() < M.zap) jump(s, p, 2, dmg * 0.6, by); if (M.fire && !bad(s, p) && rnd() < M.fire) p.burn = Math.max(p.burn || 0, s.t + 2.6); }
+/** dragon breath: everybody in front of your mouth */
+export function flame(s, P) {
+  if (P.car || s.t < (P.flameT || 0)) return; P.flameT = s.t + 0.3; const a = P.aimT > 0 ? P.aimA ?? P.h : P.h, y = 1.6 + P.y; for (let i = 0; i < 16; i++) { const q = a + rnd.range(-0.28, 0.28), v = rnd.range(8, 15); s.fx.fire.add({ x: P.x + Math.sin(a) * 0.5, y, z: P.z + Math.cos(a) * 0.5, vx: Math.sin(q) * v, vz: Math.cos(q) * v, vy: rnd.range(-0.6, 1.2), life: rnd.range(0.28, 0.5), s0: 0.4, s1: 1.7, r: 4.6, gr: 1.6, b: 0.25 }); } s.audio?.whoosh();
+  for (const p of s.peds) if (!bad(s, p) && !p.room === !s.room) { const d = dist(p.x, p.z, P.x, P.z); if (d < 5.6 && Math.abs(wrapA(Math.atan2(p.x - P.x, p.z - P.z) - a)) < 0.42) { p.last = { t: s.t, kind: 'fire', dx: Math.sin(a), dz: Math.cos(a) }; p.burn = Math.max(p.burn || 0, s.t + 3); s.hurtPed(p, 9, P); } }
 }
 /** something hit you. True when it was not the end after all */
 export function struck(s, P, d, by, raw = d) { const B = s.buff, k = (B?.thorns || 0) + (B?.u.sender ? 0.5 : 0); if (k && by && by !== P && by.actor && !by.isPlayer && !by.dead && d > 0) { by.last = { t: s.t, kind: 'gun', dx: 0, dz: 0, near: false }; s.fx.sparks(by.x, 1.4 + (by.y || 0), by.z, 6); s.hurtPed(by, raw * k, P); } if (B?.u.stolen && P.hp > 0 && P.hp < P.maxHp * 0.35 && s.t > (P.stolenT || 0)) { P.stolenT = s.t + 25; s.holdT = s.t + 3; s.ev('perk', 'stolen'); } }

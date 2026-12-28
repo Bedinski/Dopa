@@ -14,6 +14,8 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 - **Guns** learn tricks as you use them: three each for the pistol, SMG and shotgun, at 20, 60 and 140 kills. Your phone's Bag tab shows the progress.
 - **Named enemies** wear armour, fire long bursts or blow up when they drop. They have a gold ring, a health bar and better loot.
 - **Corners:** twelve of them, held by four crews. Beat the crew at the flag and the corner pays you every minute, with two of your people standing guard. Rivals try to take corners back: go there, pay to send people, or lose it.
+- **The workshop:** every car and every gun in parts. Engine, tires, brakes, armor, nitro and a plow; paint, finishes, flames, neon, spoilers and a giant donut for the roof. Barrels, magazines, sights, triggers, bullets and colors for the guns. See [Workshop](#workshop).
+- **Stealing to order:** five car dealers with their own taste and prices that move, and a short list of cars somebody wants badly right now. See [Stolen cars](#stolen-cars).
 - **Trading:** six neighbourhoods, five products, prices that drift and move as you buy and sell. Shortages pay double. A bust costs you the bag.
 - **The dog:** a stray turns up. Pet it, name it, and it bites whoever attacks you, fetches loot and rides along. A close friend sniffs out mixtapes.
 - **Throwables:** grenades and molotovs from Ammo or off the dead.
@@ -22,7 +24,7 @@ An isometric open-world crime game for phones. Plain ES modules and three.js, no
 - **The casino job:** a plan on your phone, two errands, photos from the floor, a crew that wants its cut, and three different heists in the same building: in the dark, in a stolen uniform, or with a drill. Then you still have to drive the money home.
 - **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
 - **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
-- **Drugs:** five of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch.
+- **Drugs:** five of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch. They come cut, street, clean or pure, and at the mixing table in the loft they turn into something else. See [Chemistry](#chemistry).
 - **Daily contracts:** three a day, with something rare for doing them all.
 - **Side bets** (three small goals), **shipments** (guarded crates, purple on the map) and **Last Stand** (waves, a pick after each, walk away with the pot) fill the time between jobs.
 
@@ -89,6 +91,35 @@ Luck from gear and skills lifts blue, purple and orange. The game shows the same
 
 There are twenty legendary pieces, two per slot, each with a rule of its own: The Divorce always takes something off up close, Airmail rockets steer themselves, Sunday Best gets you up from a killing hit. A legendary piece is never taken off for you. Spares are sold or broken into parts, and parts bring an old favourite up to your level.
 
+## Chemistry
+
+| Grade | Price | Good part | Bad part |
+|---|---|---|---|
+| Cut | ×0.6 | 60%, and shorter | Half as bad again |
+| Street | ×1 | As described | As described |
+| Clean | ×1.45 | 120%, longer | 70% |
+| Pure | ×2.1 | 145%, longest | 40% |
+
+Every market has its own batch, and it changes every few minutes. At the mixing table you tip in one of eight things you can buy in any shop, from Zap Cola to horse pills. Each adds an effect, up to three, and some react with what is already there: something spicy and a can of cola make Dragon, and Dragon with mouthwash makes the best thing in the game. Seventeen effects, a recipe book that fills in as you find them, and nearly seven hundred versions of each drug. All of them work on you, most of them work on whoever you throw them at. Cutting gives twice as much a grade worse, purifying half as much a grade better. The chemistry is invented; the rules live in `src/goods.js`, the table in `src/lab.js`.
+
+## Workshop
+
+Drive into a spray shop (or your garage at the loft) and press the yellow button; guns are worked on at the bench in Ammo's. The thing turns on top of the screen, the parts are below it, and trying anything on is free: the bars show what would change, and only the yellow button costs money. A look you bought once is yours to swap back.
+
+The first thing you fit makes a stolen car your own. Up to eight wait in the garage, the last one you drove comes when you call, and a wrecked one can be rebuilt. `src/custom.js` holds every part, price and effect, `src/carkit.js` and `src/guns3d.js` build what you see, `src/stage.js` is the little showroom and `src/workshop.js` the screen. Nothing is drawn while the picture stands still.
+
+## Stolen cars
+
+| Dealer | Where | Pays well for | Dents |
+|---|---|---|---|
+| Vin | The chop shop | Nothing, but takes anything | Shrugs |
+| Sunny | Ocean Strip | Sports cars, muscle, hatchbacks | Hates them |
+| The Colonel | The Docks | SUVs, pickups, vans, trucks, buses | Fine |
+| Auntie Rosa | Old Town | Family cars and cabs, and she feeds you | Minds a bit |
+| Moth | Midtown, after dark | Police cars and armored trucks | Fine |
+
+Prices drift all the time, fall when you bring the same car again and again, and rise by 10% at three, eight and sixteen deliveries. Up to four cars are wanted at any moment, for a limited time and about twice the money: some alarmed, some guarded, some only without a scratch. One tap in the phone's Cars tab finds one and marks it, and once you are in it the arrow leads to the buyer. It all lives in `src/boost.js`.
+
 ## Saving
 
 The game saves by itself: every eight seconds of play, whenever something important happens, and when the page is hidden or closed. It keeps where you stand, the car you were in, health, ammo, cash, the time of day and the job you were on, which it offers to restart. `src/keep.js` writes two slots in turn, each with a checksum, and mirrors them to the browser's database once a minute, so a crash, a half-written save or cleared storage costs seconds rather than the game. Everything read back is checked and repaired. A second tab takes over and the first one stops writing. New game keeps the old one, and Menu, Move to another phone turns a save into a code you can paste elsewhere.
@@ -150,6 +181,9 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/games.js`, `src/tables.js` | The rules and odds of every game; the panel you play them on |
 | `src/score.js`, `src/prep.js` | A night at the casino, the big job with its three plans, its errands and the getaway |
 | `src/hostage.js`, `src/mug.js`, `src/deal.js` | Human shields and bargaining with the police; robbing and threatening |
+| `src/custom.js`, `src/carkit.js`, `src/guns3d.js`, `src/stage.js`, `src/workshop.js` | Parts and what they do, their shapes, the showroom and its screen |
+| `src/boost.js` | Car dealers, prices and wanted cars |
+| `src/goods.js`, `src/lab.js` | Grades, effects, reactions and prices; the mixing table |
 | `src/drugs.js` | What each drug does, to you and to them |
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/maim.js` | What people do with parts missing: fifteen ways of moving, wounds, headless steps |

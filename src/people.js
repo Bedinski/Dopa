@@ -5,6 +5,7 @@ import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
 import { mergeGeometries, mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { patch, U } from './gfx.js';
 import { asset, rnd } from './util.js';
+import { gunGeo, gunKey, toWrist } from './guns3d.js';
 
 // palette channels
 const CH = { skin: 0, hair: 1, top: 2, top2: 3, pants: 4, pants2: 5, shoe: 6, sole: 7, acc: 8, eye: 9, metal: 10, hat: 11 };
@@ -104,10 +105,11 @@ const GUNS = { // barrel along +y, up along -x in wrist space, metres
   launcher: [[0.11, 0.11, 0.95, 0.1, 0.18, 0x49583a], [0.15, 0.15, 0.1, 0.1, 0.62, 0x2c3324], [0.12, 0.03, 0.04, 0.0, 0.1, 0x222]],
 };
 const guns = {}; let gunMat;
-export function gunMesh(k) {
-  if (!guns[k]) guns[k] = mergeGeometries(GUNS[k].map(([h, w, l, up, f, c]) => { const g = new THREE.BoxGeometry(h, l, w); g.translate(-up, f, 0); const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; })).scale(0.013, 0.013, 0.013);
-  gunMat ||= patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 }), { name: 'gun' });
-  const m = new THREE.Mesh(guns[k], gunMat); m.castShadow = true; return m;
+/** m: what is screwed on to it. With m you get the detailed gun, without it the simple one everybody else carries */
+export function gunMesh(k, m) {
+  const id = m ? gunKey(k, m) : k; if (!guns[id]) guns[id] = m ? toWrist(gunGeo(k, m)) : mergeGeometries(GUNS[k].map(([h, w, l, up, f, c]) => { const g = new THREE.BoxGeometry(h, l, w); g.translate(-up, f, 0); const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); const t = new Float32Array(n * 4); for (let i = 0; i < n; i++) { t[i * 4] = 0.4; t[i * 4 + 1] = 0.5; } g.setAttribute('aMat', new THREE.BufferAttribute(t, 4)); return g; })).scale(0.013, 0.013, 0.013);
+  gunMat ||= patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), { name: 'gun', vhead: 'attribute vec4 aMat; varying vec4 vMat;', vert: [['#include <color_vertex>', '#include <color_vertex>\n vMat=aMat;']], head: 'varying vec4 vMat;', frag: [['#include <roughnessmap_fragment>', 'float roughnessFactor=vMat.x;'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;'], ['#include <emissivemap_fragment>', 'if(vMat.w>4.5) totalEmissiveRadiance+=vColor.rgb*1.6;']] });
+  const o = new THREE.Mesh(guns[id], gunMat); o.castShadow = true; return o;
 }
 
 const SKIN = [0xf0c4a0, 0xdca67c, 0xc48a5e, 0x9a6440, 0x70452c, 0x52311f], HAIR = [0x1c1512, 0x3a2418, 0x6a4425, 0xb98b4a, 0x8d8a86, 0x7a2b1c, 0x24242c], TOPS = [0xc8443c, 0x2f7f8a, 0xe0a83a, 0x35508a, 0xe8e2d4, 0x5d7a4a, 0x7d4a7a, 0xd8764a, 0x24262c, 0x8fb4c8, 0xe28aa0], PANTS = [0x2f3d5a, 0x4a5a78, 0x23242a, 0x6b5a44, 0x8a7d68, 0x3c4038];
@@ -197,5 +199,5 @@ export class Actor {
   reset() { this.mixer.stopAllAction(); this.cur = null; this.root.rotation.x = this.root.rotation.z = this.rig.rotation.y = 0; this.mk = this.pk = 0; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; this.bare(); }
   /** bones only need looking through when something is attached to one */
   bare() { const v = !!this.gunM || Object.keys(this.cut).length > 0; for (const b of this.tops) b.visible = v; }
-  gun(k, left) { if (this.gunK === k) return; this.gunK = k; this.gunM?.removeFromParent(); this.gunM = k && GUNS[k] ? gunMesh(k) : null; if (this.gunM) { (left ? this.bones.WristL : this.hand).add(this.gunM); if (left) this.gunM.rotation.y = Math.PI; } this.bare(); }
+  gun(k, left) { const id = this.mods && k ? gunKey(k, this.mods[k] || {}) : k; if (this.gunK === id) return; this.gunK = id; this.gunM?.removeFromParent(); this.gunM = k && GUNS[k] ? gunMesh(k, this.mods && (this.mods[k] || {})) : null; if (this.gunM) { (left ? this.bones.WristL : this.hand).add(this.gunM); if (left) this.gunM.rotation.y = Math.PI; } this.bare(); }
 }

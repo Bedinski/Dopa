@@ -42,14 +42,14 @@ function walk(G, I) {
 }
 /** the person you picked stays picked until they drop, get away, or you tap the ground */
 function chase(G, I) {
-  const s = G.sim, P = s.player, h = G.hunt; P.hunt = null; if (!h) return null; const D = dist(P.x, P.z, h.x, h.z), arm = P.w !== 'fists', reach = arm ? WEAPONS[P.w].range * 0.8 : 14, see = s.inView(h.x, h.z, 2) && s.los(P.x, P.z, h.x, h.z);
+  const s = G.sim, P = s.player, h = G.hunt; P.hunt = null; if (!h) return null; const D = dist(P.x, P.z, h.x, h.z), arm = P.w !== 'fists', reach = arm ? s.reach * 0.8 : 14, see = s.inView(h.x, h.z, 2) && s.los(P.x, P.z, h.x, h.z);
   if (h.dead || h.gone || h === P.car || P.dead || (s.room && !s.live) || s.locked) { G.hunt = null; return null; } if (see && D < reach) G.huntT = s.t; else if (s.t - G.huntT > 2.5) { G.hunt = null; return null; } P.hunt = h; const close = arm ? 9 : 1.7;
   if (!P.car && I.mag < 0.1 && (D > close || !see) && !I.hold) { I.wx = (h.x - P.x) / (D || 1); I.wz = (h.z - P.z) / (D || 1); I.mag = 1; I.run = true; } return see ? h : null;
 }
 
 export function assist(G, I) {
   const s = G.sim, P = s.player, S = G.save.set, on = simple(G); s.only = false; P.hunt = null; if (P.dead || s.locked) { G.hunt = G.errand = null; return; }
-  if (I.tap) tapped(G, I); if (I.quick && !P.car && (!s.room || s.live) && P.w !== 'fists' && P.w !== 'launcher') { const t = s.aimAssist(I.aimAng, 3.2, WEAPONS[P.w].range); if (t) { G.hunt = t; G.huntT = s.t; } } if (G.errand) walk(G, I); if (s.room && !s.live) { G.hunt = null; if (I.swap && on) I.swap = false; return; }
+  if (I.tap) tapped(G, I); if (I.quick && !P.car && (!s.room || s.live) && P.w !== 'fists' && P.w !== 'launcher') { const t = s.aimAssist(I.aimAng, 3.2, s.reach); if (t) { G.hunt = t; G.huntT = s.t; } } if (G.errand) walk(G, I); if (s.room && !s.live) { G.hunt = null; if (I.swap && on) I.swap = false; return; }
   const H = chase(G, I), T = H || G.foe, f = T && !T.dead && !T.gone && T !== P.car && (T === H || T.role !== 'cop' || s.stars > 1 || (G.jobs.cur && s.busting > 0.25)) ? T : null, D = f ? dist(P.x, P.z, f.x, f.z) : 99;
   const shoot = () => { s.only = f !== H; I.fire = I.auto = true; I.aimAng = Math.atan2(f.x - P.x, f.z - P.z); }, far = P.w === 'fists' ? 2.3 : 99;
   if (!on) { if (f && !(s.shy && !H && f.role === 'cop') && !I.fire && !I.hold && P.w !== 'launcher' && D < far && (H || (S.auto && !P.car && P.w !== 'fists'))) shoot(); return; }

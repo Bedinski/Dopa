@@ -3,6 +3,9 @@
 // A third copy sits in the browser's database in case the first two are wiped. Nothing in a save is trusted: whatever does not make
 // sense is put right on the way in.
 import { SLOTS, SKILLS, AFFIX, LEGENDS, BASES } from './loot.js';
+import { MODELS } from './cars.js';
+import { soundCar, soundGun } from './custom.js';
+import { sound } from './goods.js';
 
 export const KEYS = ['dopa-city-1', 'dopa-city-1b'], OLD = 'dopa-city-old', V = 2, EVERY = 8;
 const TAB = Math.random().toString(36).slice(2, 9);
@@ -25,17 +28,20 @@ export function shape(v, like) {
 }
 /** an object that maps names to amounts */
 const tally = (o, ok = () => true, hi = 1e9) => { if (!obj(o)) return {}; const r = {}; for (const k in o) if (ok(k) && typeof o[k] === 'number' && Number.isFinite(o[k]) && o[k] >= 0) r[k] = Math.min(hi, o[k]); return r; };
+/** the car business: orders that make no sense are forgotten, the counters stay */
+const order = (o) => obj(o) && ['sunny', 'colonel', 'rosa', 'moth'].includes(o.d) && Object.hasOwn(MODELS, o.m) && ['plain', 'alarm', 'guard', 'mint', 'rush'].includes(o.k) && Number.isFinite(o.v) && Number.isFinite(o.left) && (o.c === undefined || (Number.isInteger(o.c) && o.c >= 0 && o.c < 6));
+const trade = (b) => ({ list: Array.isArray(b.list) ? b.list.filter(order) : [], fam: tally(b.fam), got: tally(b.got, (k) => Object.hasOwn(MODELS, k), 1), tide: tally(b.tide, undefined, 1.4), glut: tally(b.glut, undefined, 9), n: int(b.n, 0, 0, 1e9), done: int(b.done, 0, 0, 1e9), wait: num(b.wait, 0, 0, 60), turn: num(b.turn, 0, 0, 45) });
 export function thing(i) {
   if (!obj(i) || !Object.hasOwn(SLOTS, i.s)) return null; const p = num(i.p, 0, 1, 9999); if (!p) return null; const o = { ...i, p, r: int(i.r, 0, 0, 4), n: typeof i.n === 'string' && i.n ? i.n : SLOTS[i.s].name }; if (o.b !== undefined) o.b = int(o.b, 0, 0, BASES[i.s].length - 1); if (o.a !== undefined) o.a = Array.isArray(o.a) ? o.a.filter((q) => Array.isArray(q) && Object.hasOwn(AFFIX, q[0]) && Number.isFinite(q[1])) : []; if (o.u !== undefined && !Object.hasOwn(LEGENDS, o.u)) delete o.u; return o;
 }
 /** things not every save has. A wrong one is dropped, and whoever owns it starts it again */
 const MAY = {
-  turf: obj, toss: obj, stash: obj, shops: obj, gator: obj, mast: obj, dog: (v) => obj(v) && typeof v.name === 'string', day: (v) => obj(v) && Array.isArray(v.L) && v.L.every(obj), hustles: (v) => Array.isArray(v) && v.every((h) => obj(h) && Number.isFinite(h.n) && h.of > 0), at: (v) => obj(v) && [v.x, v.z, v.h].every(Number.isFinite), job: (v) => obj(v) && typeof v.kind === 'string',
+  book: obj, cars: Array.isArray, mods: obj, boost: obj, ride: Number.isFinite, turf: obj, toss: obj, stash: obj, shops: obj, gator: obj, mast: obj, dog: (v) => obj(v) && typeof v.name === 'string', day: (v) => obj(v) && Array.isArray(v.L) && v.L.every(obj), hustles: (v) => Array.isArray(v) && v.every((h) => obj(h) && Number.isFinite(h.n) && h.of > 0), at: (v) => obj(v) && [v.x, v.z, v.h].every(Number.isFinite), job: (v) => obj(v) && typeof v.kind === 'string',
   score: (v) => obj(v) && obj(v.prep) && obj(v.crew) && Array.isArray(v.pics), hot: Number.isFinite, favour: Number.isFinite, dirty: Number.isFinite, hp: Number.isFinite, armor: Number.isFinite, hour: Number.isFinite, tenth: Number.isFinite, parts: Number.isFinite, w: (v) => typeof v === 'string', draft: (v) => v === null || (Array.isArray(v) && v.every((c) => obj(c) && Object.hasOwn(SKILLS, c.k))),
 };
 export function repair(save, blank, guns = ['pistol', 'smg', 'shotgun', 'launcher']) {
   const s = { ...save }; for (const k in MAY) if (s[k] !== undefined && !(k === 'job' && s[k] === null) && !MAY[k](s[k])) delete s[k]; const o = shape(s, blank); o.lvl = int(o.lvl, 1, 1, 999); o.story = int(o.story, 0, 0, 99); o.picks = int(o.picks, 0, 0, 99);
-  const G = {}; for (const k in o.gear) { const i = thing(o.gear[k]); if (i && i.s === k) G[k] = i; } o.gear = G; o.bag = o.bag.map(thing).filter(Boolean); o.guns = tally(o.guns, (k) => guns.includes(k), 9999); o.skills = tally(o.skills, (k) => Object.hasOwn(SKILLS, k), 999); o.fronts = tally(o.fronts); o.gigs = tally(o.gigs, undefined, 999); if (o.stash) o.stash = tally(o.stash); if (o.mast) o.mast = tally(o.mast); o.tapes = [...new Set(o.tapes.filter(Number.isFinite))]; if (o.draft === undefined) o.draft = null; if (!['low', 'medium', 'high'].includes(o.set.q)) o.set.q = 'medium'; for (const k of ['music', 'sfx']) o.set[k] = Math.min(1, o.set[k]); return o;
+  const G = {}; for (const k in o.gear) { const i = thing(o.gear[k]); if (i && i.s === k) G[k] = i; } o.gear = G; o.bag = o.bag.map(thing).filter(Boolean); o.guns = tally(o.guns, (k) => guns.includes(k), 9999); o.skills = tally(o.skills, (k) => Object.hasOwn(SKILLS, k), 999); o.fronts = tally(o.fronts); o.gigs = tally(o.gigs, undefined, 999); if (o.stash) { const T = tally(o.stash), B = {}; for (const id in T) { const k = sound(id); if (k && T[id] > 0) B[k] = Math.round((B[k] || 0) + T[id]); } o.stash = B; } if (o.cars) o.cars = o.cars.map((e) => soundCar(e, MODELS)).filter((e) => e?.id).slice(0, 8); if (o.mods) for (const k in o.mods) { if (guns.includes(k)) o.mods[k] = soundGun(k, o.mods[k]); else delete o.mods[k]; } if (o.boost) o.boost = trade(o.boost); if (o.mast) o.mast = tally(o.mast); o.tapes = [...new Set(o.tapes.filter(Number.isFinite))]; if (o.draft === undefined) o.draft = null; if (!['low', 'medium', 'high'].includes(o.set.q)) o.set.q = 'medium'; for (const k of ['music', 'sfx']) o.set[k] = Math.min(1, o.set[k]); return o;
 }
 export const ago = (ms) => { const m = ms / 6e4; return m < 1 ? 'just now' : m < 60 ? `${Math.floor(m)} minute${m < 2 ? '' : 's'} ago` : m < 1440 ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : `${Math.floor(m / 1440)} day${m < 2880 ? '' : 's'} ago`; };
 
