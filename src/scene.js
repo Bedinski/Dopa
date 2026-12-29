@@ -98,7 +98,7 @@ export class Talk {
   }
   /** say a line. who: 'you' | 'me'. o: {mood, pose, shot} */
   async say(who, text, o = {}) {
-    if (this.skip) { if (who === 'you') this.missed = text; return; } this.missed = null; if (!this.live) await this.late(); const S = this.S, st = S.stars[who], name = who === 'me' ? 'You' : this.o.name; S.ask = false; if (this.live && st) { st.mood = o.mood || 'flat'; st.pose = o.pose || (o.keep ? st.pose : 'stand'); const k = o.shot || (this.last === who ? rnd.pick(['close', 'mid']) : 'mid'); if (!o.still && (this.last !== who || o.shot || this.n > 1)) { S.shot(who, k, o.pic); this.n = 0; } this.n = (this.n || 0) + 1; this.last = who; st.speak(0.35 + text.length * 0.042); } await this.ui.line(name, text, who === 'me' ? '#f5bd2b' : this.o.c || '#fff', this.live ? null : this.o.face || this.ui.faces[this.o.who]); if (st) st.talkT = 0;
+    if (this.skip) { if (who === 'you') this.missed = text; return; } this.missed = null; if (!this.live) await this.late(); const S = this.S, st = S.stars[who], name = who === 'me' ? 'You' : this.o.name; S.ask = false; if (this.live && st) { st.mood = o.mood || 'flat'; st.pose = o.pose || (o.keep ? st.pose : 'stand'); const k = o.shot || (this.last === who ? rnd.pick(['close', 'mid']) : 'mid'); if (!o.still && (this.last !== who || o.shot || this.n > 1)) { S.shot(who, k, o.pic); this.n = 0; } this.n = (this.n || 0) + 1; this.last = who; st.speak(0.35 + text.length * 0.042); } await this.ui.line(name, text, who === 'me' ? '#f5bd2b' : this.o.c || '#fff', this.live || who === 'me' ? null : this.o.face || this.ui.faces[this.o.who]); if (st) st.talkT = 0;
   }
   /** opts: [{t, tag, no, go}] go returns nothing, or 'again' to ask once more */
   async ask(opts, o = {}) {
