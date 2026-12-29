@@ -74,7 +74,7 @@ export class Dog {
     if (this.scan <= 0 && !s.room) {
       this.scan = 0.3; const H = G.hunt; let T = H && !H.model && !H.dead && dist(H.x, H.z, P.x, P.z) < 20 ? H : s.hostile(P.x, P.z, 14); if (T?.model) T = null; if (T && T !== this.prey && !this.prey && s.t - (this.barkT || -9) > 5) { this.barkT = s.t; this.bark(2); } this.prey = T;
       if (this.bone && !s.pickups.includes(this.bone)) this.bone = null; if (!T && !this.bone && D < 12) { let bd = 15; for (const p of s.pickups) { if (p.keep || !['cash', 'ammo', 'item', 'nade', 'fire'].includes(p.kind) || p.t < 0.6) continue; const a = dist(p.x, p.z, P.x, P.z); if (a > 3.6 && a < bd && s.los(this.x, this.z, p.x, p.z)) { bd = a; this.bone = p; this.got = false; } } }
-      if (lv > 1 && !T && s.t - (this.sniffT || -99) > 70) { const q = s.pickups.find((p) => p.kind === 'tape' && dist(p.x, p.z, P.x, P.z) < 120); if (q && !G.jobs.cur && !G.way) { this.sniffT = s.t; G.way = { x: q.x, z: q.z }; G.plan(); this.bark(3); G.pop(`${S.name} smells something`, null, 'hot'); } }
+      if (lv > 1 && !T && s.t - (this.sniffT || -99) > 70) { const q = s.pickups.find((p) => p.kind === 'tape' && dist(p.x, p.z, P.x, P.z) < 120); if (q && !G.jobs.cur && !G.way) { this.sniffT = s.t; G.way = { x: q.x, z: q.z, n: 'whatever that smell is' }; G.plan(); this.bark(3); G.pop(`${S.name} smells something`, null, 'hot'); } }
     }
     const T = this.prey; if (T && (T.dead || T.gone)) this.prey = null; else if (T) this.attack(T, lv, dt); else if (this.bone) this.fetch(dt); else this.heel(D, dt);
     this.y = damp(this.y, groundY(this.x, this.z), 18, dt); clampWorld(this, 0.3); this.pose(dt);

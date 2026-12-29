@@ -11,9 +11,9 @@ export default {
     });
     t.eq(r.dis, ['fists', true], 'gun arm off: unarmed, gun on the ground'); t.ok(r.leg?.lame, 'leg off: down'); t.more(r.leg.flat, 1.2, 'lying flat'); t.less(r.leg.went, 4, 'a crawl, not a run'); t.ok(r.leg.secs !== null, 'bleeds out'); t.eq([r.leg.kills, r.leg.how], [1, 'bleed'], 'counts as yours');
   },
-  async 'a shotgun up close, a blast and a fast car: parts first, explosion last'(t) {
+  async 'a shotgun up close, a blast and a car at full speed: parts first, explosion last'(t) {
     const r = await t.game(async (T) => {
-      const out = {}; for (const [k, o] of [['shotgun', { near: true }], ['blast', {}], ['car', { d: 27 }]]) { out[k] = []; for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, ctl: 'full', seed: i * 7 + 1 }); const p = T.foe({ d: 7, a: 3 }); T.hit(p, k, 400, o); const first = [T.cut(p).length, !!p.gibbed]; let t = 0; const steps = [first[0]]; while (t < 1.2 && !p.gibbed) { await T.run(1 / 30); t += 1 / 30; const n = T.cut(p).length; if (n !== steps.at(-1)) steps.push(n); } out[k].push({ first, steps, end: p.gibbed ? +t.toFixed(2) : null }); } } return out;
+      const out = {}; for (const [k, o] of [['shotgun', { near: true }], ['blast', {}], ['car', { d: 33 }]]) { out[k] = []; for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, ctl: 'full', seed: i * 7 + 1 }); const p = T.foe({ d: 7, a: 3 }); T.hit(p, k, 400, o); const first = [T.cut(p).length, !!p.gibbed]; let t = 0; const steps = [first[0]]; while (t < 1.2 && !p.gibbed) { await T.run(1 / 30); t += 1 / 30; const n = T.cut(p).length; if (n !== steps.at(-1)) steps.push(n); } out[k].push({ first, steps, end: p.gibbed ? +t.toFixed(2) : null }); } } return out;
     });
     for (const k in r) { t.ok(r[k].every((q) => q.first[0] === 1 && !q.first[1]), `${k}: one part goes first and nobody is gone at once`); t.ok(r[k].some((q) => q.steps.length > 1), `${k}: more follow one by one`); t.ok(r[k].some((q) => q.end > 0.3), `${k}: some end in an explosion, a moment later`); }
     t.ok(r.blast.every((q) => q.end), 'explosives always finish the job'); t.ok(r.shotgun.some((q) => !q.end), 'a shotgun only sometimes');

@@ -54,7 +54,7 @@ export class Trade {
         const P = d.lastElementChild, add = (t, sub, fn, cls = '') => { const q = document.createElement('button'), z = document.createElement('small'); q.textContent = t; z.textContent = sub; q.append(z); q.className = cls + (fn ? '' : ' no'); q.onclick = () => { if (!fn) return G.audio.click(); fn(); ui.refresh(); }; P.append(q); };
         if (here) add(`Buy ${five || 5}`, five ? money(this.quote(id, h, five).sum) : this.cap > this.held ? 'Too dear' : 'Bag full', five ? () => this.buy(g, h, 5) : null); if (here && all > 5) add(`Buy ${all}`, money(this.quote(id, h, all).sum), () => this.buy(g, h, 99)); if (n) add(`Sell ${n}`, money(this.haul(h, mine)), () => { let v = 0; for (const k of mine) v += this.sell(k, h); this.late = { h, v }; }, 'sell'); b.append(d);
       }
-      const T = this.trip(h); if (T) ui.row(b, `Take it to ${HOODS[T.h][0]}`, `The bag is worth ${money(T.v)} there`, 'Route', () => { const m = this.spot(T.h); G.way = { x: m.x, z: m.z, trade: true }; G.plan(); ui.close(); });
+      const T = this.trip(h); if (T) ui.row(b, `Take it to ${HOODS[T.h][0]}`, `The bag is worth ${money(T.v)} there`, 'Route', () => { const m = this.spot(T.h); G.way = { x: m.x, z: m.z, trade: true, n: HOODS[T.h][0] }; G.plan(); ui.close(); });
     }, () => { G.mode('play'); G.store(); this.after(h); });
   }
   /** what a market pays for all of it, one kind after the other */
@@ -67,7 +67,7 @@ export class Trade {
     const lv = G.save.lvl; for (let i = 0, n = 2 + (lv > 6 ? 1 : 0); i < n; i++) for (const o of [0, 0.8, -0.8, 1.6]) { const a = P.h + Math.PI + (i - 1) * 1.3 + o, x = P.x + Math.sin(a) * 13, z = P.z + Math.cos(a) * 13; if (s.hitStatic(x, z, 0.5)) continue; s.freeActor(); const p = s.addPed({ role: 'gang', outfit: rnd.pick(['hoodie', 'beanie']), x, z, w: i === 1 ? 'shotgun' : 'pistol', hp: 34 + lv * 3, grp: 'jump', alert: true, mark: true }); if (p) p.cd = 1.4 + i * 0.4; break; } s.drop('cash', P.x + 4, P.z + 4, 120, null, { life: 90 });
   }
   tab(b) {
-    const G = this.G, ui = G.ui; if (!this.open) return; const R = this.rush; if (R) ui.row(b, `${HOODS[R.h][0]} pays double for ${GOODS[R.g].name}`, `${Math.ceil(R.end - G.sim.t)} seconds left. Tap to set a route`, 'Go', () => { const m = this.spot(R.h); G.way = { x: m.x, z: m.z, rush: true }; G.plan(); ui.close(); }, 'hot');
-    const F = G.sim.focus(), m = MARKETS.slice().sort((a, c) => dist(a.x, a.z, F.x, F.z) - dist(c.x, c.z, F.x, F.z))[0], T = this.trip(), L = this.list(), to = T ? this.spot(T.h) : m; ui.row(b, T ? `Sell in ${HOODS[T.h][0]}` : 'Move some product', T ? `${L}. Worth ${money(T.v)} there. Tap to set a route` : `Buy in ${m.name}, sell across town. Tap to set a route`, `${this.held}/${this.cap}`, () => { G.way = { x: to.x, z: to.z, trade: true }; G.plan(); ui.close(); });
+    const G = this.G, ui = G.ui; if (!this.open) return; const R = this.rush; if (R && !this.bag[R.g]) ui.row(b, `${HOODS[R.h][0]} pays double for ${GOODS[R.g].name}`, `${Math.ceil(R.end - G.sim.t)} seconds left. Tap to set a route`, 'Go', () => { const m = this.spot(R.h); G.way = { x: m.x, z: m.z, rush: true }; G.plan(); ui.close(); }, 'hot');
+    const F = G.sim.focus(), m = MARKETS.slice().sort((a, c) => dist(a.x, a.z, F.x, F.z) - dist(c.x, c.z, F.x, F.z))[0], T = this.trip(), L = this.list(), to = T ? this.spot(T.h) : m; ui.row(b, T ? `Sell in ${HOODS[T.h][0]}` : 'Move some product', T ? `${L}. Worth ${money(T.v)} there. Tap to set a route` : `Buy in ${m.name}, sell across town. Tap to set a route`, `${this.held}/${this.cap}`, () => { G.way = { x: to.x, z: to.z, trade: true, n: HOODS[to.id]?.[0] }; G.plan(); ui.close(); });
   }
 }

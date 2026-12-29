@@ -24,6 +24,15 @@ export default {
   async 'getting out at speed is a tumble, not a death'(t) {
     const r = await t.game(async (T) => { const { roadC } = await import('/src/city.js'); await T.fresh({ nocops: true, x: roadC(3) + 6, z: -150 }); const c = T.s.addCar('sport', roadC(3) + 2.4, -150, 0, { role: 'left' }); T.s.enterCar(c); T.stick(0); await T.run(2.5); T.s.leaveCar(); T.stick(null); const fly = T.P.fly; await T.run(2.5); return { fly, hp: T.P.hp / T.P.maxHp, up: !T.P.fly, dead: T.P.dead }; }); t.ok(r.fly, 'thrown'); t.ok(r.up && !r.dead && r.hp > 0.4, `back on your feet (${r.hp.toFixed(2)})`);
   },
+  async 'a car and a person: a tap is a tap, a bump is a bruise, and only real speed kills'(t) {
+    const r = await t.game(async (T) => {
+      const s = T.s, G = T.G, o = {}; for (const v of [3, 8, 13, 30]) { const R = (o[v] = { hurt: 0, dead: 0, limbs: 0, up: 0, said: 0, stars: 0, dmg: 0 }); for (let i = 0; i < 8; i++) {
+        await T.fresh({ nocops: true, god: true, x: 30, z: 0, seed: 20 + i, clear: true }); const c = s.addCar('sedan', 30, 0, 0, { role: 'left' }); s.enterCar(c); await T.run(0.1); const p = T.civ({ x: c.x, z: c.z + c.model.hl + 1.2 }), h0 = p.hp; let hit = false; const said0 = document.querySelector('#say').textContent; let said = false;
+        for (let k = 0; k < 40; k++) { if (!hit) { c.vx = 0; c.vz = v; c.h = 0; p.x = c.x; p.state = 'idle'; p.t = 99; p.vx = p.vz = 0; } hit ||= p.fly || p.hp < h0 || p.dead || (p.tapT || 0) > 0; await T.run(1 / 30); if (document.querySelector('#say').textContent !== said0) said = true; }
+        R.dmg = Math.max(R.dmg, h0 - Math.max(0, p.hp)); R.limbs += T.cut(p).length + (p.gibbed ? 4 : 0); R.dead += !!p.dead; R.hurt += p.hp < h0; R.said += said; if (!p.dead) { c.x += 40; await T.run(4); R.up += !p.dead && !(p.fly) && p.actor.root.rotation.x < 0.4; } R.stars = Math.max(R.stars, s.stars); } } void G; return o;
+    });
+    t.eq([r[3].hurt, r[3].dead, r[3].stars], [0, 0, 0], 'walking pace: nobody is hurt and nobody calls the cops'); t.more(r[3].said, 5, 'but they tell you what they think'); t.eq([r[8].dead, r[8].limbs, r[8].up], [0, 0, 8], 'a bump: they get back up in one piece'); t.less(r[8].dmg, 15, 'a bruise'); t.eq(r[13].limbs, 0, 'town speed: nothing comes off'); t.less(r[13].dead, 2, 'and most live'); t.more(r[30].dead, 6, 'flat out: it kills'); t.note(`damage at 3, 8, 13 and 30 m/s: ${[3, 8, 13, 30].map((v) => Math.round(r[v].dmg)).join(', ')}`);
+  },
   async 'traffic keeps moving and does not pile up'(t) {
     const r = await t.game(async (T) => { await T.fresh({ nocops: true, god: true, traffic: true, crowd: true, x: -10, z: -12 }); await T.run(20, 1 / 30); const C = T.s.cars.filter((c) => c.role === 'traffic' && !c.dead); let moving = 0; const seen = new Set(); await T.run(8, 1 / 30, () => { for (const c of C) if (c.speed > 2) seen.add(c); }); moving = seen.size; return { n: C.length, moving, wrecks: T.s.cars.filter((c) => c.dead).length }; }); t.more(r.n, 5, 'cars around'); t.more(r.moving / r.n, 0.7, 'nearly all of them get to drive'); t.less(r.wrecks, 2, 'nobody blows up by themselves');
   },

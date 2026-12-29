@@ -227,5 +227,5 @@ export class Heist {
   tab(b) {
     const G = this.G, ui = G.ui; if (G.save.story < 1) return; if (this.hot) ui.row(b, 'Sell the jewelry', 'The pawn shop pays full price', money(this.hot), () => this.route('pawn'), 'hot'); for (const id in SHOPS) { const K = SHOPS[id], w = this.shut(id); if (G.save.story < K.need) continue; ui.row(b, `Rob ${K.name}`, w ? `Closed for ${Math.ceil(w / 60)} more minute${w > 60 ? 's' : ''}` : K.line, w ? '' : `~${money(this.worth(id))}`, () => { if (G.jobs.cur) return G.audio.click(); this.route(id); }, w ? 'no' : ''); }
   }
-  route(id) { const G = this.G, p = G.places.find((q) => q.id === id); G.way = { x: p.x, z: p.z, shop: id }; G.plan(); G.ui.close(); }
+  route(id) { const G = this.G, p = G.places.find((q) => q.id === id); G.way = { x: p.x, z: p.z, shop: id, n: SHOPS[id]?.name }; G.plan(); G.ui.close(); }
 }

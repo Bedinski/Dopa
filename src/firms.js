@@ -4,13 +4,13 @@ import { makeRng } from './util.js';
 
 /** inc: a minute. at: where the door is when the city has no place for it yet. perk: what owning it does for you, everywhere */
 export const FRONTS = {
-  arcade: { name: 'Pixel Arcade', cost: 2500, inc: 60, t: 'Coin machines. Nobody counts the coins.', perk: '10% more experience', b: { xp: 0.1 }, side: ['Coins in, coins out', 'Fake tokens', 'A back room with real poker'], do: 'Play a round' },
-  diner: { name: 'The Greasy Gull', cost: 4500, inc: 95, at: [3, 6, 'S', -12], t: 'Seafood, depending on who you ask.', perk: '15 more health', b: { hp: 15 }, side: ['Fish and chips', 'Fish and bets', 'The fish is not what they are smuggling'], do: 'Eat' },
-  laundry: { name: 'Suds Laundry', cost: 6000, inc: 130, t: 'Washes everything. Mostly money.', perk: 'Dirty cash banked here grows 10%', b: {}, side: ['Shirts', "Other people's money", "Other people's evidence"], do: 'Wash your cash' },
-  gym: { name: 'Iron Temple', cost: 9000, inc: 190, at: [6, 0, 'S', 4], t: 'Smells like ambition and feet.', perk: 'Fists hit 40% harder', b: { fist: 0.4 }, side: ['Weights', 'Vitamins', 'Vitamins that growl'], do: 'Lift' },
-  club: { name: 'Club Velvet', cost: 12000, inc: 250, t: 'Bottles, music, and everybody who matters.', perk: 'Product sells for 10% more', b: { deal: 0.1 }, side: ['Drinks', 'A list for the list', 'Everything on the menu, and the menu'], do: 'Buy everybody a drink' },
-  cabs: { name: 'Cabbage Cabs', cost: 16000, inc: 330, at: [2, 5, 'S', -12], t: 'Forty cabs. Eleven licenses.', perk: 'A free cab to anywhere, from your phone', b: {}, side: ['Fares', 'Fares and packages', 'Getaways, by the hour'], do: 'Take a cab' },
-  cargo: { name: 'Harbor Cargo', cost: 24000, inc: 480, t: 'Containers in, containers out, no questions.', perk: 'Every five minutes, a crate falls off a ship', b: {}, side: ['Containers', 'Lighter containers', 'Containers that knock'], do: 'Open a crate' },
+  arcade: { name: 'Pixel Arcade', cost: 2500, inc: 250, t: 'Coin machines. Nobody counts the coins.', perk: '10% more experience', b: { xp: 0.1 }, side: ['Coins in, coins out', 'Fake tokens', 'A back room with real poker'], do: 'Play a round' },
+  diner: { name: 'The Greasy Gull', cost: 4500, inc: 420, at: [3, 6, 'S', -12], t: 'Seafood, depending on who you ask.', perk: '15 more health', b: { hp: 15 }, side: ['Fish and chips', 'Fish and bets', 'The fish is not what they are smuggling'], do: 'Eat' },
+  laundry: { name: 'Suds Laundry', cost: 6000, inc: 540, t: 'Washes everything. Mostly money.', perk: 'Dirty cash banked here grows 10%', b: {}, side: ['Shirts', "Other people's money", "Other people's evidence"], do: 'Wash your cash' },
+  gym: { name: 'Iron Temple', cost: 9000, inc: 780, at: [6, 0, 'S', 4], t: 'Smells like ambition and feet.', perk: 'Fists hit 40% harder', b: { fist: 0.4 }, side: ['Weights', 'Vitamins', 'Vitamins that growl'], do: 'Lift' },
+  club: { name: 'Club Velvet', cost: 12000, inc: 1000, t: 'Bottles, music, and everybody who matters.', perk: 'Product sells for 10% more', b: { deal: 0.1 }, side: ['Drinks', 'A list for the list', 'Everything on the menu, and the menu'], do: 'Buy everybody a drink' },
+  cabs: { name: 'Cabbage Cabs', cost: 16000, inc: 1300, at: [2, 5, 'S', -12], t: 'Forty cabs. Eleven licenses.', perk: 'A free cab to anywhere, from your phone', b: {}, side: ['Fares', 'Fares and packages', 'Getaways, by the hour'], do: 'Take a cab' },
+  cargo: { name: 'Harbor Cargo', cost: 24000, inc: 1900, t: 'Containers in, containers out, no questions.', perk: 'Every five minutes, a crate falls off a ship', b: {}, side: ['Containers', 'Lighter containers', 'Containers that knock'], do: 'Open a crate' },
 };
 export const LEVEL = [{ n: '', k: 0 }, { n: 'Shabby', k: 1, up: 0.7 }, { n: 'Decent', k: 1.7, up: 1.3 }, { n: 'Famous', k: 2.6 }];
 export const SIDE = [{ k: 1, raid: 0, s: 'Legal. Boring. Safe' }, { k: 1.5, raid: 0.022, s: '50% more. An inspector now and then' }, { k: 2.2, raid: 0.055, s: 'More than double. The inspectors know the way' }];

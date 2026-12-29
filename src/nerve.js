@@ -53,9 +53,13 @@ export function quit(s, p) {
 /** you hurt them. hot: with something worse than your hands */
 export function stung(s, p, by) {
   p.fx = by.x; p.fz = by.z; if (p.shop) { p.state = 'flee'; p.t = 9; return; } const kind = p.last?.t === s.t ? p.last.kind : 'fists', hot = kind !== 'fists', D = dist(p.x, p.z, by.x, by.z); crowd(s, p, hot);
-  if (p.state === 'fight') { p.t = Math.max(p.t, 14); return; } if (p.kind === 'thug' || p.kind === 'beat' || p.lame || p.mask) return; if (p.quit) return bolt(s, p, by.x, by.z, 20); const n = nerve(s, p);
+  if (p.state === 'fight') { p.t = Math.max(p.t, 14); return; } if (p.kind === 'thug' || p.kind === 'beat' || p.lame || p.mask) return; if (p.quit) return bolt(s, p, by.x, by.z, 20); if (kind === 'car' && p.last.d < 9) return jarred(s, p, by); const n = nerve(s, p);
   if (n === 'armed') return draw(s, p, hot ? 0.75 : 1.1); if (n === 'fight' && (!hot || (D < 7 && kind !== 'car' && rnd() < 0.5) || (kind === 'car' && !by.car))) return stand(s, p); if (hot) return rnd() < 0.18 && D < 9 ? cower(s, p) : bolt(s, p, by.x, by.z, rnd.range(12, 20));
   if (n === 'freeze' || n === 'hide') return cower(s, p, rnd.range(2.5, 4)); bolt(s, p, by.x, by.z);
+}
+/** a slow car put them on their backside. They get up, and they have an opinion about it */
+export function jarred(s, p, by) {
+  const n = nerve(s, p); p.stirred = true; if (!by.car && n === 'fight' && rnd() < 0.6) return stand(s, p); if (n === 'freeze' || n === 'hide' || n === 'run') return bolt(s, p, by.x, by.z, 5); free(p); p.state = 'idle'; p.t = p.kept = 4.5; p.doing = n === 'fight' ? 'finger' : 'argue'; p.h = Math.atan2(by.x - p.x, by.z - p.z);
 }
 /** the first time you put your hands on a stranger it is only a push. What comes back depends on who it is */
 export function shoved(s, p) {

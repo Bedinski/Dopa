@@ -111,7 +111,7 @@ export class Infamy {
   spot(a = 13, b = 24, wide = false) { const s = this.G.sim, F = s.focus(); for (let i = 0; i < 40; i++) { const u = rnd() * 6.28, r = rnd.range(a, b), x = F.x + Math.sin(u) * r, z = F.z + Math.cos(u) * r, y = City.groundY(x, z); if (y < 0.1 || y > 0.4 || (!wide && !s.away(x, z)) || s.hitStatic(x, z, 1) || s.hitStatic(x + 1.4, z, 0.6)) continue; return [x, z]; } return null; }
   trouble() {
     const G = this.G, s = G.sim, q = this.spot(); if (!q) return false; s.freeActor(); const [x, z] = q, m = s.addPed(gang({ x, z, w: 'pistol', hp: 40 + G.save.lvl * 2, cool: true, keep: true, grp: 'mug' + Math.floor(s.t), mugs: true, h: Math.PI / 2 })); s.freeActor(); const v = m && s.addPed({ x: x + 1.4, z, role: 'ped', kind: null, outfit: rnd.pick(['tee', 'bob', 'dress', 'elder', 'cap']), state: 'idle', t: 1e6, pin: true, doing: 'hands', mood: 'nervous', keep: true, vic: true, h: -Math.PI / 2, home: [x, z], lim: [x - 9, x + 9, z - 9, z + 9] }); if (!v) { if (m) s.removePed(m); return false; }
-    this.T = { m, v, t: 45, bark: 0, x, z, go: G.way ? null : (G.way = { x, z }) }; G.plan(); G.tip('trouble', 'Somebody is being robbed nearby. Follow the red mark, or let it happen.', 6); return true;
+    this.T = { m, v, t: 45, bark: 0, x, z, go: null }; G.tip('trouble', 'Somebody is being robbed nearby. Help, or let it happen.', 6); return true;
   }
   helping(dt) {
     const T = this.T, G = this.G, s = G.sim, P = s.player, { m, v } = T, D = dist(P.x, P.z, m.x, m.z), over = m.dead || m.gone || m.out || m.rout || m.lame; T.t -= dt; if (v.dead || v.gone) { m.cool = false; m.alert = true; return this.drop(); }
@@ -132,7 +132,7 @@ export class Infamy {
   /* ---------- the copycat ---------- */
   copycat() {
     const G = this.G, s = G.sim, q = this.spot(48, 90, true); if (this.C || !q) return false; s.freeActor(); const lv = G.save.lvl, P = s.player, p = s.addPed({ ...gang({ x: q[0], z: q[1], w: 'smg', hp: 130 + lv * 11, keep: true, mark: true, grp: 'copy', copycat: true, cd: 1 }), outfit: P.actor.outfit || 'hero', look: { ...G.threads.look() }, elite: 'wild', title: 'The Copycat', scale: 1.22, plate: 40 + lv * 3 }); if (!p) return false; p.maxHp = p.hp0;
-    const mk = G.fx.marker(0xff4a5a, 2.2, 6); mk.position.set(p.x, City.groundY(p.x, p.z), p.z); this.C = { p, mk, t: 260, go: (G.way = { x: p.x, z: p.z }) }; G.plan(); return true;
+    const mk = G.fx.marker(0xff4a5a, 2.2, 6); mk.position.set(p.x, City.groundY(p.x, p.z), p.z); this.C = { p, mk, t: 260, go: null }; return true;
   }
   copying(dt) { const C = this.C, G = this.G, s = G.sim, P = s.player, p = C.p; C.t -= dt; if (p.gone || p.dead) return this.gone(); C.mk.position.set(p.x, City.groundY(p.x, p.z), p.z); C.mk.visible = !p.alert; if (p.alert && !C.said) { C.said = true; this.say(p, INFAMY.copy, 3); } if (C.t < 0 && dist(P.x, P.z, p.x, p.z) > 40) { s.removePed(p); this.gone(); } }
   gone() { const C = this.C; if (!C) return; this.C = null; C.p.keep = false; C.mk.removeFromParent(); if (C.go && this.G.way === C.go) this.G.way = null; }

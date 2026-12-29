@@ -55,7 +55,7 @@ export class Gore {
     this.spray(p.x, y, p.z, 26, dx, dz, 6, 6, 0.34); this.streaks(p.x, p.z, 4, dx, dz, 5); if (this.k < 1 || k === 'fire') return;
     if (h.exec) { this.sever(p, 'head', dx, dz, 6, true); this.spray(p.x, p.y + 1.7, p.z, 46, dx, dz, 7, 8, 0.4); this.streaks(p.x, p.z, 7, dx, dz, 6, 0.4); this.audio?.gib(p.x, p.z); return; }
     if (k === 'blast') return this.apart(p, 3, dx, dz, 8, 0.12, 0.16);
-    if (k === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); if (h.d < 17) { this.audio?.gib(p.x, p.z); return; } return this.apart(p, h.d > 24 ? 2 : 1, dx, dz, 7, 0.18, h.d > 26 && u < 0.3 ? 0.3 : 0); }
+    if (k === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); if (h.d < 24) { this.audio?.gib(p.x, p.z); return; } return this.apart(p, h.d > 30 ? 2 : 1, dx, dz, 7, 0.18, h.d > 32 && u < 0.3 ? 0.3 : 0); }
     if (k === 'shotgun' && h.near) return this.apart(p, u < 0.3 ? 2 : 1, dx, dz, 7, 0.18, u < 0.12 ? 0.3 : 0);
     if (k === 'bite') return this.apart(p, 1, dx, dz, 4); if (h.boss) return this.apart(p, 3, dx, dz, 6, 0.3); if (h.rage) return this.apart(p, 2, dx, dz, 6, 0.18, u < 0.25 ? 0.3 : 0);
     // a plain bullet leaves people in one piece. Heads and limbs are for shots you took your time over, and for the heavy stuff

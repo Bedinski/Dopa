@@ -136,7 +136,7 @@ export class Hostage {
   fail() { const N = this.nab, s = this.G.sim; if (!N) return; this.nab = null; this.nabT = s.t + 120; if (N.p) { N.p.keep = false; N.p.mark = false; } for (const p of s.peds) if (p.grp === 'nab') p.keep = false; if (this.G.way?.nab || this.G.way?.drop) this.G.way = null; }
   /** phone, Jobs tab */
   tab(b) {
-    const G = this.G, ui = G.ui, s = G.sim; if (G.save.story < 1) return; const N = this.nab; if (N) { if (N.p?.dead) this.fail(); else { ui.row(b, `Kidnap: ${N.T.n}`, this.p ? 'Take them to the marker' : 'Grab them and put them in a trunk', money(N.pay), () => { const T = this.at || N; G.way = { x: T.x, z: T.z, nab: true }; G.plan(); ui.close(); }, 'hot'); ui.row(b, 'Call it off', '', '', () => { this.fail(); }); } return; }
+    const G = this.G, ui = G.ui, s = G.sim; if (G.save.story < 1) return; const N = this.nab; if (N) { if (N.p?.dead) this.fail(); else { ui.row(b, 'Call off the kidnap', '', '', () => { this.fail(); }); } return; }
     const w = Math.ceil((this.nabT || 0) - s.t), T = NABS[(G.save.stats.ransoms || 0) % NABS.length]; ui.row(b, `Kidnap ${T.n[0].toLowerCase() + T.n.slice(1)}`.replace('dJ', 'DJ'), w > 0 ? `Ready in ${w} seconds` : T.sub, money(Math.round(T.pay * (1 + G.save.lvl * 0.06) / 10) * 10), () => { if (w > 0 || G.jobs.cur || s.room) return G.audio.click(); this.take(T); ui.close(); }, w > 0 || G.jobs.cur ? 'no' : '');
   }
   /** a clean slate: death, arrest, a new game */

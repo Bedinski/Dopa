@@ -139,7 +139,7 @@ export class Estate extends Hall {
   /** push your luck */
   more(id, o) { const G = this.G, H = this.of(id); o.ask++; if (rnd() < 0.66 - o.ask * 0.13 + G.sim.rank * 0.03) { o.v = r50(o.v * rnd.range(1.05, 1.13)); o.t = rnd.pick(['Ugh. Fine.', "You're killing me. Fine.", 'My wife is going to scream. Okay.', 'Final. I mean it. Probably.']); G.audio.cash(); return true; } H.sale.L.splice(H.sale.L.indexOf(o), 1); G.audio.lose?.(); G.ui.tip?.('They walked away.', 2); return false; }
   /** how much a month of living there costs somebody, paid by the minute */
-  rent(id, T) { return Math.max(5, Math.round(this.value(id) * 0.0045 * T.pay)); }
+  rent(id, T) { return Math.max(5, Math.round(this.value(id) * 0.028 * T.pay)); }
   let(id, T) { const H = this.of(id); H.sale = null; H.rent = { n: T.n, t: T.ev[0], pay: this.rent(id, T), i: TENANTS.indexOf(T), next: rnd.range(200, 380) }; this.fresh = 0; this.G.store(); }
   /** three people who would like to live there */
   cast(id) { const H = this.of(id); H.want ||= [...TENANTS.keys()].sort(() => rnd() - 0.5).slice(0, 3); return H.want.map((i) => TENANTS[i]).filter(Boolean); }
@@ -180,7 +180,7 @@ export class Estate extends Hall {
 
   /* ---------- the app ---------- */
   get news() { return this.mine.reduce((n, id) => { const H = this.of(id); return n + (H.thief ? 1 : 0) + (H.sale?.L.length || 0) + (H.rent?.bad ? 1 : 0); }, 0); }
-  route(id) { const G = this.G, h = HOMES[id]; G.way = { x: h.x, z: h.z }; G.plan(); G.ui.close(); G.pop('Route set', null, 'hot'); }
+  route(id) { const G = this.G, h = HOMES[id]; G.way = { x: h.x, z: h.z, n: h.n }; G.plan(); G.ui.close(); G.pop('Route set', null, 'hot'); }
   trend(h) { const P = this.S.px[h], was = P.h[0] || this.index(h), k = this.index(h) / was - 1; return [k, `${k >= 0 ? '▲' : '▼'} ${Math.abs(k * 100).toFixed(0)}%`]; }
   app(b) {
     const G = this.G, ui = G.ui, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, T = el('div', 'tabs'), mine = this.mine; this.fresh = 0; for (const n of ['For sale', 'Yours', 'Prices']) { const q = el('button', this.tab === n ? 'on' : '', n === 'Yours' && mine.length ? `Yours (${mine.length})` : n); q.onclick = () => { this.tab = n; this.at = null; G.audio.ui(); ui.refresh(); document.querySelector('#sheet .scroll').scrollTop = 0; }; T.append(q); } b.append(T);

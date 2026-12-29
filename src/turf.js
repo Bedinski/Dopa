@@ -12,10 +12,10 @@ import { hoodOf } from './trade.js';
 
 // what they wear, what they carry, how hard they are, what a corner is worth
 export const CREWS = {
-  altar: { name: 'the Altar Boys', one: 'Altar Boys', c: '#b06bff', o: ['jacket', 'suit'], w: ['pistol', 'shotgun', 'pistol'], top: 0x2a1838, top2: 0x6b2fa0, hp: 0, inc: 20, boast: ['Say your prayers!', 'You came to the wrong church!', 'Nobody walks off this corner!'] },
-  dock: { name: 'the Longshoremen', one: 'Longshoremen', c: '#4aa8ff', o: ['docker', 'beanie'], w: ['pistol', 'fists', 'shotgun'], top: 0x1f4f8a, top2: 0x16304f, hp: 8, inc: 30, boast: ['Wrong pier, asshole!', "You're going in the water!", 'Close the gate! Nobody leaves!'] },
-  sun: { name: 'the Sunburns', one: 'Sunburns', c: '#ff8a3c', o: ['cap', 'tee', 'hoodie'], w: ['smg', 'pistol', 'pistol'], top: 0xff6a2e, top2: 0xf4e8d0, hp: 4, inc: 40, boast: ['Beach is closed!', 'This is our sand! Get off it!', 'You want this corner? Come get it!'] },
-  suit: { name: 'the Executives', one: 'Executives', c: '#ff4f6d', o: ['suit', 'jacket'], w: ['smg', 'shotgun', 'smg'], top: 0x17181c, top2: 0xe8e4dc, hp: 18, inc: 60, boast: ["You're bad for business.", 'Security! Deal with this!', 'You should have made an offer.'] },
+  altar: { name: 'the Altar Boys', one: 'Altar Boys', c: '#b06bff', o: ['jacket', 'suit'], w: ['pistol', 'shotgun', 'pistol'], top: 0x2a1838, top2: 0x6b2fa0, hp: 0, inc: 100, boast: ['Say your prayers!', 'You came to the wrong church!', 'Nobody walks off this corner!'] },
+  dock: { name: 'the Longshoremen', one: 'Longshoremen', c: '#4aa8ff', o: ['docker', 'beanie'], w: ['pistol', 'fists', 'shotgun'], top: 0x1f4f8a, top2: 0x16304f, hp: 8, inc: 150, boast: ['Wrong pier, asshole!', "You're going in the water!", 'Close the gate! Nobody leaves!'] },
+  sun: { name: 'the Sunburns', one: 'Sunburns', c: '#ff8a3c', o: ['cap', 'tee', 'hoodie'], w: ['smg', 'pistol', 'pistol'], top: 0xff6a2e, top2: 0xf4e8d0, hp: 4, inc: 200, boast: ['Beach is closed!', 'This is our sand! Get off it!', 'You want this corner? Come get it!'] },
+  suit: { name: 'the Executives', one: 'Executives', c: '#ff4f6d', o: ['suit', 'jacket'], w: ['smg', 'shotgun', 'smg'], top: 0x17181c, top2: 0xe8e4dc, hp: 18, inc: 300, boast: ["You're bad for business.", 'Security! Deal with this!', 'You should have made an offer.'] },
 };
 const E = 20.8, SIDE = { N: [0, -E], S: [0, E], W: [-E, 0], X: [E, 0], SX: [19, 19], SW: [-19, 19] };
 export const BLOCKS = [['Bell Street', 'altar', 0, 0, 'X'], ['Mercy Row', 'altar', 1, 2, 'X'], ['Candle Lane', 'altar', 0, 4, 'X'], ['Pier Nine', 'dock', 0, 6, 'X'], ['Rust Yard', 'dock', 3, 6, 'S'], ['Crane Alley', 'dock', 5, 6, 'X'], ['North Sands', 'sun', 6, 1, 'X'], ['Neon Mile', 'sun', 6, 3, 'X'], ['South Sands', 'sun', 6, 5, 'N'], ['Tower Plaza', 'suit', 4, 1, 'SX'], ['Bank Square', 'suit', 2, 2, 'S'], ['Glass Court', 'suit', 3, 4, 'SW']]
@@ -91,9 +91,9 @@ export class Turf {
   /** pay somebody else to deal with it */
   send() { const G = this.G, c = this.cost; if (!this.raid || this.raid.hot || !G.pay(c)) return false; const b = this.raid.b; this.raid = null; this.raidT = 420; if (G.way?.turf) G.way = null; G.pop(`${b.name} is safe`, null, 'hot'); G.audio.win(); return true; }
   get cost() { return 150 + this.count * 50; }
-  route(b) { const G = this.G; G.way = { x: b.x, z: b.z, turf: true }; G.plan(); G.ui.close(); }
+  route(b) { const G = this.G; G.way = { x: b.x, z: b.z, turf: true, n: b.name }; G.plan(); G.ui.close(); }
   tab(b) {
-    const G = this.G, ui = G.ui, R = this.raid; if (!this.open) return; if (R && !R.hot) { const t = Math.max(0, Math.ceil(R.end - G.sim.t)); ui.row(b, `${R.b.name} is under attack`, `${t} seconds left. Tap to set a route`, 'Go', () => this.route(R.b), 'hot'); ui.row(b, 'Send people instead', 'They will hold it for you', money(this.cost), () => { if (!this.send()) G.audio.click(); }, G.funds < this.cost ? 'no' : ''); }
+    const G = this.G, ui = G.ui, R = this.raid; if (!this.open) return; if (R && !R.hot) { ui.row(b, `Send people to ${R.b.name}`, 'They will hold it for you', money(this.cost), () => { if (!this.send()) G.audio.click(); }, G.funds < this.cost ? 'no' : ''); }
     const L = this.left(), n = L[0]; ui.row(b, `Turf ${this.count}/${BLOCKS.length}`, n ? `Closest: ${n.name}, held by ${CREWS[n.crew].name}. Tap to set a route` : 'Every corner in the city is yours', `${money(this.income)}/min`, n ? () => this.route(n) : null, n ? '' : 'done');
   }
   /** colours on the map */

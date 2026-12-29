@@ -68,7 +68,7 @@ export class Boost {
   /** you got into a car. Somebody may want it */
   took(c, was) {
     const G = this.G, J = this.job; if (J?.c === c && !J.got) { J.got = true; c.mark = null; for (const p of J.men) { p.cool = false; p.alert = true; } if (J.o.k === 'alarm') { G.audio.alarm?.(); G.sim.crime(15, 'Car alarm'); } const T = this.spot(J.o.d); G.way = { x: T.x, z: T.z }; G.plan(); G.pop(`Take it to ${DEALERS[J.o.d].name}`, null, 'hot'); return; }
-    if (!this.open || G.jobs.cur || c.own || c.role === 'mission' || was === 'left' || was === 'player') return; for (const k of IDS) { const o = this.order(k, c); if (!o || this.shut(k)) continue; G.pop(`${DEALERS[k].name} wants this one`, o.v, 'hot'); const T = this.spot(k); if (!G.way && !J) { G.way = { x: T.x, z: T.z }; G.plan(); } return; }
+    if (!this.open || G.jobs.cur || c.own || c.role === 'mission' || was === 'left' || was === 'player') return; for (const k of IDS) { const o = this.order(k, c); if (!o || this.shut(k)) continue; G.pop(`${DEALERS[k].name} wants this one`, o.v, 'hot'); const T = this.spot(k); if (!G.way && !J) { G.way = { x: T.x, z: T.z, n: DEALERS[k].name }; G.plan(); } return; }
     if (!G.save.seen.boost0) { G.save.seen.boost0 = 1; G.tip('boost', 'Car dealers all over town buy stolen cars. Your phone knows who pays the most.', 6); }
   }
 
@@ -97,7 +97,7 @@ export class Boost {
     this.G.motors.debt(b);
     const G = this.G, S = this.S, ui = G.ui, c = G.sim.player.car, mineL = G.shop.cars; if (!this.open) return ui.text(b, 'Do a job for Lou first. Then people will talk to you about cars.'); while (S.list.length < 2) S.list.push(this.make(S.n = (S.n || 0) + 1));
     ui.text(b, 'Wanted right now. Tap one and it is on your map.'); for (const o of [...S.list].sort((x, y) => y.v - x.v)) this.row(b, o); ui.text(b, c && !c.own ? `What they pay for the ${c.model.name} you are in.` : 'Dealers. Tap for the way there.');
-    const L = IDS.map((k) => ({ k, q: c ? this.quote(k, c) : null })).sort((x, y) => (y.q?.v || 0) - (x.q?.v || 0)); for (const { k, q } of L) { const D = DEALERS[k], sh = this.shut(k), n = S.fam[k] || 0, t = trust(n); ui.row(b, D.name, sh ? 'Only after dark' : `${D.sub}${t ? `. Pays you ${t * 10}% more` : ''}`, q && !sh ? money(q.v * G.mult()) : 'Route', () => { const T = this.spot(k); G.way = { x: T.x, z: T.z }; G.plan(); ui.close(); }, sh ? 'no' : ''); }
+    const L = IDS.map((k) => ({ k, q: c ? this.quote(k, c) : null })).sort((x, y) => (y.q?.v || 0) - (x.q?.v || 0)); for (const { k, q } of L) { const D = DEALERS[k], sh = this.shut(k), n = S.fam[k] || 0, t = trust(n); ui.row(b, D.name, sh ? 'Only after dark' : `${D.sub}${t ? `. Pays you ${t * 10}% more` : ''}`, q && !sh ? money(q.v * G.mult()) : 'Route', () => { const T = this.spot(k); G.way = { x: T.x, z: T.z, n: D.name }; G.plan(); ui.close(); }, sh ? 'no' : ''); }
     if (mineL.length) { ui.text(b, 'Your cars'); for (const e of mineL) ui.row(b, MODELS[e.m].name, e.hurt ? 'Wrecked. Fix it in the loft garage' : G.save.ride === e.id ? 'Your ride. This one comes when you call' : 'Tap to make it your ride', e.hurt ? 'Wrecked' : G.save.ride === e.id ? '★' : '', () => { if (!e.hurt) { G.save.ride = e.id; G.audio.ui(); } }, e.hurt ? 'no' : G.save.ride === e.id ? 'done' : ''); } ui.text(b, `Kinds of car sold: ${Object.keys(S.got).length} of ${Object.keys(MODELS).length}. One of each earns something special.`);
   }
 }

@@ -24,6 +24,8 @@ An isometric open-world crime game for phones and computers. Plain ES modules an
 - **The casino job:** a plan on your phone, two errands, photos from the floor, a crew that wants its cut, and three different heists in the same building: in the dark, in a stolen uniform, or with a drill. Then you still have to drive the money home.
 - **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
 - **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
+- **One goal at a time:** the line under the map is the one thing you are doing, and the arrow, the map and its color agree with it. Tap it (J on a computer) for a list of everything open, most urgent first, and tap another one to follow that instead.
+- **Cars and people:** a tap is a tap. Walking speed gets you sworn at, town speed knocks somebody down and hurts them, and it takes a real run-up to kill.
 - **People fight back:** everybody has a temper. Some freeze, some run, some hide, some call the police, some swing first and a few have a gun of their own. See [Violence is a decision](#violence-is-a-decision).
 - **Dating:** eight women with a story of their own and everybody else in the city. Flirting, numbers, texts, eight kinds of dates, presents, a girlfriend who rides along, and trouble if you want two. See [Dating](#dating).
 - **People come to you:** a toll on the sidewalk, a jealous boyfriend, a watch that may be real, a bet on a fist fight, a job scaring somebody. Always a line, two or three answers, and something that follows.
@@ -205,7 +207,7 @@ Ten places with a sign outside, from a motel room to the villa, each with a pric
 
 **Pico Motors** (Midtown) has three cars on the floor and the rest on the screen: nine ordinary ones, eight one-of-a-kinds and one deal a day. Drive it round the block for 75 seconds, pay now, or pay 30% now and the rest by the minute. Miss two payments and a tow truck comes. `src/motors.js`.
 
-**Businesses**: seven of them, each a room you walk into. Upgrade it twice, give somebody the keys (cousin Dale, Uncle Sal, Brenda, a retired judge, a raccoon in a tie), and choose how filthy the trade in the back is. They call when something goes wrong, with two answers to choose from, and now and then a crew is inside breaking things. Each has one thing to do there and one perk that follows you around:
+**Businesses**: seven of them, each a room you walk into. Upgrade it twice, give somebody the keys (cousin Dale, Uncle Sal, Brenda, a retired judge, a raccoon in a tie), and choose how filthy the trade in the back is. They call when something goes wrong, with two answers to choose from, and now and then a crew is inside breaking things. Run well, each one pays for itself in roughly ten to fifteen minutes. The door says how long, a bar shows how much has come back so far, and they earn a third of their usual rate while the game is closed, for up to two hours. Each has one thing to do there and one perk that follows you around:
 
 | Business | There | Everywhere |
 | --- | --- | --- |
@@ -331,6 +333,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/boost.js` | Car dealers, prices and wanted cars |
 | `src/nerve.js`, `src/caution.js`, `src/runin.js` | Tempers and how people fight back; pointing before shooting; people who come up to you |
 | `src/street.js` | Customers, undercover cops, stick-ups, orders, corners that sell |
+| `src/track.js` | What you are doing now, and everything else you could be doing |
 | `src/phone.js`, `src/hunch.js`, `src/headlines.js` | The phone, bets, shares and the news |
 | `src/homes.js`, `src/realtors.js`, `src/interior.js`, `src/estate.js` | Homes: what there is, who sells it, the rooms, the market |
 | `src/clothes.js`, `src/threads.js`, `src/motors.js`, `src/firms.js`, `src/biz.js`, `src/hall.js` | Clothes, new cars, businesses, and the rooms they are in |

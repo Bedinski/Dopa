@@ -48,6 +48,15 @@ export default {
     }, RICH);
     t.eq(r, [], 'all six');
   },
+  async 'a business pays for itself in minutes, shows how far it is, and earns while you are away'(t) {
+    const r = await t.game(async (T, RICH) => {
+      const G = T.G, B = G.biz, o = {}, { FRONTS } = await import('/src/firms.js'); o.back = Object.keys(FRONTS).map((k) => B.back(k)); await T.fresh({ nocops: true, god: true, save: { ...RICH, fronts: { arcade: 1 }, biz: { L: { arcade: { side: 0 } } } } }); const cost = FRONTS.arcade.cost, bar = () => { B.id = B.at = 'arcade'; G.phone('Business'); const t = document.querySelector('#sheet .back')?.textContent, w = parseFloat(document.querySelector('#sheet .back i')?.style.width); G.ui.close(); return [t, w]; };
+      o.b0 = bar(); let n = 0; while ((B.of('arcade').paid || 0) < cost && n < 60) { B.of('arcade').ev = null; B.of('arcade').hit = null; B.collect(); n++; if (n === 4) o.b1 = bar(); } o.n = n; o.b2 = bar(); o.call = document.querySelector('#call').textContent; o.kept = JSON.parse(JSON.stringify(G.save)).biz.L.arcade.paid === B.of('arcade').paid;
+      const rate = G.rate, b0 = G.save.bank; o.rate = rate; o.short = G.away(60e3); o.hour = G.away(3600e3); o.day = G.away(864e5); o.sum = G.save.bank - b0; await T.fresh({ save: { story: 2 } }); o.none = G.away(3600e3); return o;
+    }, RICH);
+    for (const q of r.back) t.ok(q >= 6 && q <= 15, `pays for itself in ${q} minutes`); t.eq(r.b0[1], 0, 'nothing yet'); t.ok(r.b1[1] > 10 && r.b1[1] < 100, `the bar fills: ${r.b1[1]}%`); t.less(r.n, 20, `paid back after ${r.n} minutes`); t.ok(/All profit/.test(r.b2[0]), 'and it says so'); t.ok(/made back every dollar/.test(r.call), 'you get a call'); t.ok(r.kept, 'saved');
+    t.eq(r.short, 0, 'a minute away is nothing'); t.ok(Math.abs(r.hour - r.rate * 20) < 3, `an hour away: $${r.hour}`); t.ok(Math.abs(r.day - r.rate * 40) < 3, `never more than two hours: $${r.day}`); t.eq(r.sum, r.hour + r.day, 'in the bank'); t.eq(r.none, 0, 'nothing without a business');
+  },
   async 'each one does something for you'(t) {
     const r = await t.game(async (T, RICH) => {
       const G = T.G, B = G.biz, P = T.P, s = T.s, o = {}, own = async (k, x = {}) => { await T.fresh({ nocops: true, god: true, save: { ...RICH, fronts: { [k]: 1 }, biz: { L: { [k]: { side: 0, ...x } } } } }); G.fit(); if (k !== 'club') { B.id = k; G.goIn('biz'); } };

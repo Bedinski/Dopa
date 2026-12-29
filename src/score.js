@@ -215,7 +215,7 @@ export class Score extends Heist {
   tab(b) {
     const G = this.G, ui = G.ui, S = this.S; if (G.save.story < 1) return; if (!this.known) { ui.row(b, NAME, 'Cards, dice, slots and a live alligator', 'Go', () => this.go(false), 'done'); return; } const w = this.left('t'); ui.row(b, 'The casino job', w ? `Too hot. ${Math.ceil(w / 60)} more minute${w > 60 ? 's' : ''}` : !S.plan ? 'Pick a plan' : this.ready ? `${PLANS[S.plan].name} is ready` : `${PLANS[S.plan].name}. ${PLANS[S.plan].prep.filter((k) => !S.prep[k]).length} thing${PLANS[S.plan].prep.filter((k) => !S.prep[k]).length > 1 ? 's' : ''} to get first`, w ? '' : `~${money(this.worth())}`, () => { if (!w) this.board(); }, w ? 'no' : this.ready ? 'hot' : '');
   }
-  go(back) { const G = this.G, [x, z] = back ? spots.casinoBack : spots.casino; G.way = { x, z, shop: 'casino' }; G.plan(); G.ui.close(); }
+  go(back) { const G = this.G, [x, z] = back ? spots.casinoBack : spots.casino; G.way = { x, z, shop: 'casino', n: NAME }; G.plan(); G.ui.close(); }
   board() {
     const G = this.G, ui = G.ui, S = this.S; G.mode('pause'); ui.sheet('The casino job', (b) => {
       const seen = S.pics.reduce((a, c) => a + c, 0), P = S.plan && PLANS[S.plan]; ui.text(b, seen ? `In the vault this week: ${LOOT[S.loot].name.toLowerCase()}, ${money(this.each)} a load.` : 'You don\'t know what is in the vault this week. Take photos inside and find out.');

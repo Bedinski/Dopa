@@ -13,7 +13,7 @@ const S = (id) => ({ x: spots[id][0], z: spots[id][1] });
 export const gang = (o) => ({ role: 'gang', outfit: rnd.pick(['hoodie', 'beanie', 'jacket', 'cap']), look: { ...LOOKS.gang, skin: randomLook().skin }, ...o });
 
 class Run {
-  constructor(G, def, lvl) { Object.assign(this, { G, sim: G.sim, ui: G.ui, def, lvl, own: [], marks: [], drops: [], time: null, t: 0, guards: [] }); this.gen = def.run(this); }
+  constructor(G, def, lvl) { Object.assign(this, { G, sim: G.sim, ui: G.ui, def, lvl, own: [], marks: [], drops: [], time: null, t: 0, guards: [] }); G.ui.also(''); this.gen = def.run(this); }
   car(id, x, z, h, o = {}) { for (const c of this.sim.cars.slice()) if (c !== this.sim.player.car && !c.keep && dist(c.x, c.z, x, z) < 6) this.sim.removeCar(c); const c = this.sim.addCar(id, x, z, h, { role: 'mission', keep: true, ...o }); this.own.push(c); return c; }
   /** a reinforced loaner parked by the contact, for the jobs that start a war */
   loan(id, spot, dx, dz, color) { return this.car(id, spots[spot][0] + dx, spots[spot][1] + dz, Math.PI / 2, { color, hp: 280, maxHp: 280 }); }

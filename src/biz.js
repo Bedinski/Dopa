@@ -23,6 +23,8 @@ export class Biz extends Hall {
   boss(k) { return BOSSES[this.of(k).boss]; }
   /** what a minute of it is worth. bare: on a normal day */
   inc(k, bare) { const B = this.of(k); if (!this.lvl(k)) return 0; const v = FRONTS[k].inc * LEVEL[this.lvl(k)].k * SIDE[B.side || 0].k * (this.boss(k)?.k || 1) * (1 + (this.G.sim.buff?.biz || 0)); return Math.round(bare ? v : B.shut > 0 ? 0 : v * (B.boost > 0 ? 1.5 : 1)); }
+  /** minutes until the price is back in your pocket */
+  back(k) { return Math.round(FRONTS[k].cost / FRONTS[k].inc); }
   get income() { return this.mine.reduce((a, k) => a + this.inc(k), 0); }
   get news() { return this.mine.filter((k) => this.of(k).ev || this.of(k).hit).length; }
   fee(k, b) { return r10(FRONTS[k].cost * BOSSES[b].fee); }
@@ -31,7 +33,7 @@ export class Biz extends Hall {
   /* ---------- the door ---------- */
   place(add) { for (const k of IDS) if (FRONTS[k].at) add({ x: FRONTS[k].x, z: FRONTS[k].z, r: 3.2, r0: 1.1, h: 1.1, c: 0xe9c46a, id: k, t: '$', biz: k, act: () => this.G.front(k) }); }
   door(k) {
-    const G = this.G, s = G.sim, f = FRONTS[k]; if (!G.save.fronts[k]) return { label: `Buy ${f.name} ${money(f.cost)}`, sub: `${money(f.inc)} a minute. ${f.perk}`, no: G.funds < f.cost, run: () => this.buy(k) };
+    const G = this.G, s = G.sim, f = FRONTS[k]; if (!G.save.fronts[k]) return { label: `Buy ${f.name} ${money(f.cost)}`, sub: `${money(f.inc)} a minute. Pays for itself in ${this.back(k)} minutes`, no: G.funds < f.cost, run: () => this.buy(k) };
     if (s.dirty >= 1) return { label: `Bank ${money(s.dirty)}`, sub: s.stars ? 'Lose the cops first' : k === 'laundry' ? 'Comes out 10% bigger' : f.name, no: s.stars > 0, run: () => G.bankIt(k) }; if (k === 'club' && s.room) return { label: 'Run the club', sub: `${money(this.inc(k))} a minute`, run: () => this.sheet(k) };
     return G.jobs.cur || (s.stars && s.seen) ? null : { label: 'Go in', sub: this.of(k).hit ? 'Somebody is wrecking it!' : f.name, run: () => { this.id = k; G.enter('biz'); } };
   }
@@ -69,10 +71,12 @@ export class Biz extends Hall {
   panel(b, k) {
     const G = this.G, ui = G.ui, B = this.of(k), l = this.lvl(k), c = this.up(k), E = this.boss(k); if (B.ev) this.asks(b, k);
     if (this.pickBoss) { ui.text(b, 'Who gets the keys?'); for (const q in BOSSES) if (q !== B.boss) { const f = this.fee(k, q); ui.row(b, BOSSES[q].n, BOSSES[q].s, f ? money(f) : 'Free', G.funds < f ? null : () => { this.hire(k, q); this.pickBoss = false; ui.refresh(); }, G.funds < f ? 'no' : ''); } ui.row(b, 'Never mind', '', '', () => { this.pickBoss = false; ui.refresh(); }); return; }
-    const top = $('div', 'take'); top.append($('b', '', money(this.inc(k))), $('span', '', B.shut > 0 ? `Closed for ${Math.ceil(B.shut)} more minutes` : B.boost > 0 ? `a minute, busy for ${Math.ceil(B.boost)} more` : 'a minute'), $('i', '', FRONTS[k].perk)); b.append(top);
+    const top = $('div', 'take'); top.append($('b', '', money(this.inc(k))), $('span', '', B.shut > 0 ? `Closed for ${Math.ceil(B.shut)} more minutes` : B.boost > 0 ? `a minute, busy for ${Math.ceil(B.boost)} more` : 'a minute'), $('i', '', FRONTS[k].perk), this.score(k)); b.append(top);
     if (c) ui.row(b, `Make it ${LEVEL[l + 1].n.toLowerCase()}`, `It is ${LEVEL[l].n.toLowerCase()} now. ${money(Math.round(this.inc(k, true) * LEVEL[l + 1].k / LEVEL[l].k))} a minute`, money(c), G.funds < c ? null : () => { this.upgrade(k); ui.refresh(); }, G.funds < c ? 'no' : 'hot'); else ui.row(b, 'Famous', 'As good as it gets', '★', null);
     ui.row(b, E ? E.n : 'Hire a manager', E ? E.s : 'Somebody has to be here when you are not', E ? 'Change' : 'Pick', () => { this.pickBoss = true; ui.refresh(); }, E ? '' : 'hot'); ui.text(b, 'What do you sell here?'); const T = $('div', 'side'); FRONTS[k].side.forEach((t, i) => { const q = $('button', (B.side || 0) === i ? 'on' : '', t); q.append($('small', '', SIDE[i].s)); q.onclick = () => { B.side = i; G.audio.click(); G.store(); ui.refresh(); }; T.append(q); }); b.append(T); if (k === 'club') { const o = this.can(k); ui.row(b, FRONTS[k].do, o.s, '$200', o.no ? null : () => { ui.close(); this.play(k); }, o.no ? 'no' : ''); }
   }
+  /** how far it is along to paying for itself, and how much it made after that */
+  score(k) { const f = FRONTS[k], v = this.of(k).paid || 0, d = $('div', 'back'), i = $('i'); i.style.width = `${Math.min(100, v / f.cost * 100)}%`; d.append(i, $('small', '', v < f.cost ? `Earned ${money(v)} of the ${money(f.cost)} you paid` : `All profit now. ${money(v)} so far`)); return d; }
   upgrade(k) { const G = this.G, c = this.up(k); if (!c || !G.pay(c)) return false; G.save.fronts[k] = this.lvl(k) + 1; G.audio.win(); G.xp(30 + c / 100); G.respect(12); G.pop(`${FRONTS[k].name} is ${LEVEL[this.lvl(k)].n.toLowerCase()}`, null, 'hot'); if (this.id === k) this.refit(); G.store(); return true; }
   hire(k, b) { const G = this.G, f = this.fee(k, b); if (f && !G.pay(f)) return false; this.of(k).boss = b; G.audio.cash(true); if (this.id === k) this.refit(); G.store(); return true; }
 
@@ -93,14 +97,14 @@ export class Biz extends Hall {
   app(b) {
     const G = this.G, ui = G.ui, mine = this.mine; this.fresh = 0; if (this.at) { const k = this.at; ui.row(b, '‹ All businesses', '', '', () => { this.at = null; this.pickBoss = false; ui.refresh(); }); b.append($('h3', '', FRONTS[k].name)); return this.panel(b, k); } if (G.save.fronts.cabs) { const o = this.can('cabs'); ui.row(b, 'Call a cab', o.no ? 'Not while people are chasing you' : 'Anywhere in the city, free', 'Go', o.no ? null : () => this.cab(), o.no ? 'no' : 'hot'); }
     for (const k of mine) { const B = this.of(k), d = $('div', 'bet home'), top = $('div', 'top'), q = $('p'), r = $('div', 'odds'); q.append($('b', '', FRONTS[k].name), $('small', '', B.hit ? 'Somebody is wrecking it! Go there' : B.shut > 0 ? `Closed for ${Math.ceil(B.shut)} more minutes` : `${LEVEL[this.lvl(k)].n}. ${this.boss(k)?.n || 'Nobody is in charge'}`)); r.append($('b', '', money(this.inc(k))), $('i', B.boost > 0 ? 'up' : '', B.boost > 0 ? '▲ busy' : 'a minute')); top.append(q, r); d.append(top); if (B.ev) this.asks(d, k); const A = $('div', 'yn'); for (const [t, s, f, c] of [['Go', B.hit ? 'Bring something heavy' : 'Set a route', () => this.route(k), B.hit ? 'yes' : ''], ['Run it', 'Upgrades, manager, goods', () => { this.at = k; this.pickBoss = false; ui.refresh(); document.querySelector('#sheet .scroll').scrollTop = 0; }]]) { const x = $('button', c || '', t); x.append($('small', '', s)); x.onclick = () => { G.audio.click(); f(); }; A.append(x); } d.append(A); b.append(d); }
-    const L = IDS.filter((k) => !G.save.fronts[k]); if (L.length) ui.text(b, mine.length ? 'Still for sale' : 'Buy one and it pays you every minute. Tap to go and look.'); for (const k of L) { const f = FRONTS[k]; ui.row(b, f.name, `${money(f.inc)} a minute. ${f.perk}`, money(f.cost), () => this.route(k), G.funds < f.cost ? 'dear' : ''); }
+    const L = IDS.filter((k) => !G.save.fronts[k]); if (L.length) ui.text(b, mine.length ? 'Still for sale' : 'Buy one and it pays you every minute, even while you are not playing. Tap to go there.'); for (const k of L) { const f = FRONTS[k]; ui.row(b, f.name, `${money(f.inc)} a minute. ${f.perk}`, money(f.cost), () => this.route(k), G.funds < f.cost ? 'dear' : ''); }
   }
-  route(k) { const G = this.G, p = this.spot(k); G.way = { x: p.x, z: p.z }; G.plan(); G.ui.close(); G.pop('Route set', null, 'hot'); }
+  route(k) { const G = this.G, p = this.spot(k); G.way = { x: p.x, z: p.z, n: FRONTS[k].name }; G.plan(); G.ui.close(); G.pop('Route set', null, 'hot'); }
 
   /* ---------- time passes ---------- */
   /** once a minute */
   collect() {
-    let v = 0; const G = this.G; for (const k of this.mine) { const B = this.of(k), E = this.boss(k); let n = this.inc(k); if (E?.steal && rnd() < E.steal) { n = Math.round(n * 0.5); this.ring(k, 'The till is light today. Uncle Sal says it was the wind.', true); } v += n; B.paid = (B.paid || 0) + n; if (B.boost > 0) B.boost = Math.max(0, B.boost - 1); if (B.shut > 0) B.shut = Math.max(0, B.shut - 1); if (k === 'cargo') B.crate = Math.min(3, (B.crate || 0) + 0.2); if (G.jobs.cur || B.ev || B.hit) continue; const R = SIDE[B.side || 0].raid * (E?.clean ? 0.3 : 1); if (R && rnd() < R) { B.ev = { k: 'raid', i: rnd.int(0, 2), left: STUCK }; this.ring(k, this.ask(k).t); } } return v;
+    let v = 0; const G = this.G; for (const k of this.mine) { const B = this.of(k), E = this.boss(k); let n = this.inc(k); if (E?.steal && rnd() < E.steal) { n = Math.round(n * 0.5); this.ring(k, 'The till is light today. Uncle Sal says it was the wind.', true); } v += n; { const c = FRONTS[k].cost, p = B.paid || 0; B.paid = p + n; if (p < c && B.paid >= c) this.ring(k, `It made back every dollar you paid. From here on it's all profit.`); } if (B.boost > 0) B.boost = Math.max(0, B.boost - 1); if (B.shut > 0) B.shut = Math.max(0, B.shut - 1); if (k === 'cargo') B.crate = Math.min(3, (B.crate || 0) + 0.2); if (G.jobs.cur || B.ev || B.hit) continue; const R = SIDE[B.side || 0].raid * (E?.clean ? 0.3 : 1); if (R && rnd() < R) { B.ev = { k: 'raid', i: rnd.int(0, 2), left: STUCK }; this.ring(k, this.ask(k).t); } } return v;
   }
   ring(k, text, quiet) { this.fresh++; this.G.badge(); if (!quiet) this.G.ring(FRONTS[k].name, text); }
   update(dt) {

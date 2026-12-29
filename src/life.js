@@ -78,7 +78,7 @@ export class Life {
   secret(p) { const G = this.G, s = G.sim; if (s.stars) { if (s.stars < 4) s.setHeat(0); else s.evade = 0.95; return 'cops'; } if (this.stash(p)) return 'map'; G.respect(2); return 'word'; }
   kind(p) { this.G.respect(1); return rnd() < 0.4 && this.stash(p); }
   scatter(p) { for (const q of this.G.sim.peds) if (q.kind === 'thug' && q.role === 'ped' && (q === p || q.grp === p.grp)) { q.home = null; q.lim = null; this.flee(q); } }
-  stash(p) { const G = this.G; if (G.jobs.cur || G.way) return false; const T = G.sim.pickups.filter((q) => q.kind === 'tape').sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z))[0]; if (T) G.way = { x: T.x, z: T.z }; return !!T; }
+  stash(p) { const G = this.G; if (G.jobs.cur || G.way) return false; const T = G.sim.pickups.filter((q) => q.kind === 'tape').sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z))[0]; if (T) G.way = { x: T.x, z: T.z, n: 'the hidden mixtape' }; return !!T; }
   /** touch one of them and the whole corner wakes up */
   turn(p) { const s = this.G.sim; let said = 0; for (const q of s.peds) if (!q.dead && q.kind === 'thug' && q.role === 'ped' && (q === p || q.grp === p.grp || dist(q.x, q.z, p.x, p.z) < 7)) { q.role = 'gang'; q.alert = true; q.deal = null; q.doing = null; q.pin = false; q.mouthy = false; q.state = 'walk'; q.w = rnd() < 0.55 ? 'pistol' : 'fists'; q.hp = Math.max(q.hp, 42); q.cd = rnd.range(0.5, 1.3); if (!said && this.G.save.story > 2 && rnd() < 0.3) { Object.assign(q, elite({ hp: q.hp, w: 'pistol' }, this.G.save.lvl)); q.actor.root.scale.setScalar(q.scale); } if (!said++) this.G.ui.say(q, speak(this.G, WORK.turn), 2.2); } if (this.mark === p) this.mark = null; }
   /** a beat cop has seen enough */
@@ -116,7 +116,7 @@ export class Life {
   scared(p) {
     if (this.gone(p)) return; if (p.kind === 'beat') return this.arrest(p); if (p.kind === 'thug' && rnd() < 0.6 - this.G.sim.rank * 0.12) return this.turn(p); const G = this.G, s = G.sim, u = rnd(), no = this.tough(p) * 0.6; if (u < no) { p.mouthy = true; p.doing = 'cross'; this.say(p, 'refuse', 1); this.after(4.5, () => { if (this.gone(p) || !p.mouthy) return; p.mouthy = false; this.say(p, 'thought', 1); this.resume(p); }); return; }
     const v = rnd(), T = !G.jobs.cur && !G.way && s.pickups.filter((q) => q.kind === 'tape').sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z))[0]; G.respect(1);
-    if (v < 0.3 && T) { this.say(p, 'snitch', 1); G.way = { x: T.x, z: T.z }; } else if (v < 0.6 && !p.robbed) { this.say(p, 'tribute', 1); this.after(0.4, () => this.gone(p) || this.pay(p, 0.6)); } else this.say(p, 'beg', 1); this.after(1.6, () => this.gone(p) || this.flee(p));
+    if (v < 0.3 && T) { this.say(p, 'snitch', 1); G.way = { x: T.x, z: T.z, n: 'the hidden mixtape' }; } else if (v < 0.6 && !p.robbed) { this.say(p, 'tribute', 1); this.after(0.4, () => this.gone(p) || this.pay(p, 0.6)); } else this.say(p, 'beg', 1); this.after(1.6, () => this.gone(p) || this.flee(p));
   }
   swing(p) { p.angry = true; stand(this.G.sim, p, 'quiet'); this.say(p, 'fight', 1); }
   pull(p) { draw(this.G.sim, p, 1, 'quiet'); this.say(p, 'gun', 1); }
@@ -125,7 +125,12 @@ export class Life {
 
   /* ---------- reactions ---------- */
   /** things the simulation tells us about */
-  hurt(p) { if (p.role === 'ped' && !p.dead && p.kind === 'thug') return this.turn(p); if (p.role === 'ped' && !p.dead && p.kind === 'beat') return this.arrest(p); if (p.role !== 'ped' || p.dead || this.t < (p.ouch || 0)) return; p.ouch = this.t + 3; this.say(p, { gun: 'hitgun', shotgun: 'hitgun', bleed: 'hitgun', car: 'hitcar', bite: 'hitbite', fire: 'hitfire' }[p.last?.kind] || (p.state === 'fight' ? 'fight' : 'hit'), 1); }
+  /** your bumper is against somebody's legs. They step aside and say so, and the hard ones bang on the hood */
+  tapped(p) {
+    const s = this.G.sim, c = s.player.car; if (!c || p.role !== 'ped' || p.dead || p.state === 'flee') return; this.say(p, 'tap', 1); const hard = p.mood === 'rude' || p.mood === 'tough'; p.h = Math.atan2(c.x - p.x, c.z - p.z); if (hard) { p.actor.play('punchR', { once: true, force: true, fade: 0.08, speed: 1.1 }); s.audio?.thud?.(p.x, p.z); }
+    if (p.pin || p.state === 'held') return; p.state = 'idle'; p.t = p.kept = hard ? 2.6 : 1.4; p.doing = hard ? 'finger' : 'hands';
+  }
+  hurt(p) { if (p.role === 'ped' && !p.dead && p.kind === 'thug') return this.turn(p); if (p.role === 'ped' && !p.dead && p.kind === 'beat') return this.arrest(p); if (p.role !== 'ped' || p.dead || this.t < (p.ouch || 0)) return; p.ouch = this.t + 3; this.say(p, { gun: 'hitgun', shotgun: 'hitgun', bleed: 'hitgun', car: p.last?.d < 9 ? 'knock' : 'hitcar', bite: 'hitbite', fire: 'hitfire' }[p.last?.kind] || (p.state === 'fight' ? 'fight' : 'hit'), 1); }
   jacked(c) { const p = this.G.sim.peds.find((q) => q.role === 'ped' && !q.dead && q.state !== 'walk' && dist(q.x, q.z, c.x, c.z) < 4); if (p) this.say(p, 'jacked', 1); }
   ram(c, hit) { if (c.role === 'traffic' && !c.dead && hit > 4 && this.t > (this.ramT || 0)) { this.ramT = this.t + 3; this.G.ui.say(c, line(this.G, 'crash'), 2.4); } }
 
