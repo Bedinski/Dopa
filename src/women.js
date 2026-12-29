@@ -181,7 +181,7 @@ export function woman(id) { if (WOMEN[id]) return WOMEN[id]; if (known.has(id)) 
 export function idFor(look, seed) { const lum = (c) => ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10, d = (a, b) => Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)), l = lum(look?.skin ?? 0xdca67c), f = l < 125 ? 'b' : l > 190 ? 'a' : 'c'; let b = 0; HAIR.forEach(([, c], i) => { if (d(c, look?.hair ?? 0) < d(HAIR[b][1], look?.hair ?? 0)) b = i; }); return `r${seed}${f}${b}`; }
 
 /** how she looks in the street. where: 'sea' for the beach */
-export function wears(W, where) { const k = W.look.skin, d = where === 'sea' ? W.look.sea : W.look.dress; return { outfit: (where === 'sea' ? 'wrap_' : 'gown_') + W.hair, look: { skin: k, top: k, top2: k, pants: k, pants2: k, acc: d, hair: W.look.hair, hat: 0x222222, metal: 0xf0c040, eye: 0x14110f, shoe: where === 'sea' ? k : 0x1a1a1f, sole: 0x1a1a1f } }; }
+export function wears(W, where) { const k = W.look.skin, d = where === 'sea' ? W.look.sea : W.look.dress; return { outfit: (where === 'sea' ? 'wrap_' : 'gown_') + W.hair, look: { face: W.face || Object.keys(WOMEN).find((q) => WOMEN[q] === W), skin: k, top: k, top2: k, pants: k, pants2: k, acc: d, hair: W.look.hair, hat: 0x222222, metal: 0xf0c040, eye: 0x14110f, shoe: where === 'sea' ? k : 0x1a1a1f, sole: 0x1a1a1f } }; }
 
 /** what the women in your life do for you: a little while dating, more when she is yours, most when she would die for you */
 export function perks(save) {

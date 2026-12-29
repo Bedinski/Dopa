@@ -282,7 +282,7 @@ export const parking = []; // {x,z,a}
 export function buildCity(scene, q) {
   TX.setAniso(q.aniso); TX.prepare();
   const S = TX.signAtlas(), PS = TX.posterAtlas(); TX_SIGN = S.cells; TX_POST = PS.cells;
-  U.uNoise.value = TX.noiseTex(); U.uGrime.value = TX.surf('grime');
+  U.uNoise.value = TX.noiseTex(); U.uGrime.value = TX.surf('grime'); U.uGrime.value.anisotropy = 1;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const key = i + ',' + j; chunk = chunks[key] || (chunks[key] = {}); const k = MAP[j][i], cx = cellC(i), cz = cellC(j);
     slab(cx, cz, k === 'K' ? 'grass' : k === 'P' ? 'pave' : 'lot', k === 'K' ? 7 : k === 'P' ? 9 : 12, k === 'K' || k === 'P' ? 0xffffff : 0xa8a4a4); i === 6 && j === 3 ? instead(() => lots.B(cx, cz), () => casino(cx, cz)) : lots[k](cx, cz); streetFurniture(cx, cz, k);
@@ -368,14 +368,16 @@ function materials(q, S, PS) {
   M.prop = patch(std({ roughness: 0.55, metalness: 0.05 }), { name: 'solid', cut: true, frag: mottled });
   // wet ground: darker, glossy puddles, and neon smeared towards the camera
   const wet = (kind) => { const road = kind === 'road', pave = kind === 'pave', up = road ? 1 : 0.9; return [['#include <color_fragment>', `#include <color_fragment>
-      vec3 gr=texture2D(uGrime,mat2(.89,.454,-.454,.89)*vWPos.xz*${road ? '.071' : '.0909'}).rgb; vec3 nd=texture2D(normalMap,${pave ? 'vNormalMapUv' : 'vWPos.xz*.4167'}).rgb;
+      vec3 gr=texture2D(uGrime,mat2(.89,.454,-.454,.89)*vWPos.xz*${road ? '.071' : '.0909'}).rgb; vec3 nd=texture2D(uGrain,${pave ? 'vMapUv' : 'vWPos.xz*.4167'}).rgb;
       ${road ? 'float line=smoothstep(.36,.5,diffuseColor.r); diffuseColor.rgb*=.34+1.32*nd.b; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105)*(.4+1.2*nd.b),line*smoothstep(.52,.36,nd.b+gr.b*.35-.17)); diffuseColor.rgb*=(1.-.34*gr.r)*(1.-.72*gr.g);' : 'diffuseColor.rgb*=(1.-.46*gr.r)*(1.-.62*gr.g);'}
-      diffuseColor.rgb*=.84+.32*texture2D(uNoise,vWPos.xz*.011).r; float pud=smoothstep(.5,.62,texture2D(uNoise,vWPos.xz*.021+.37).r); float wetk=uWet*(${road ? '.55+.45*pud' : '.35+.4*pud'}); diffuseColor.rgb*=1.-wetk*.48;`],
+      diffuseColor.rgb*=.84+.32*texture2D(uNoise,vWPos.xz*.011).r; float pud=0.; if(uWet>.01) pud=smoothstep(.5,.62,texture2D(uNoise,vWPos.xz*.021+.37).r); float wetk=uWet*(${road ? '.55+.45*pud' : '.35+.4*pud'}); diffuseColor.rgb*=1.-wetk*.48;`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,mix(.34,.05,pud),wetk);'],
     ['#include <normal_fragment_maps>', `normal=normalize(mix(normalize((viewMatrix*vec4((nd.r*2.-1.)*${up.toFixed(2)},1.,(nd.g*2.-1.)*${(pave ? -up : up).toFixed(2)},0.)).xyz),normalize(vNormal),wetk*pud));`],
     ['#include <emissivemap_fragment>', 'if(uNight>.02&&wetk>.02){ vec3 rf=vec3(0.); for(int i=1;i<6;i++) rf+=cityLight(vWPos.xz-vec2(.7071)*float(i)*1.5)*(1.-float(i)*.13); rf*=.2; totalEmissiveRadiance+=rf*rf*uNight*wetk*(.4+pud*.7)*.75; }']]; };
-  M.road = patch(new THREE.MeshStandardMaterial({ map: TX.roadTile(2048, P, RW), normalMap: TX.surf('road'), roughness: 0.9 }), { name: 'road', frag: wet('road') });
-  { const n = TX.surf('paven'); M.pave = patch(std({ map: TX.surf('pave', true), normalMap: n, roughness: 0.88 }), { name: 'pave', frag: wet('pave') }); M.lot = patch(std({ map: TX.surf('roof', true), normalMap: TX.surf('road'), roughness: 0.92 }), { name: 'lot', frag: wet('lot') }); }
+  // the bumps are read by hand: three's own way works out a slope for every pixel that flat ground does not need
+  const grain = (k) => { const t = TX.surf(k); t.anisotropy = 2; return { head: 'uniform sampler2D uGrain;', uniforms: { uGrain: { value: t } } }; };
+  M.road = patch(new THREE.MeshStandardMaterial({ map: TX.roadTile(2048, P, RW), roughness: 0.9 }), { name: 'road', frag: wet('road'), ...grain('road') });
+  M.pave = patch(std({ map: TX.surf('pave', true), roughness: 0.88 }), { name: 'pave', frag: wet('pave'), ...grain('paven') }); M.lot = patch(std({ map: TX.surf('roof', true), roughness: 0.92 }), { name: 'lot', frag: wet('lot'), ...grain('road') });
   M.roof = patch(std({ map: TX.surf('roof', true), roughness: 0.92 }), { name: 'roof', cut: true, frag: mottled });
   M.grass = patch(std({ map: TX.surf('grass', true), roughness: 0.96 }), { name: 'solid2', frag: mottled });
   M.sand = patch(std({ map: TX.surf('sand', true), normalMap: TX.surf('sandn'), roughness: 0.96 }), { name: 'sand', frag: [['#include <color_fragment>', '#include <color_fragment>\n { diffuseColor.rgb*=.86+.28*texture2D(uNoise,vWPos.xz*.03).r; float w=smoothstep(250.,262.,vWPos.x+sin(vWPos.z*.12)*2.+sin(uTime*.5+vWPos.z*.05)*1.4); diffuseColor.rgb*=1.-w*.42; } ']] });

@@ -360,13 +360,13 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |
 | `src/life.js`, `src/talk.js`, `src/moment.js` | Street people: who they are, what they do and say, robbing and threatening. What is true right now, so a line fits |
-| `src/people.js` | Character wardrobe and animation |
+| `src/people.js` | People on the street: who wears what, putting them together, moving them |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | HUD and menus, touch, synthesised sound and radio |
 
 ## Credits
 
-- Characters and animation: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs`
-- Close-up people: [MakeHuman](http://www.makehumancommunity.org) base mesh, skins, clothes and hair, CC0, via the `ara3d-data` npm package, baked by `tools/build-cast.py`. Community clothes and hair by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed and mindfront, CC0
+- Skeleton and animation: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs` and `tools/trim-people.mjs`
+- People, on the street and close up: [MakeHuman](http://www.makehumancommunity.org) base mesh, skins, clothes and hair, CC0, via the `ara3d-data` npm package, baked by `tools/build-crowd.py` (street) and `tools/build-cast.py` (close-ups). Community clothes and hair by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed and mindfront, CC0
 - Sunset and night lighting: Poly Haven HDRIs, CC0, via `@pmndrs/assets`
 - Asphalt, concrete, brick, grass, sand, planks, roofing, dirt and bark: scans from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0, via npm packages, baked by `tools/build-surf.py`
 - Leaf sprays: [ez-tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE`)
@@ -375,7 +375,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 `node tools/pack.mjs` rewraps the binary assets after you change one.
 
-`tools/build-lod.mjs` makes the lighter versions of the street characters (`assets/people-lod.bin`); it needs `npm i meshoptimizer` and only runs when the wardrobe changes.
+`tools/build-crowd.py` makes everybody on the street (`assets/crowd.bin.js`): bodies, heads, clothes, hair and hats as separate pieces, full and light versions, and the one picture they share. What there is to wear is listed in `tools/crowd.py`, who wears what in `src/people.js`. It needs Python with numpy and Pillow, `npm i meshoptimizer`, and about two minutes; it only runs when the wardrobe changes.
 
 The city, vehicles, props, painted textures, music and sound are all made in code.
 
@@ -407,7 +407,7 @@ The interface keeps the same share of the screen on a laptop and on a 4K monitor
 ## Performance
 
 - **Draw calls:** each prop shape is one instanced mesh for the whole city, holding only what is on screen (`Field` in `src/city.js`). Building shadows are a single merged mesh.
-- **People:** about a third of the original triangles on screen, a tenth in shadows and outlines. Anyone off screen or fully behind a building is not animated or drawn.
+- **People:** about 3,700 triangles each on screen and 740 in shadows and outlines, one draw call and one shared picture. Strangers reuse bodies nobody around is wearing. Anyone off screen or fully behind a building is not animated or drawn.
 - **Simulation:** people and cars are kept sorted by position (`chart()` in `src/sim.js`), so each check only looks at close neighbours.
 - **Resolution:** `adapt()` in `src/gfx.js` lowers it when a device falls behind and raises it again when that did not help or is no longer needed. A 4K screen starts a little lower and climbs within seconds if the graphics card keeps up.
 

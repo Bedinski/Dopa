@@ -44,6 +44,6 @@ export async function open(browser, base, { size = [390, 844], query = '', live 
   const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(pc ? {} : { hasTouch: true, isMobile: true }), deviceScaleFactor: dpr }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(`${e.message} ${(e.stack || '').split('\n').slice(1, 3).join(' ').trim()}`)); page.on('console', (m) => { if (m.type() === 'error' && !/swiftshader|GPU stall|WebGL/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
   if (storage) await page.addInitScript((s) => { if (!sessionStorage.primed) { sessionStorage.primed = 1; for (const k in s) localStorage.setItem(k, s[k]); } }, storage);
-  await page.goto(`${base}index.html?test=1&dpr=1${query}`); await page.waitForFunction(() => window.G, null, { timeout: 60000 }); if (bench) { if (!live) await page.evaluate(() => { G.loop = () => {}; }); await page.addScriptTag({ url: base + 'test/page.js', type: 'module' }); await page.waitForFunction(() => window.T); }
+  await page.goto(`${base}index.html?test=1&dpr=1${query}`, { timeout: 60000 }); await page.waitForFunction(() => window.G, null, { timeout: 60000 }); if (bench) { if (!live) await page.evaluate(() => { G.loop = () => {}; }); await page.addScriptTag({ url: base + 'test/page.js', type: 'module' }); await page.waitForFunction(() => window.T); }
   return { page, ctx, errors, close: () => ctx.close() };
 }

@@ -1,120 +1,61 @@
-// Characters: CC0 Quaternius rig + modular wardrobe, recoloured per person through a 12-entry palette uniform.
+// Characters: MakeHuman bodies, clothes and hair (CC0) cut to the CC0 Quaternius rig and its clips, put together per person and recoloured
+// through a 12-entry palette. tools/build-crowd.py makes assets/crowd.bin.js, tools/crowd.py says what there is to wear.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
-import { mergeGeometries, mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { patch, U } from './gfx.js';
 import { asset, rnd } from './util.js';
 import { gunGeo, gunKey, toWrist } from './guns3d.js';
 
 // palette channels
 const CH = { skin: 0, hair: 1, top: 2, top2: 3, pants: 4, pants2: 5, shoe: 6, sole: 7, acc: 8, eye: 9, metal: 10, hat: 11 };
-const SLOTS = {
-  Adventurer_Feet: ['sole', 'shoe'], Adventurer_Legs: ['pants2', 'pants'], Adventurer_Body: ['top2', 'top', 'skin'], Adventurer_Head: ['skin', 'hair', 'eye', 'hair'],
-  Medieval_Body: ['top', 'top2', 'acc', 'skin', 'metal', null], Medieval_Feet: ['shoe', 'sole'], Medieval_Head: ['hat', 'hat', 'skin', null, 'eye'], Medieval_Legs: ['pants'],
-  King_Feet: ['shoe'], King_Legs: ['shoe', 'pants', 'pants2'], King_Body: ['top', 'top2', 'acc', 'top2', 'skin'], King_Head: ['skin', 'hair', 'eye', null],
+// how each of them takes the light: roughness, metalness
+const SHEEN = [[0.56, 0], [0.5, 0], [0.88, 0], [0.88, 0], [0.9, 0], [0.9, 0], [0.55, 0], [0.8, 0], [0.8, 0], [0.42, 0], [0.32, 0.75], [0.82, 0]];
+
+/* outfit -> how to make somebody who wears it. Lists are choices, 'a+b' goes on together, '' is nothing.
+   s: man or woman, b: builds, hair, w: what goes on, layer by layer, face: always this one, 'buzz' and '' are no hair at all: shaved or bald, old: grey heads only, re: paint one channel with the colour of another */
+const CUTS = ['short01', 'short02', 'short04', 'buzz', 'swept', 'buzz', ''], BUILD = ['avg', 'slim', 'fit', 'heavy', 'avg'], HERS = ['avg', 'slim', 'curvy', 'avg', 'heavy'], NICE = ['avg', 'slim', 'curvy'];
+export const OUTFITS = {
+  hero: { s: 'm', b: ['fit'], hair: ['swept'], face: 'hero', w: [['jack'], ['jeans'], ['sneak'], ['shades']] },
+  tee: { s: 'm', b: BUILD, hair: CUTS, w: [['tee', 'teep', 'tees', 'tee', 'tank'], ['jeans', 'jeans', 'shorts', 'trous'], ['sneak', 'sneak', 'boot']] },
+  cap: { s: 'm', b: BUILD, hair: [''], w: [['tee', 'teep', 'longs', 'shirt'], ['jeans', 'shorts', 'jeans'], ['sneak'], ['cap+capbill']] },
+  beanie: { s: 'm', b: BUILD, hair: [''], w: [['longs', 'hoodie+hood', 'jack'], ['jeans', 'cargo'], ['boot', 'sneak'], ['beanie']] },
+  hoodie: { s: 'm', b: BUILD, hair: [''], w: [['hoodie+hoodup'], ['jeans', 'cargo', 'jeans'], ['sneak', 'boot']] },
+  jacket: { s: 'm', b: BUILD, hair: CUTS, w: [['jack'], ['jeans', 'trous'], ['oxford', 'boot', 'sneak']] },
+  elder: { s: 'm', b: ['avg', 'slim', 'heavy'], hair: ['short04', 'swept', '', 'short03'], old: true, w: [['shirt', 'rolled', 'jack'], ['trous'], ['oxford']] },
+  suit: { s: 'm', b: ['avg', 'slim', 'fit', 'heavy'], hair: ['swept', 'short04', 'buzz', 'short03'], w: [['suit', 'dbl', 'suit'], ['trous'], ['oxford'], ['shades', '']] },
+  bob: { s: 'f', b: HERS, hair: ['bob', 'curl', 'bobcut', 'crop', 'pony'], w: [['ftee', 'blouse', 'croptop', 'blouse'], ['fjeans', 'pencil', 'fjeans', 'fshorts'], ['sneak', 'pump']] },
+  dress: { s: 'f', b: HERS, hair: ['long', 'curl', 'pony', 'fafro', 'braid', 'big'], w: [['cutout', 'midi', 'tiered'], ['pump'], ['hoops', 'drops']], re: { acc: 'top' } },
+  bun: { s: 'f', b: HERS, hair: ['bun', 'pony', 'bun'], w: [['croptop', 'ftee', 'ftee'], ['legging', 'fjeans', 'fshorts'], ['sneak'], ['shades', '']] },
+  cop: { s: 'm', b: ['avg', 'fit', 'heavy'], hair: [''], w: [['copshirt'], ['trous'], ['boot', 'oxford'], ['duty'], ['peak+peakbill']] },
+  swat: { s: 'm', b: ['fit', 'avg'], hair: [''], w: [['longs'], ['cargo'], ['boot'], ['vest+pouches'], ['helmet+helmbits']] },
+  docker: { s: 'm', b: BUILD, hair: [''], w: [['longs+hivis', 'over', 'shirt+hivis'], ['jeans', 'cargo'], ['boot'], ['hardhat+hardbrim']] },
+  boss: { s: 'm', b: ['avg', 'heavy'], hair: ['swept', 'short04'], w: [['dinner', 'dbl'], ['trous'], ['oxford'], ['shades']] },
+  sleuth: { s: 'f', b: ['avg'], hair: ['bun'], face: 'sloan', w: [['fdbl'], ['ftrous'], ['pump']] },
+  corner: { s: 'f', b: NICE, hair: ['big', 'long', 'curl'], w: [['croptop+fur'], ['pencil'], ['kneeboot+pump'], ['hoops'], ['bag']], re: { pants: 'top' } },
+  muscle: { s: 'm', b: ['big'], hair: ['short04', 'buzz', 'short02'], w: [['trunks'], ['sneak'], ['band', '']] },
+  party: { s: 'f', b: NICE, hair: ['long', 'big', 'pony', 'fafro'], w: [['croptop'], ['mini', 'mini', 'fshorts'], ['pump', 'kneeboot+pump'], ['hoops']] },
+  surf: { s: 'f', b: NICE, hair: ['long', 'pony', 'braid'], w: [['croptop+sarong', 'bikini+sarong'], ['shades', '']] },
+  swim: { s: 'f', b: NICE, hair: ['long', 'pony', 'bun', 'fafro'], w: [['bikini'], ['shades', '']] },
+  camo: { s: 'm', b: ['avg', 'fit', 'heavy'], hair: [''], w: [['camojack'], ['camopants'], ['boot'], ['cap+capbill'], ['shades', ''], ['pack']] },
+  biker: { s: 'm', b: ['heavy', 'big'], hair: [''], w: [['tee+cutv', 'tank+cutv'], ['jeans'], ['boot'], ['bandana+knot'], ['shades']] },
+  loud: { s: 'm', b: ['heavy', 'avg'], hair: [''], w: [['loud'], ['shorts'], ['sneak'], ['fedora'], ['shades', '']] },
+  punk: { s: 'm', b: ['slim', 'avg'], hair: [''], w: [['tank+cutv', 'teep+cutv'], ['jeans'], ['boot'], ['mohawk'], ['spikes']] },
+  chef: { s: 'm', b: ['avg', 'heavy'], hair: ['short04', 'buzz', 'short02'], w: [['shirt', 'tee'], ['trous'], ['oxford'], ['apron']] },
 };
-// the same head, clean-shaven
-SLOTS['Adventurer_Head~'] = ['skin', 'hair', 'eye', null];
-const A = 'Adventurer_', H = 'Medieval_', K = 'King_';
-// outfit -> [pieces, extras]
-const OUTFITS = {
-  hero: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['shades']],
-  tee: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], []],
-  cap: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['cap']],
-  beanie: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['beanie']],
-  hoodie: [[H + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], []],
-  jacket: [[A + 'Head', K + 'Body', A + 'Legs', A + 'Feet'], []],
-  elder: [[K + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], []],
-  suit: [[A + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
-  bob: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long']],
-  dress: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'skirt']],
-  bun: [[A + 'Head~', H + 'Body', H + 'Legs', A + 'Feet'], ['bun', 'shades']],
-  cop: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['peak', 'belt']],
-  swat: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['helmet', 'vest']],
-  docker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['hardhat', 'vest']],
-  boss: [[K + 'Head', K + 'Body', A + 'Legs', K + 'Feet'], ['shades']],
-  sleuth: [[A + 'Head~', K + 'Body', A + 'Legs', K + 'Feet'], ['bun']],
-  corner: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'pencil', 'fur', 'boots', 'bag']],
-  muscle: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['ripped', 'trunks', 'band']],
-  party: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['big', 'midriff', 'mini', 'boots']],
-  surf: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'shades', 'midriff', 'wrap']],
-  swim: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['long', 'shades', 'bikini']],
-  camo: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['cap', 'shades', 'pack'], ['top', 'top2', 'acc'], ['pants', 'pants2', 'acc']],
-  biker: [[A + 'Head', A + 'Body', A + 'Legs', H + 'Feet'], ['bandana', 'shades', 'gut', 'cut']],
-  loud: [[A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet'], ['shades', 'brim', 'gut'], ['top', 'top2', 'acc'], null],
-  punk: [[A + 'Head~', A + 'Body', H + 'Legs', H + 'Feet'], ['mohawk', 'spikes']],
-  chef: [[A + 'Head', A + 'Body', A + 'Legs', A + 'Feet'], ['bun', 'apron']],
-};
+// a night out and a day at the beach, once for every way of wearing your hair
+export const HAIRS = ['long', 'pony', 'bun', 'bobcut', 'crop', 'afro', 'braid'];
+for (const h of HAIRS) { const hair = [h === 'afro' ? 'fafro' : h]; OUTFITS['gown_' + h] = { s: 'f', b: ['avg'], hair, w: [['gown', 'midi'], ['pump'], ['drops']] }; OUTFITS['wrap_' + h] = { s: 'f', b: ['avg'], hair, w: [['bikini+sarong'], ['shades', '']] }; }
 // who you see depends on the neighbourhood and the hour
 const STREET = {
-  beach: { o: ['tee', 'dress', 'bun', 'bob', 'cap', 'hero', 'dress'], top: [0xff5f8a, 0x2fc4c0, 0xf6e04a, 0xffffff, 0xff8a3c, 0x5fb0ff], pants: [0xffffff, 0xf2d0a0, 0x7fd0d0, 0xf48aa0] },
+  beach: { o: ['tee', 'dress', 'bun', 'bob', 'cap', 'hero', 'dress'], top: [0xd8728a, 0x4a9c9a, 0xd8c070, 0xe8e6e0, 0xd08a5a, 0x7aa0c4], pants: [0xdedbd2, 0xc8b494, 0x86a4a4, 0xc48e94] },
   suits: { o: ['suit', 'suit', 'jacket', 'boss', 'bob', 'dress', 'elder'], top: [0x23283a, 0x3a3d44, 0x6b6660, 0x1a1a1f, 0x4a3038], pants: [0x1d2028, 0x2c2c33, 0x3c3a3a] },
   docks: { o: ['docker', 'beanie', 'hoodie', 'cap', 'docker', 'tee'], top: [0x3c5a78, 0x6a5a48, 0x4a5a42, 0x5a3a30], pants: [0x3a3f4a, 0x4a4238, 0x2a2c30] },
-  night: { o: ['dress', 'jacket', 'bob', 'bun', 'hero', 'dress', 'suit'], top: [0xc8143c, 0x111014, 0xd8b04a, 0x6b2fa0, 0x1fd0c0, 0xff2f86], pants: [0x111014, 0x1c1830, 0x2a1a24] },
+  night: { o: ['dress', 'jacket', 'bob', 'bun', 'hero', 'dress', 'suit'], top: [0x9a1c34, 0x16151a, 0xb8944a, 0x58346e, 0x2a8c88, 0xb83a6c], pants: [0x111014, 0x1c1830, 0x2a1a24] },
 };
 export function streetStyle(kind, night) { const k = night && 'BMD'.includes(kind) ? 'night' : kind === 'B' ? 'beach' : kind === 'D' || kind === 'P' ? 'suits' : 'IJC'.includes(kind) ? 'docks' : null; if (!k || rnd.chance(0.25)) return {}; const q = STREET[k], p = rnd.pick(q.pants); return { outfit: rnd.pick(q.o), look: randomLook({ top: rnd.pick(q.top), top2: rnd.pick(q.top), pants: p, pants2: p }) }; }
 export const PED_OUTFITS = ['tee', 'tee', 'cap', 'beanie', 'hoodie', 'jacket', 'elder', 'bob', 'bob', 'dress', 'dress', 'bun'];
-
-/* extras in metres, bind pose: head joint at (0,1.59,-.03), face towards +z, crown at 1.85 */
-// a night out and a day at the beach, once for every way of wearing your hair. These are only built when somebody first puts one on
-export const HAIRS = ['long', 'pony', 'bun', 'bobcut', 'crop', 'afro', 'braid'], LATE = {};
-for (const h of HAIRS) { const b = [A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet']; LATE['gown_' + h] = [b, [h, 'gown', 'drops']]; LATE['wrap_' + h] = [b, [h, 'bikini', 'sarong', 'shades']]; }
-function extra(name, low) {
-  const g = [], add = (geo, ch, bone, x, y, z, rx = 0, rz = 0) => { geo = geo.index ? geo.toNonIndexed() : geo; if (rx) geo.rotateX(rx); if (rz) geo.rotateZ(rz); geo.translate(x, y, z); g.push([geo, CH[ch], bone]); };
-  const S = (r, a = 0, b = Math.PI) => new THREE.SphereGeometry(r, low ? 7 : 12, low ? 4 : 8, 0, Math.PI * 2, a, b), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  const dome = (r, h, ch, y) => { const s = S(r, 0, Math.PI * 0.52); s.scale(0.92, h / r, 1.12); add(s, ch, 'Head', 0, y, -0.035); };
-  /* cloth from rows of [height, from angle, to angle, half width, half depth, how much the far edge is lifted] */
-  const sheet = (rows, n, flip) => { const p = [], v = (r, k) => { const [y, a0, a1, rx, rz, up = 0] = r, a = a0 + (a1 - a0) * k; return [Math.sin(a) * rx, y + up * k * k * k, Math.cos(a) * rz]; }; for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < n; k++) { const a = v(rows[i], k / n), b = v(rows[i], (k + 1) / n), c = v(rows[i + 1], (k + 1) / n), d = v(rows[i + 1], k / n); p.push(...a, ...(flip ? c : b), ...(flip ? b : c), ...a, ...(flip ? d : c), ...(flip ? c : d)); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.computeVertexNormals(); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); return q; }, n = low ? 5 : 9;
-  switch (name) {
-    case 'cap': dome(0.142, 0.15, 'hat', 1.735); { const c = new THREE.CylinderGeometry(0.12, 0.13, 0.018, 14, 1, false, -Math.PI / 2, Math.PI); c.scale(0.95, 1, 1.1); add(c, 'hat', 'Head', 0, 1.742, 0.1, 0.12); } break;
-    case 'beanie': dome(0.145, 0.16, 'hat', 1.725); { const t = new THREE.TorusGeometry(0.133, 0.022, 6, 18); t.rotateX(Math.PI / 2); t.scale(0.95, 1.2, 1.15); add(t, 'hat', 'Head', 0, 1.735, -0.035); } break;
-    case 'helmet': dome(0.165, 0.18, 'hat', 1.7); add(B(0.2, 0.075, 0.03), 'eye', 'Head', 0, 1.72, 0.14); add(B(0.04, 0.12, 0.12), 'hat', 'Head', 0.145, 1.66, -0.02); add(B(0.04, 0.12, 0.12), 'hat', 'Head', -0.145, 1.66, -0.02); break;
-    case 'hardhat': dome(0.155, 0.16, 'hat', 1.745); { const c = new THREE.CylinderGeometry(0.17, 0.175, 0.014, 18); c.scale(0.95, 1, 1.15); add(c, 'hat', 'Head', 0, 1.747, -0.015); } break;
-    case 'peak': { const c = new THREE.CylinderGeometry(0.172, 0.135, 0.075, 16); c.scale(0.95, 1, 1.08); add(c, 'hat', 'Head', 0, 1.82, -0.03, -0.08); const v = new THREE.CylinderGeometry(0.12, 0.13, 0.015, 12, 1, false, -Math.PI / 2, Math.PI); add(v, 'eye', 'Head', 0, 1.775, 0.08, 0.2); add(B(0.045, 0.045, 0.02), 'metal', 'Head', 0, 1.82, 0.135); } break;
-    case 'shades': add(B(0.165, 0.042, 0.03), 'eye', 'Head', 0, 1.715, 0.095); break;
-    case 'long': { const b = S(0.14); b.scale(1.0, 1.45, 0.85); add(b, 'hair', 'Head', 0, 1.655, -0.085); const t = S(0.135, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.1); add(t, 'hair', 'Head', 0, 1.745, -0.035); } break;
-    case 'bun': add(S(0.075), 'hair', 'Head', 0, 1.9, -0.09); { const t = S(0.137, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); } break;
-    case 'pony': { const t = S(0.137, 0, Math.PI * 0.55); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); add(S(0.04), 'hair', 'Head', 0, 1.8, -0.19); for (let i = 0; i < 5; i++) { const s = S(0.056 - i * 0.004); s.scale(0.9, 1.35, 0.8); add(s, 'hair', 'Head', 0, 1.74 - i * 0.085, -0.225 + i * 0.012); } } break;
-    case 'bobcut': { const b = S(0.148); b.scale(1, 1.08, 0.92); add(b, 'hair', 'Head', 0, 1.69, -0.075); const t = S(0.138, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.745, -0.03); add(B(0.19, 0.05, 0.03), 'hair', 'Head', 0, 1.782, 0.1); } break;
-    case 'crop': { const t = S(0.136, 0, Math.PI * 0.56); t.scale(0.96, 1, 1.1); add(t, 'hair', 'Head', 0, 1.742, -0.04); } break;
-    case 'afro': add(S(0.185), 'hair', 'Head', 0, 1.8, -0.075); break;
-    case 'braid': { const t = S(0.137, 0, Math.PI * 0.55); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); for (let i = 0; i < 6; i++) add(S(0.046 - i * 0.003), 'hair', 'Head', 0.05 + i * 0.012, 1.64 - i * 0.062, -0.13 + i * 0.022); } break;
-    case 'drops': for (const x of [-0.112, 0.112]) { add(new THREE.OctahedronGeometry(0.014), 'metal', 'Head', x, 1.63, 0.005); add(new THREE.OctahedronGeometry(0.02), 'metal', 'Head', x, 1.59, 0.005); } break;
-    // a halter gown: fitted, open at the front down to the ribs, tied behind the neck, with a slit in the skirt
-    case 'gown':
-      for (const s of [1, -1]) for (const f of [0, 1]) add(sheet([[1.6, s * 0.75, s * 1.15, 0.075, 0.085], [1.52, s * 0.52, s * 0.95, 0.135, 0.128], [1.43, s * 0.4, s * 1.25, 0.166, 0.148], [1.34, s * 0.2, s * 1.55, 0.178, 0.156], [1.25, 0, s * Math.PI, 0.166, 0.138], [1.13, 0, s * Math.PI, 0.156, 0.124], [1.04, 0, s * Math.PI, 0.18, 0.15]], n, (s > 0) === !f), 'acc', 'Torso', 0, 0, 0);
-      for (const f of [0, 1]) add(sheet([[1.06, 0.75, 6.75, 0.181, 0.152], [0.95, 0.75, 6.75, 0.2, 0.17], [0.84, 0.8, 6.7, 0.208, 0.176], [0.72, 0.84, 6.64, 0.208, 0.176], [0.6, 0.9, 6.58, 0.206, 0.176], [0.46, 1, 6.5, 0.206, 0.182]], n * 2, !!f), 'acc', 'Skirt', 0, 0, 0); break;
-    // a cloth tied on one hip over a bikini
-    case 'sarong': for (const f of [0, 1]) add(sheet([[1.05, 0.62, 6.88, 0.186, 0.158], [0.95, 0.66, 6.82, 0.203, 0.174, 0.02], [0.82, 0.74, 6.72, 0.211, 0.182, 0.07], [0.68, 0.84, 6.6, 0.212, 0.184, 0.13], [0.54, 0.94, 6.48, 0.214, 0.188, 0.19]], n * 2, !!f), 'acc', 'Skirt', 0, 0, 0); { const k = S(0.034); k.scale(0.8, 1, 0.8); add(k, 'acc', 'Hips', 0.108, 1.045, 0.128); for (const [r, x] of [[0.35, 0.128], [-0.12, 0.1]]) { const t = new THREE.ConeGeometry(0.026, 0.17, 5); add(t, 'acc', 'Hips', x, 0.955, 0.158, -0.1, r); } } break;
-    case 'skirt': { const c = new THREE.CylinderGeometry(0.17, 0.3, 0.48, 14, 1, true); add(c, 'top', 'Hips', 0, 0.86, 0); const d = new THREE.CylinderGeometry(0.165, 0.295, 0.48, 14, 1, true); d.scale(-1, 1, 1); add(d, 'top2', 'Hips', 0, 0.86, 0); } break;
-    case 'vest': add(B(0.36, 0.4, 0.27), 'acc', 'Torso', 0, 1.27, -0.01); add(B(0.365, 0.05, 0.275), 'metal', 'Torso', 0, 1.2, -0.01); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', -0.09, 1.16, 0.14); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', 0.09, 1.16, 0.14); break;
-    case 'belt': { const c = new THREE.CylinderGeometry(0.175, 0.175, 0.055, 14, 1, true); c.scale(1, 1, 0.75); add(c, 'eye', 'Hips', 0, 1.02, 0); add(B(0.06, 0.12, 0.08), 'eye', 'Hips', -0.18, 0.96, 0); add(B(0.05, 0.05, 0.02), 'metal', 'Torso', 0.08, 1.36, 0.125); } break;
-    // big hair, gold hoops, a loud fur jacket, knee boots and a handbag
-    case 'big': { for (const [x, y, z, r] of [[0, 1.77, -0.05, 0.15], [0.09, 1.68, -0.07, 0.1], [-0.09, 1.68, -0.07, 0.1], [0.1, 1.57, -0.08, 0.09], [-0.1, 1.57, -0.08, 0.09], [0, 1.6, -0.13, 0.13], [0, 1.48, -0.14, 0.11]]) add(S(r, 0, r === 0.15 ? Math.PI * 0.5 : Math.PI), 'hair', 'Head', x, y, z); for (const x of [-0.115, 0.115]) { const t = new THREE.TorusGeometry(0.034, 0.008, 5, 14); t.rotateY(Math.PI / 2); add(t, 'metal', 'Head', x, 1.585, 0.01); } } break;
-    case 'pencil': { const c = new THREE.CylinderGeometry(0.172, 0.178, 0.5, 16, 1, true); c.scale(1.08, 1, 0.86); add(c, 'top', 'Hips', 0, 0.83, 0); const d = new THREE.CylinderGeometry(0.17, 0.176, 0.5, 16, 1, true); d.scale(-1.08, 1, 0.86); add(d, 'top2', 'Hips', 0, 0.83, 0); } break;
-    case 'fur': for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const a = (i + (r % 2) / 2) / 12 * Math.PI * 2, w = [0.165, 0.175, 0.18, 0.19][r]; add(new THREE.IcosahedronGeometry([0.075, 0.066, 0.064, 0.07][r], low ? 0 : 1), (i * 5 + r * 3) % 7 < 2 ? 'hat' : 'acc', r < 1 ? 'Chest' : 'Torso', Math.sin(a) * w, 1.45 - r * 0.095, Math.cos(a) * w * 0.74); } break;
-    case 'boots': for (const [x, b] of [[0.1, 'LowerLegL'], [-0.1, 'LowerLegR']]) { add(new THREE.CylinderGeometry(0.1, 0.092, 0.44, 12), 'shoe', b, x, 0.3, -0.015); const t = new THREE.TorusGeometry(0.096, 0.016, 5, 14); t.rotateX(Math.PI / 2); add(t, 'metal', b, x, 0.51, -0.015); } break;
-    case 'bag': add(B(0.09, 0.15, 0.2), 'hat', 'Hips', -0.27, 0.93, 0.02); add(B(0.095, 0.03, 0.06), 'metal', 'Hips', -0.27, 0.98, 0.1); add(B(0.015, 0.44, 0.02), 'metal', 'Hips', -0.22, 1.2, 0.02, 0, -0.18); break;
-    // the wild ones
-    case 'ripped': { const e = (r, sx, sy, sz, b, x, y, z) => { const s = S(r); s.scale(sx, sy, sz); add(s, 'skin', b, x, y, z); }; for (const x of [1, -1]) { const l = x > 0 ? 'L' : 'R'; e(0.1, 1, 0.78, 0.6, 'Chest', x * 0.085, 1.4, 0.082); e(0.1, 0.95, 0.85, 0.9, 'Chest', x * 0.2, 1.47, -0.02); e(0.075, 1.5, 0.95, 1, 'UpperArm' + l, x * 0.33, 1.455, -0.03); e(0.058, 1.6, 0.9, 0.95, 'LowerArm' + l, x * 0.52, 1.45, -0.03); e(0.07, 1.1, 0.8, 0.8, 'Chest', x * 0.09, 1.54, -0.05); for (let i = 0; i < 3; i++) e(0.042, 1, 0.72, 0.5, 'Torso', x * 0.045, 1.27 - i * 0.068, 0.108); } } break;
-    case 'trunks': { const c = new THREE.CylinderGeometry(0.176, 0.19, 0.2, 14, 1, true); c.scale(1.06, 1, 0.84); add(c, 'acc', 'Hips', 0, 0.96, 0); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.108, 0.118, 0.24, 12, 1), 'acc', b, x, 0.8, -0.005); } break;
-    case 'band': { const t = new THREE.CylinderGeometry(0.138, 0.138, 0.035, 18, 1, true); t.scale(0.97, 1, 1.13); add(t, 'acc', 'Head', 0, 1.755, -0.03); } break;
-    case 'midriff': { const c = new THREE.CylinderGeometry(0.152, 0.156, 0.13, 16, 1, true); c.scale(1.08, 1, 0.8); add(c, 'skin', 'Torso', 0, 1.13, 0.002); } break;
-    case 'mini': { const c = new THREE.CylinderGeometry(0.168, 0.235, 0.3, 16, 1, true); c.scale(1.04, 1, 0.88); add(c, 'acc', 'Hips', 0, 0.93, 0); const d = new THREE.CylinderGeometry(0.166, 0.233, 0.3, 16, 1, true); d.scale(-1.04, 1, 0.88); add(d, 'acc', 'Hips', 0, 0.93, 0); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.1, 0.104, 0.16, 12, 1), 'acc', b, x, 0.82, -0.005); } break;
-    case 'wrap': { const c = new THREE.CylinderGeometry(0.17, 0.24, 0.46, 16, 1, true, 0.35, 5.6); c.scale(1.04, 1, 0.9); add(c, 'acc', 'Hips', 0, 0.86, 0); const d = new THREE.CylinderGeometry(0.168, 0.238, 0.46, 16, 1, true, 0.35, 5.6); d.scale(-1.04, 1, 0.9); add(d, 'acc', 'Hips', 0, 0.86, 0); add(S(0.045), 'acc', 'Hips', 0.15, 1.06, 0.09); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.1, 0.104, 0.2, 12, 1), 'top', b, x, 0.82, -0.005); } break;
-    case 'bikini': { const c = new THREE.CylinderGeometry(0.168, 0.16, 0.13, 16, 1, true); c.scale(1.08, 1, 0.84); add(c, 'acc', 'Torso', 0, 1.345, 0.002); for (const x of [-0.08, 0.08]) add(B(0.022, 0.16, 0.2), 'acc', 'Torso', x, 1.47, 0.005); const d = new THREE.CylinderGeometry(0.174, 0.18, 0.17, 16, 1, true); d.scale(1.05, 1, 0.86); add(d, 'acc', 'Hips', 0, 0.955, 0); for (const [x, b] of [[0.1, 'UpperLegL'], [-0.1, 'UpperLegR']]) add(new THREE.CylinderGeometry(0.106, 0.108, 0.07, 12, 1), 'acc', b, x, 0.87, -0.005); } break;
-    case 'pack': add(B(0.3, 0.42, 0.17), 'acc', 'Torso', 0, 1.33, -0.21); add(B(0.32, 0.1, 0.12), 'top2', 'Torso', 0, 1.57, -0.2); for (const x of [-0.1, 0.1]) add(B(0.045, 0.36, 0.02), 'acc', 'Torso', x, 1.36, 0.125); add(B(0.4, 0.05, 0.05), 'eye', 'Torso', 0, 1.06, 0.12); break;
-    case 'bandana': dome(0.141, 0.13, 'acc', 1.735); add(B(0.05, 0.12, 0.02), 'acc', 'Head', 0.03, 1.68, -0.19, 0.4); break;
-    case 'gut': { const s = S(0.155); s.scale(1, 0.85, 0.85); add(s, 'top', 'Torso', 0, 1.13, 0.045); } break;
-    case 'cut': { for (const x of [1, -1]) add(B(0.125, 0.4, 0.27), 'eye', 'Torso', x * 0.135, 1.3, -0.012); add(B(0.34, 0.4, 0.06), 'eye', 'Torso', 0, 1.3, -0.13); add(S(0.075), 'metal', 'Torso', 0, 1.36, -0.105); } break;
-    case 'brim': { dome(0.142, 0.13, 'hat', 1.74); const c = new THREE.CylinderGeometry(0.24, 0.255, 0.014, 20); c.scale(0.95, 1, 1.08); add(c, 'hat', 'Head', 0, 1.752, -0.02); } break;
-    case 'mohawk': for (let i = 0; i < 7; i++) { const a = -0.7 + i * 0.36, c = new THREE.ConeGeometry(0.042, 0.2, 6); c.scale(0.45, 1, 1); c.translate(0, 0.2, 0); c.rotateX(-a); add(c, 'hat', 'Head', 0, 1.735, -0.04); } break;
-    case 'spikes': for (const x of [1, -1]) for (let i = 0; i < 4; i++) { const c = new THREE.ConeGeometry(0.018, 0.06, 5); c.rotateZ(-x * 0.5); add(c, 'metal', 'Chest', x * (0.12 + i * 0.035), 1.575 - i * 0.018, -0.03); } { const t = new THREE.TorusGeometry(0.075, 0.014, 5, 14); t.rotateX(Math.PI / 2); add(t, 'metal', 'Chest', 0, 1.555, -0.02); } break;
-    case 'apron': add(B(0.3, 0.62, 0.03), 'acc', 'Torso', 0, 1.08, 0.135); break;
-  }
-  return g;
-}
 
 const GUNS = { // barrel along +y, up along -x in wrist space, metres
   pistol: [[0.03, 0.03, 0.2, 0.075, 0.13, 0x1c1d20], [0.1, 0.028, 0.045, 0.02, 0.075, 0x2c2a28]],
@@ -130,56 +71,115 @@ export function gunMesh(k, m) {
   const o = new THREE.Mesh(guns[id], gunMat); o.castShadow = true; return o;
 }
 
-const SKIN = [0xf0c4a0, 0xdca67c, 0xc48a5e, 0x9a6440, 0x70452c, 0x52311f], HAIR = [0x1c1512, 0x3a2418, 0x6a4425, 0xb98b4a, 0x8d8a86, 0x7a2b1c, 0x24242c], TOPS = [0xc8443c, 0x2f7f8a, 0xe0a83a, 0x35508a, 0xe8e2d4, 0x5d7a4a, 0x7d4a7a, 0xd8764a, 0x24262c, 0x8fb4c8, 0xe28aa0], PANTS = [0x2f3d5a, 0x4a5a78, 0x23242a, 0x6b5a44, 0x8a7d68, 0x3c4038];
+const SKIN = [0xe2b896, 0xd2a07a, 0xbc8660, 0x946040, 0x6e4630, 0x55362a], HAIR = [0x17110f, 0x33221a, 0x553a26, 0x94744c, 0x8d8a86, 0x562c1e, 0x1e1d22], TOPS = [0x8a3a36, 0x3c6468, 0xb08a4a, 0x36476a, 0xd8d3c8, 0x5a6650, 0x5c4656, 0xa8684a, 0x26272c, 0x8a9fac, 0xb88a8c], PANTS = [0x2c3648, 0x46536a, 0x232429, 0x5c5142, 0x877d6c, 0x3a3d37];
 const hex = (h) => new THREE.Color(h);
-export function randomLook(o = {}) { const t = rnd.pick(TOPS), p = rnd.pick(PANTS); return { skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), top: t, top2: rnd.chance(0.5) ? t : rnd.pick(TOPS), pants: p, pants2: p, shoe: rnd.pick([0xe8e4da, 0x22242a, 0x8a4a34, 0x5a5e66]), sole: 0xe8e4da, acc: rnd.pick(TOPS), eye: 0x14110f, metal: 0xc8b070, hat: rnd.pick(TOPS), ...o }; }
+const ANY = new WeakMap(); // looks made up on the spot, and the body each of them got
+export function randomLook(o = {}) { const t = rnd.pick(TOPS), p = rnd.pick(PANTS), L = { skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), top: t, top2: rnd.chance(0.5) ? t : rnd.pick(TOPS), pants: p, pants2: p, shoe: rnd.pick([0xc4c0b6, 0x25262b, 0x5e4232, 0x5a5d63]), sole: 0xe8e4da, acc: rnd.pick(TOPS), eye: 0x14110f, metal: 0xc8b070, hat: rnd.pick(TOPS), ...o }; ANY.set(L, ''); return L; }
 export const LOOKS = {
-  hero: { skin: 0xc98e64, hair: 0x1a1310, top: 0xd8412f, top2: 0xf1e6cf, pants: 0x27324a, pants2: 0x27324a, shoe: 0xf4f0e6, sole: 0xd8412f, acc: 0xf1e6cf, eye: 0x101012, metal: 0xe0b04c, hat: 0x222222 },
+  hero: { face: 'hero', skin: 0xc98e64, hair: 0x1a1310, top: 0xb8382a, top2: 0xe6dcc6, pants: 0x27324a, pants2: 0x27324a, shoe: 0xcfcabf, sole: 0xd8412f, acc: 0xf1e6cf, eye: 0x101012, metal: 0xe0b04c, hat: 0x222222 },
   cop: { skin: 0xd09a72, hair: 0x2a1c14, top: 0x2a4a80, top2: 0x213c6a, pants: 0x161d30, pants2: 0x161d30, shoe: 0x101114, sole: 0x101114, acc: 0x101114, eye: 0x101114, metal: 0xf0c850, hat: 0x141c34 },
   swat: { skin: 0xc08a64, hair: 0x201612, top: 0x272c34, top2: 0x272c34, pants: 0x20242b, pants2: 0x14171c, shoe: 0x0e0f12, sole: 0x0e0f12, acc: 0x14171c, eye: 0x4a90c8, metal: 0xe8e8e8, hat: 0x14171c },
-  gang: { skin: 0xb07a52, hair: 0x1a1310, top: 0x6d2f8f, top2: 0x232028, pants: 0x232028, pants2: 0x232028, shoe: 0xeae6dc, sole: 0x6d2f8f, acc: 0x6d2f8f, eye: 0x111111, metal: 0xe0b04c, hat: 0x6d2f8f },
-  lou: { skin: 0xe2b48c, hair: 0x8f8c8a, top: 0xc8443c, top2: 0xc8443c, pants: 0x3a3a42, pants2: 0x3a3a42, shoe: 0x2a2a2e, sole: 0x2a2a2e, acc: 0xf4efe4, eye: 0x1a1512, metal: 0xccaa66, hat: 0xffffff },
-  vin: { skin: 0xd09a72, hair: 0x3a2418, top: 0x3c5a78, top2: 0x3c5a78, pants: 0x5a4c3a, pants2: 0x5a4c3a, shoe: 0x3a2a20, sole: 0x222222, acc: 0xe8762a, eye: 0x111111, metal: 0xf4f0e0, hat: 0xf0c22c },
-  dice: { skin: 0x70452c, hair: 0x181210, top: 0xf0c22c, top2: 0x1f8a83, pants: 0x1d1f26, pants2: 0x1d1f26, shoe: 0xf4f0e6, sole: 0x1f8a83, acc: 0x1f8a83, eye: 0x111111, metal: 0xe0b04c, hat: 0x1f8a83 },
-  baron: { skin: 0xe6bd98, hair: 0xe8e4dc, top: 0xf0eadc, top2: 0xf0eadc, pants: 0xe6dfce, pants2: 0xe6dfce, shoe: 0x6a3a22, sole: 0x3a2014, acc: 0x8a1f2a, eye: 0x101012, metal: 0xe0b04c, hat: 0x222222 },
+  gang: { skin: 0xb07a52, hair: 0x1a1310, top: 0x55336b, top2: 0x232028, pants: 0x232028, pants2: 0x232028, shoe: 0xeae6dc, sole: 0x55336b, acc: 0x55336b, eye: 0x111111, metal: 0xe0b04c, hat: 0x55336b },
+  lou: { face: 'lou', skin: 0xe2b48c, hair: 0x8f8c8a, top: 0xc8443c, top2: 0xc8443c, pants: 0x3a3a42, pants2: 0x3a3a42, shoe: 0x2a2a2e, sole: 0x2a2a2e, acc: 0xf4efe4, eye: 0x1a1512, metal: 0xccaa66, hat: 0xffffff },
+  vin: { face: 'vin', skin: 0xd09a72, hair: 0x3a2418, top: 0x3c5a78, top2: 0x3c5a78, pants: 0x5a4c3a, pants2: 0x5a4c3a, shoe: 0x3a2a20, sole: 0x222222, acc: 0xe8762a, eye: 0x111111, metal: 0xf4f0e0, hat: 0xf0c22c },
+  dice: { face: 'dice', skin: 0x70452c, hair: 0x181210, top: 0xf0c22c, top2: 0x1f8a83, pants: 0x1d1f26, pants2: 0x1d1f26, shoe: 0xcfcabf, sole: 0x1f8a83, acc: 0x1f8a83, eye: 0x111111, metal: 0xe0b04c, hat: 0x1f8a83 },
+  baron: { face: 'baron', skin: 0xe6bd98, hair: 0xe8e4dc, top: 0xf0eadc, top2: 0xf0eadc, pants: 0xe6dfce, pants2: 0xe6dfce, shoe: 0x6a3a22, sole: 0x3a2014, acc: 0x8a1f2a, eye: 0x101012, metal: 0xe0b04c, hat: 0x222222 },
 };
+/** the same number for the same person, every time. k: which question about them */
+const roll = (n, k) => { let x = Math.imul(n ^ Math.imul(k + 1, 0x9e3779b1), 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+const sum = (L, n = 0) => { for (const k in L) if (typeof L[k] === 'number') n = Math.imul(n, 31) + L[k] + (L[k] >>> 9) | 0; return n; };
+const pickBy = (L, n, k) => L[Math.floor(roll(n, k) * L.length)];
+const light = (h) => { const f = (s) => (((h >> s) & 255) / 255) ** 2.2; return 0.2126 * f(16) + 0.7152 * f(8) + 0.0722 * f(0); }, GREY = (h) => { const r = (h >> 16) & 255, g = (h >> 8) & 255, b = h & 255; return Math.max(r, g, b) - Math.min(r, g, b) < 22 && r > 110; };
+const VARIETY = 10; // how many different people one outfit and one skin tone can be
 
 export class People {
   bodies = []; // everyone's mesh, so the shadow pass can swap in the light one
+  made = new Map(); kins = {}; turn = 0;
   async load() {
-    const [glb, lod] = await Promise.all([asset('people.glb'), asset('people-lod.bin')]), g = this.gltf = await new GLTFLoader().parseAsync(glb, ''); { const n = new DataView(lod).getUint32(0, true); this.lod = JSON.parse(new TextDecoder().decode(new Uint8Array(lod, 4, n))); this.tris = new Uint16Array(lod.slice(4 + n)); } this.clips = Object.fromEntries(g.animations.map((a) => [a.name, a]));
+    const [glb, crowd] = await Promise.all([asset('people.glb'), asset('crowd.bin')]), g = this.gltf = await new GLTFLoader().parseAsync(glb, ''), n = new DataView(crowd).getUint32(0, true), H = this.kit = JSON.parse(new TextDecoder().decode(new Uint8Array(crowd, 4, n))); this.raw = crowd; this.at = 4 + n; this.clips = Object.fromEntries(g.animations.map((a) => [a.name, a])); await this.picture(H);
     // clips never move the root sideways: the simulation owns position
     for (const a of g.animations) for (const t of a.tracks) if (/^Root\.position/.test(t.name)) for (let i = 0; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 2] = t.values[2]; }
-    this.pieces = {}; let skel; g.scene.traverse((o) => { if (o.isSkinnedMesh) { this.pieces[o.name] = o; skel ||= o.skeleton; } });
-    this.names = skel.bones.map((b) => b.name); const first = Object.values(this.pieces)[0]; for (const o of Object.values(this.pieces)) if (o !== first) o.removeFromParent(); this.rig = g.scene; first.name = 'body';
-    this.outfits = {}; this.shapes = {}; for (const k in OUTFITS) { this.outfits[k] = this.build('mid', ...OUTFITS[k]); this.shapes[k] = this.build('low', ...OUTFITS[k]); }
-    for (const k in LATE) for (const [o, l] of [[this.outfits, 'mid'], [this.shapes, 'low']]) Object.defineProperty(o, k, { configurable: true, enumerable: true, get: () => { const v = this.build(l, ...LATE[k]); Object.defineProperty(o, k, { value: v, enumerable: true }); return v; } }); return this;
+    this.relax(g); let first; const rest = []; g.scene.traverse((o) => { if (o.isSkinnedMesh) { if (first) rest.push(o); else first = o; } }); for (const o of rest) o.removeFromParent(); this.names = first.skeleton.bones.map((b) => b.name); this.rig = g.scene; first.name = 'body'; this.joints(first.skeleton, H.joints);
+    this.pieces = {}; for (const p of H.pieces) this.pieces[p.s + p.n] = p; return this;
   }
-  /** splash three colours over the cloth, one facet at a time: camouflage, or a very loud shirt */
-  /** a skirt hangs from the hips and moves with the legs further down, so knees never poke through */
-  drape(g, a, w) { const p = g.attributes.position, [H, L, R] = ['Hips', 'UpperLegL', 'UpperLegR'].map((b) => this.names.indexOf(b)), ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; for (let i = 0; i < p.count; i++) { const t = ease((1.02 - p.getY(i)) / 0.3) * 0.92, s = ease((p.getX(i) + 0.13) / 0.26); a.set([H, L, R, H], i * 4); w.set([1 - t, t * s, t * (1 - s), 0], i * 4); } }
-  splash(g, sets) { const p = g.attributes.position, c = g.attributes.aCh; for (const set of sets) { if (!set) continue; const ids = set.map((k) => CH[k]), hit = [ids[0], ids[1]]; for (let i = 0; i < c.count; i += 3) { if (!hit.includes(c.getX(i))) continue; const f = 900, x = p.getX(i) * f, y = p.getY(i) * f, z = p.getZ(i) * f, n = Math.sin(x * 1.1 + Math.sin(y * 0.9) * 2) + Math.sin(y * 1.3 + z * 1.2) + Math.sin(z * 0.9 - x * 0.7), v = ids[n < -0.55 ? 1 : n > 0.75 ? 2 : 0]; for (let q = 0; q < 3; q++) c.setX(i + q, v); } } return g; }
-  /** 'mid' is what the street camera draws, 'low' is for shadows and the outline of somebody hidden */
-  build(level, list, extras, ...sets) {
-    const low = level === 'low';
-    const geos = list.map((n) => { const src = this.pieces[n.replace('~', '')].geometry, map = SLOTS[n], slot = src.attributes._slot, [at, len] = this.lod[n.replace('~', '')][level], idx = this.tris.subarray(at, at + len), keep = []; for (let i = 0; i < idx.length; i += 3) if (map[slot.getX(idx[i])]) keep.push(idx[i], idx[i + 1], idx[i + 2]);
-      const g = new THREE.BufferGeometry(), ch = new Float32Array(slot.count); for (let i = 0; i < ch.length; i++) { ch[i] = CH[map[slot.getX(i)]] ?? 0; }
-      const sw = src.attributes.skinWeight, wf = new Float32Array(sw.count * 4), si = src.attributes.skinIndex, sf = new Uint16Array(si.count * 4); for (let i = 0; i < sw.count; i++) { wf.set([sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], i * 4); sf.set([si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], i * 4); }
-      g.setAttribute('position', src.attributes.position); g.setAttribute('skinIndex', new THREE.BufferAttribute(sf, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wf, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(ch, 1)); g.setIndex(keep); const out = g.toNonIndexed(); out.computeVertexNormals(); return sets.length ? this.splash(out, sets) : out; });
-    for (const e of extras) for (const [g, ch, bone] of extra(e, low)) { const n = g.attributes.position.count, bi = this.names.indexOf(bone), a = new Uint16Array(n * 4), w = new Float32Array(n * 4); if (bone === 'Skirt') this.drape(g, a, w); else for (let i = 0; i < n; i++) { a[i * 4] = bi; w[i * 4] = 1; } g.scale(0.01, 0.01, 0.01); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(n).fill(ch), 1)); geos.push(g); }
-    let all = mergeGeometries(geos); if (low) { all.deleteAttribute('normal'); all = mergeVertices(all, 1e-6); all.computeVertexNormals(); } all.computeBoundingSphere(); return all;
+  /** the clips were made for barrel chests: real people let their arms hang closer to the body */
+  relax(g) { g.scene.updateMatrixWorld(true); for (const [side, s] of [['L', -1], ['R', 1]]) { const p = g.scene.getObjectByName('Shoulder' + side).getWorldQuaternion(new THREE.Quaternion()), r = new THREE.Quaternion(), q = new THREE.Quaternion(); for (const [clip, a] of Object.entries(RELAX)) { r.setFromAxisAngle(_v.set(0, 0, 1), a * s).premultiply(q.copy(p).invert()).multiply(p); const t = this.clips[clip].tracks.find((t) => t.name === `UpperArm${side}.quaternion`); for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).premultiply(r).toArray(t.values, i); } } }
+  /** the one picture all of them share. A phone gets a smaller one */
+  async picture(H) {
+    const b = new Blob([new Uint8Array(this.raw, this.at + H.pic[0], H.pic[1])], { type: 'image/webp' }), small = globalThis.matchMedia?.('(pointer:coarse)').matches, z = small ? Math.round(H.size * 0.7) : H.size; let im; try { im = await createImageBitmap(b, { premultiplyAlpha: 'none', ...(small ? { resizeWidth: z, resizeHeight: z, resizeQuality: 'high' } : {}) }); } catch { im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); }
+    const t = this.map = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+  }
+  /** arms and hands of real length: moves joints of the rig, in the pose the bodies are cut for, without turning any of them */
+  joints(sk, J) { const M = sk.bones.map((b, i) => sk.boneInverses[i].clone().invert()), at = (b) => sk.bones.indexOf(b); sk.bones.forEach((b, i) => { const p = J[b.name]; if (p) M[i].setPosition(p[0] / 100, p[1] / 100, p[2] / 100); }); sk.bones.forEach((b, i) => { sk.boneInverses[i].copy(M[i]).invert(); const p = at(b.parent); if (p >= 0 && (J[b.name] || J[b.parent.name])) b.position.setFromMatrixPosition(M[i]).applyMatrix4(_m.copy(M[p]).invert()); }); this.arms = ['L', 'R'].map((s) => sk.bones.find((b) => b.name === 'UpperArm' + s).position.clone()); }
+  /** the numbers of one piece, read once */
+  piece(id) {
+    const p = this.pieces[id]; if (!p || p.pos) return p; const B = this.raw, o = this.at, V = p.v, u16 = (a, n) => new Uint16Array(B, o + a, n), q = u16(p.p, V * 3); p.pos = Float32Array.from(q, (x, i) => x * p.sc + p.lo[i % 3]); p.uvs = u16(p.uv, V * 2); p.bone = new Uint8Array(B, o + p.b, V * 4); p.wt = new Uint8Array(B, o + p.w, V * 4); p.ch = new Uint8Array(B, o + p.c, V); p.mid = u16(p.i, p.m); p.low = u16(p.i + p.m * 2, p.l); p.dl = new Int8Array(B, o + p.d, V * 3 * p.sh.length);
+    // points at one spot (a seam in the picture runs through them) count as one when it comes to shading; so do the edges of head and body
+    const seen = new Map(); p.weld = new Uint16Array(V); for (let i = 0; i < V; i++) { const k = (q[i * 3] * 65536 + q[i * 3 + 1]) * 65536 + q[i * 3 + 2], w = seen.get(k); if (w === undefined) seen.set(k, i); p.weld[i] = w ?? i; }
+    if (p.k === 'head') { const S = this.piece(p.s + 'skin'), near = []; p.seam = []; for (let i = 0; i < S.v; i++) if (S.pos[i * 3 + 1] > 1.4) near.push(i); for (let i = 0; i < V; i++) if (p.pos[i * 3 + 1] < 1.56) for (const k of near) if (Math.abs(S.pos[k * 3] - p.pos[i * 3]) + Math.abs(S.pos[k * 3 + 1] - p.pos[i * 3 + 1]) + Math.abs(S.pos[k * 3 + 2] - p.pos[i * 3 + 2]) < 2e-4) { p.seam.push(i, k); break; } }
+    if (p.rim !== undefined) { p.rims = new Uint8Array(B, o + p.rim, V); p.line = new Uint8Array(B, o + p.hl, V); } if (p.g) p.hide = u16(p.g[0], p.g[1]); return p;
+  }
+  /** the faces and the hair that go with a skin colour and an age */
+  kin(O, L) {
+    const l = light(L.skin ?? 0xc48a5e), dark = l < 0.12, old = O.old || GREY(L.hair ?? 0), id = `${O.s}${old}${L.skin}`, F = this.kit.faces[O.s === 'm' ? 'male' : 'female'], far = (f) => Math.abs(Math.log(f.tone / l));
+    return { faces: (this.kins[id] ||= F.filter((f) => !UNIQUE.includes(f.id) && (old ? f.age > 0.55 : f.age < 0.7)).sort((a, b) => far(a) - far(b)).slice(0, old ? 3 : 6)), like: (this.kins[id + '~'] ||= F.filter((f) => !UNIQUE.includes(f.id) && (old ? f.age > 0.55 : f.age < 0.7) && far(f) < 0.5).map((f) => f.id)), hair: O.hair.length < 2 || !dark ? O.hair : O.s === 'm' ? ['afro', 'buzz', 'short01', 'buzz', ''] : O.hair.includes('fafro') ? ['fafro', 'braid', 'big', 'pony'] : O.hair };
+  }
+  /** who is it? The clothes, build, face and hair of somebody in this outfit with these colours, as a short name for the geometry */
+  cast(outfit, L, extra = 0) {
+    const O = OUTFITS[outfit] || OUTFITS.tee, F = this.kit.faces[O.s === 'm' ? 'male' : 'female'], want = LOOKS[L.face] && LOOKS[L.face].skin !== L.skin ? O.face : L.face || O.face, me = want === 'hero', n = me ? 0 : Math.floor(roll(sum(L, extra), 0) * VARIETY), K = this.kin(O, L), face = (want && F.find((f) => f.id === want)) || pickBy(K.faces, n, 1), hair = me && O.hair.length > 1 ? 'swept' : pickBy(K.hair, n, 2);
+    const w = O.w.flatMap((c, i) => { const x = pickBy(c, n, 3 + i); return x ? x.split('+') : []; }); return `${outfit}|${O.s}|${pickBy(O.b, n, 9)}|${face.id}|${hair}|${[...new Set(w)].join()}`;
+  }
+  /** the same for a stranger: somebody who would fit and is not around right now comes back in other colours, so nothing has to be made while you walk */
+  extra(outfit, L, turn) {
+    const key = this.cast(outfit, L, turn), out = this.about(); if (this.made.has(key) && !out.has(key)) return key; const K = this.kin(OUTFITS[outfit] || OUTFITS.tee, L), faces = K.faces.map((f) => f.id); let near = '';
+    for (const k of this.made.keys()) { const q = k.split('|'); if (q[0] === outfit && !out.has(k) && K.hair.includes(q[4])) { if (faces.includes(q[3])) return k; if (!near && K.like.includes(q[3])) near = k; } } if (near) return near;
+    for (let i = 0; i < 9; i++) { const k = this.cast(outfit, L, turn + i * 977); if (!out.has(k)) return k; } return key;
+  }
+  /** the bodies somebody around is wearing now, in the picture or just outside it */
+  about() { const o = new Set(); for (const m of this.bodies) if (m.userData.root.visible || m.userData.who.used) o.add(m.userData.key); return o; }
+  /** the body for such a name: { mid, low }. Made when first needed, kept while anyone wears it */
+  body(key) { let b = this.made.get(key); if (b) { this.made.delete(key); this.made.set(key, b); return b; } b = this.build(key); this.made.set(key, b); if (this.made.size > 168) { const out = this.about(); for (const [k, v] of this.made) { if (this.made.size <= 144) break; if (k === key || out.has(k)) continue; v.mid.dispose(); v.low.dispose(); this.made.delete(k); } } return b; }
+  build(key) {
+    const [outfit, s, shape, face, hair, worn] = key.split('|'), O = OUTFITS[outfit] || OUTFITS.tee, F = this.kit.faces[s === 'm' ? 'male' : 'female'].find((f) => f.id === face), W = worn ? worn.split(',') : []; if (s === 'f' && !W.some((w) => TOPPED.has(w) && this.pieces[s + w])) W.push('ftee');
+    const hat = W.some((w) => HATS.has(w)), list = ['skin', 'head', ...W, ...(hair ? [hair] : [])].map((k) => this.piece(s + k)).filter(Boolean), re = {}; for (const k in O.re || {}) re[CH[k]] = CH[O.re[k]];
+    let nv = 0, nm = 0, nl = 0; for (const p of list) { nv += p.v; nm += p.m; nl += p.l; } const skin = list[0], pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), weld = new Uint16Array(nv), gone = new Uint8Array(skin.v), mid = new Uint16Array(nm), low = new Uint16Array(nl); let o = 0, im = 0, il = 0; for (const w of list) if (w.hide) for (const i of w.hide) gone[i] = 1;
+    for (const p of list) {
+      const own = p.k === 'head', D = p.sh.indexOf(own || p.k === 'hair' || p.k === 'hat' ? face : shape) * p.v * 3, E = own ? p.sh.indexOf(shape) * p.v * 3 : -1, P = p.pos, d = p.dl, ds = p.ds, all = p === skin; p.o = o;
+      for (let i = 0, n = p.v * 3, q = o * 3; i < n; i++, q++) { let v = P[i]; if (own) { const r = p.rims[i / 3 | 0] / 255; if (D >= 0) v += d[D + i] * ds * (1 - r); if (r && E >= 0) v += d[E + i] * ds * r; } else if (D >= 0) v += d[D + i] * ds; pos[q] = v * 0.01; }
+      for (let i = 0; i < p.v; i++) weld[o + i] = o + p.weld[i]; if (own) for (let i = 0; i < p.seam.length; i += 2) weld[o + p.seam[i]] = weld[p.seam[i + 1]];
+      for (let i = 0, S = p.mid; i < S.length; i += 3) { const a = S[i], b = S[i + 1], c = S[i + 2]; if (all && gone[a] && gone[b] && gone[c]) continue; mid[im++] = o + a; mid[im++] = o + b; mid[im++] = o + c; }
+      for (let i = 0, S = p.low; i < S.length; i += 3) { const a = S[i], b = S[i + 1], c = S[i + 2]; if (all && gone[a] && gone[b] && gone[c]) continue; low[il++] = o + a; low[il++] = o + b; low[il++] = o + c; } o += p.v;
+    }
+    // neighbours share one normal; the light mesh has a few points of its own
+    const done = new Uint8Array(nv); for (let i = 0; i < im; i++) done[weld[mid[i]]] = 1;
+    for (const [L, n] of [[mid, im], [low, il]]) for (let i = 0; i < n; i += 3) { const a = L[i] * 3, b = L[i + 1] * 3, c = L[i + 2] * 3, x1 = pos[b] - pos[a], y1 = pos[b + 1] - pos[a + 1], z1 = pos[b + 2] - pos[a + 2], x2 = pos[c] - pos[a], y2 = pos[c + 1] - pos[a + 1], z2 = pos[c + 2] - pos[a + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2; for (let q = 0; q < 3; q++) { const w = weld[L[i + q]]; if (L === low && done[w]) continue; nor[w * 3] += x; nor[w * 3 + 1] += y; nor[w * 3 + 2] += z; } }
+    // from the feet up: seen through a tree nothing sorts the triangles, and we always look from above
+    const T3 = Array.from({ length: il / 3 }, (_, i) => i * 3), up = (i) => pos[low[i] * 3 + 1] + pos[low[i + 1] * 3 + 1] + pos[low[i + 2] * 3 + 1], was = low.slice(0, il), hi = Float32Array.from(T3, up); T3.sort((a, b) => hi[a / 3] - hi[b / 3]).forEach((t, i) => { low[i * 3] = was[t]; low[i * 3 + 1] = was[t + 1]; low[i * 3 + 2] = was[t + 2]; });
+    // only the points somebody uses. Skin that is half under cloth moves inwards
+    const to = new Uint16Array(nv), Z = 65535 / this.kit.size, z = this.kit.cell * Z / 65535, [fx, fy] = F.at.map((v) => v * Z); let m = 0; for (let i = 0; i < im; i++) to[mid[i]] = 1; for (let i = 0; i < il; i++) to[low[i]] = 1;
+    for (let i = 0; i < nv; i++) if (to[i]) m++; const P = new Float32Array(m * 3), Q = new Int8Array(m * 4), T = new Uint16Array(m * 2), I = new Uint8Array(m * 4), S = new Uint8Array(m * 4), C = new Float32Array(m); let k = 0;
+    for (const p of list) { const own = p.k === 'head'; for (let i = 0; i < p.v; i++) {
+      const v = p.o + i; if (!to[v]) continue; const w = weld[v] * 3, l = Math.hypot(nor[w], nor[w + 1], nor[w + 2]) || 1, deep = p === skin && gone[i] ? 9e-5 : 0; for (let c = 0; c < 3; c++) { const n = nor[w + c] / l; Q[k * 4 + c] = Math.round(n * 127); P[k * 3 + c] = pos[v * 3 + c] - n * deep; }
+      T[k * 2] = own ? fx + p.uvs[i * 2] * z : p.uvs[i * 2]; T[k * 2 + 1] = own ? fy + p.uvs[i * 2 + 1] * z : p.uvs[i * 2 + 1]; for (let c = 0; c < 4; c++) { I[k * 4 + c] = p.bone[i * 4 + c]; S[k * 4 + c] = p.wt[i * 4 + c]; } const c = own && p.line[i] && (hair || hat) ? CH.hair : p.ch[i]; C[k] = re[c] ?? c; to[v] = k++;
+    } }
+    const A = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(Q, 4, true), uv: new THREE.BufferAttribute(T, 2, true), skinIndex: new THREE.BufferAttribute(I, 4), skinWeight: new THREE.BufferAttribute(S, 4, true), aCh: new THREE.BufferAttribute(C, 1) }, geo = (L, n) => { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(L.slice(0, n).map((v) => to[v]), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.009, 0), 0.0125); return g; }; return { mid: geo(mid, im), low: geo(low, il) };
   }
   /** a loose limb: same material as people, not attached to anyone */
-  loose() { const pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }, bld = { value: 0.5 }, m = new THREE.Mesh(this.outfits.hero, skinOf(pal, { value: 0 }, { value: 0.12 }, bld)); m.userData = { pal, bld }; m.castShadow = true; m.frustumCulled = false; return m; }
-  /** cut the triangles that belong to some bones out of an outfit, centred on themselves */
-  part(outfit, has) {
-    const g = this.outfits[outfit], n = g.attributes.position.count, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ok = new Uint8Array(n), keep = []; for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let q = 0; q < 4; q++) { const v = sw.getComponent(i, q); if (v > w) { w = v; b = si.getComponent(i, q); } } ok[i] = has.test(this.names[b]) ? 1 : 0; } for (let i = 0; i < n; i += 3) if (ok[i] + ok[i + 1] + ok[i + 2] > 1) keep.push(i, i + 1, i + 2); if (!keep.length) return null;
-    const o = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['aCh', 1]]) { const src = g.attributes[k], a = new Float32Array(keep.length * s); keep.forEach((v, i) => { for (let q = 0; q < s; q++) a[i * s + q] = src.getComponent(v, q); }); o.setAttribute(k, new THREE.BufferAttribute(a, s)); } o.center(); return o;
+  loose() { const pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }, bld = { value: 0.5 }, m = new THREE.Mesh(this.body(this.cast('hero', LOOKS.hero)).mid, skinOf(this.map, pal, { value: 0 }, { value: 0.12 }, bld)); m.userData = { pal, bld }; m.castShadow = true; m.frustumCulled = false; return m; }
+  /** cut the triangles that belong to some bones out of a body, centred on themselves */
+  part(key, has) {
+    const g = this.body(key).mid, n = g.attributes.position.count, ix = g.index.array, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ok = new Uint8Array(n), keep = []; for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let q = 0; q < 4; q++) { const v = sw.getComponent(i, q); if (v > w) { w = v; b = si.getComponent(i, q); } } ok[i] = has.test(this.names[b]) ? 1 : 0; } for (let i = 0; i < ix.length; i += 3) if (ok[ix[i]] + ok[ix[i + 1]] + ok[ix[i + 2]] > 1) keep.push(ix[i], ix[i + 1], ix[i + 2]); if (!keep.length) return null;
+    const o = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2], ['aCh', 1]]) { const src = g.attributes[k], a = new Float32Array(keep.length * s); keep.forEach((v, i) => { for (let q = 0; q < s; q++) a[i * s + q] = src.getComponent(v, q); }); o.setAttribute(k, new THREE.BufferAttribute(a, s)); } o.center(); return o;
   }
   make(outfit, look, scale = 1.18) { return new Actor(this, outfit, look, scale); }
 }
+// faces that belong to somebody in the story
+const TOPPED = new Set(['ftee', 'croptop', 'blouse', 'fdbl', 'cutout', 'midi', 'gown', 'tiered', 'bikini']), RELAX = { idle: 0.07, walk: 0.07, run: 0.05, idleGun: 0.03, wave: 0.04 };
+const UNIQUE = ['hero', 'lou', 'vin', 'dice', 'baron', 'sloan'], HATS = new Set(['cap', 'beanie', 'helmet', 'hardhat', 'peak', 'bandana', 'fedora', 'hoodup']);
 
-const _v = new THREE.Vector3(), skinOf = (pal, hurt, self, bld) => patch(new THREE.MeshStandardMaterial({ roughness: 0.72, envMapIntensity: 0.8 }), { name: 'person', uniforms: { uPal: pal, uHurt: hurt, uSelf: self, uBld: bld }, vhead: 'attribute float aCh; varying vec3 vPal, vB; uniform vec3 uPal[12];', vert: [['#include <begin_vertex>', '#include <begin_vertex>\n vPal=uPal[int(aCh+.5)]; vB=position*100.;']], head: 'varying vec3 vPal, vB; uniform float uHurt, uSelf, uBld;', frag: [['#include <color_fragment>', 'float bn=sin(vB.x*31.+sin(vB.y*23.)*2.)*sin(vB.y*27.+vB.z*35.)*.5+.5; vec3 pal=mix(vPal,vec3(.21,.003,.006),smoothstep(1.-uBld*1.1,1.12-uBld*1.1,bn)*step(.01,uBld)); diffuseColor.rgb=pal;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-max(dot(rv,normalize(vNormal)),0.),3.)*(.35+uNight*.3); }']] });
+const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), SHEENS = `vec2 sheen(int c){ ${SHEEN.map(([r, m], i) => `if(c==${i}) return vec2(${r.toFixed(2)},${m.toFixed(2)});`).join(' ')} return vec2(.8,0.); }`;
+/* the picture holds light and shade, twice as dark as meant, and multiplies the palette colour. Its alpha says where the colour is its own (eyes, prints) and, for hair, where there is none */
+const skinOf = (map, pal, hurt, self, bld) => patch(new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 1, envMapIntensity: 0.8, side: THREE.DoubleSide }), { name: 'person', uniforms: { uPal: pal, uHurt: hurt, uSelf: self, uBld: bld }, vhead: `attribute float aCh; varying vec3 vPal, vB, vSh; uniform vec3 uPal[12]; ${SHEENS}`, vert: [['#include <begin_vertex>', '#include <begin_vertex>\n int ci=int(aCh+.5); vPal=uPal[ci]; vSh=vec3(sheen(ci),ci==1?1.:0.); vB=position*100.;']], head: 'varying vec3 vPal, vB, vSh; uniform float uHurt, uSelf, uBld;', frag: [['#include <map_fragment>', 'vec4 tx=texture2D(map,vMapUv); if(tx.a<.4) discard; diffuseColor.rgb=tx.rgb*2.*mix(vec3(.5),vPal,mix(clamp(tx.a*2.-1.,0.,1.),1.,vSh.z));'], ['#include <color_fragment>', 'float bn=sin(vB.x*31.+sin(vB.y*23.)*2.)*sin(vB.y*27.+vB.z*35.)*.5+.5; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.003,.006),smoothstep(1.-uBld*1.1,1.12-uBld*1.1,bn)*step(.01,uBld)); vec3 pal=diffuseColor.rgb;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor=vSh.x;'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=vSh.y;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-abs(dot(rv,normalize(vNormal))),3.)*(.12+uNight*.3); }']] });
 
 /* people behind leaves, awnings and walls are painted over whatever hides them: same colours, flat light */
 const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
@@ -198,16 +198,22 @@ const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
     void main(){ if(vUp<.14) discard; vec3 n=normalize(vN); float l=.5+.35*n.y+.25*max(dot(n,vec3(.57,.5,.57)),0.); float rim=pow(1.-max(dot(n,vec3(.4056,.8192,.4056)),0.),3.); gl_FragColor=vec4(vPal*l*mix(1.15,.7,uNight)+uTint*(.12+rim*.8),uSee); }`,
 });
 
+/** cloth has been washed: nothing anybody wears is as bright as paint */
+const worn = (c, k) => { if (k < 2 || k > 9 && k < 11) return; const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; c.r += (l - c.r) * 0.24; c.g += (l - c.g) * 0.24; c.b += (l - c.b) * 0.24; c.multiplyScalar(1 - 0.22 * l); };
 export class Actor {
   constructor(P, outfit, look, scale) {
     this.P = P; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; const c = clone(P.rig); this.root.add(c); this.root.scale.setScalar(scale); this.rig = c; c.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force || this.stale); this.stale = !this.visible; }; this.tops = []; c.traverse((o) => { if (o.isBone && !o.parent.isBone) this.tops.push(o); });
     c.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; if (o.name === 'WristR') this.hand = o; if (o.name === 'Head') this.head = o; });
     this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 }; this.bld = { value: 0 }; this.cut = {}; this.bones = Object.fromEntries(this.mesh.skeleton.bones.map((b) => [b.name, b]));
-    this.mesh.material = skinOf(this.pal, this.hurt, this.self, this.bld);
-    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; P.bodies.push(this.mesh); this.mixer = new THREE.AnimationMixer(c); this.acts = {};
+    this.mesh.material = skinOf(P.map, this.pal, this.hurt, this.self, this.bld);
+    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; P.bodies.push(this.mesh); this.mesh.userData.root = this.root; this.mesh.userData.who = this; this.mixer = new THREE.AnimationMixer(c); this.acts = {};
     this.see = { value: 0 }; this.tint = { value: new THREE.Color(0x333333) }; const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, ghostOf(this.pal, this.see, this.tint)); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.position.copy(this.mesh.position); g.quaternion.copy(this.mesh.quaternion); g.scale.copy(this.mesh.scale); g.frustumCulled = false; g.visible = false; g.renderOrder = 1; this.mesh.renderOrder = 2; this.mesh.parent.add(g); this.cur = null; this.dress(outfit, look); this.bare();
   }
-  dress(outfit, look) { this.outfit = outfit; this.mesh.geometry = this.P.outfits[outfit]; this.mesh.boundingSphere = this.mesh.geometry.boundingSphere; this.mesh.userData.low = this.ghost.geometry = this.P.shapes[outfit]; this.ghost.boundingSphere = this.mesh.boundingSphere; const l = typeof look === 'string' ? LOOKS[look] : look; for (const k in CH) this.pal.value[CH[k]].copy(hex(l[k] ?? 0x888888)); }
+  /** put clothes and colours on. Uniforms come out of one drawer (a look by name), so there the face goes by turns */
+  dress(outfit, look) {
+    const P = this.P, same = typeof look === 'string', l = same ? LOOKS[look] : look, turn = same && !l.face ? ++P.turn : 0, L = turn ? { ...l, skin: SKIN[Math.floor(roll(turn, 5) * 5)], hair: HAIR[Math.floor(roll(turn, 6) * 4)] } : l.pants === l.skin ? { ...l, pants: l.acc } : l, had = !same && ANY.get(look), some = turn || (!same && ANY.has(look) && !l.face); this.outfit = had && had.startsWith(outfit + '|') ? had : some ? P.extra(outfit, L, turn) : P.cast(outfit, L, turn); if (some && !same) ANY.set(look, this.outfit); const b = P.body(this.outfit), m = this.mesh;
+    m.userData.key = this.outfit; m.geometry = b.mid; m.boundingSphere = b.mid.boundingSphere; m.userData.low = this.ghost.geometry = b.low; this.ghost.boundingSphere = m.boundingSphere; for (const k in CH) worn(this.pal.value[CH[k]].copy(hex(L[k] ?? L.pants ?? 0x888888)), CH[k]); const f = OUTFITS[outfit]?.s === 'f'; ['L', 'R'].forEach((s, i) => this.bones['UpperArm' + s].position.copy(P.arms[i]).multiplyScalar(f ? 0.84 : /\|slim\|/.test(this.outfit) ? 0.93 : 1)); this.rig.scale.setScalar(L.face ? 1 : 0.955 + roll(sum(L, turn), 7) * 0.08 + (f ? -0.025 : 0.01));
+  }
   play(name, { fade = 0.16, speed = 1, once = false, force = false } = {}) {
     if (this.cur === name && !force) { this.acts[name].timeScale = speed; return; }
     const a = this.acts[name] || (this.acts[name] = this.mixer.clipAction(this.P.clips[name])); const prev = this.acts[this.cur];

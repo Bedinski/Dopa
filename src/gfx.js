@@ -28,9 +28,8 @@ const CUT = /* glsl */`
 `;
 // Baked street-lamp / neon light plus drifting cloud shadows: cheap light on everything, no extra lights.
 const LIT = (h) => /* glsl */`
-  { float cl=smoothstep(.42,.68,texture2D(uNoise,vWPos.xz*.0032+uTime*.0016).r);
-    float cs=1.-cl*uCloud; reflectedLight.directDiffuse*=cs; reflectedLight.directSpecular*=cs;
-    vec3 lm=cityLight(vWPos.xz); lm*=lm*4.4*uNight; lm/=1.+.42*max(lm.r,max(lm.g,lm.b)); lm=mix(vec3(dot(lm,vec3(.3,.59,.11))),lm,.82); float hf=exp(-max(vWPos.y-.5,0.)*${h});
+  if(uCloud>.01){ float cs=1.-smoothstep(.42,.68,texture2D(uNoise,vWPos.xz*.0032+uTime*.0016).r)*uCloud; reflectedLight.directDiffuse*=cs; reflectedLight.directSpecular*=cs; }
+  if(uNight>.004){ vec3 lm=cityLight(vWPos.xz); lm*=lm*4.4*uNight; lm/=1.+.42*max(lm.r,max(lm.g,lm.b)); lm=mix(vec3(dot(lm,vec3(.3,.59,.11))),lm,.82); float hf=exp(-max(vWPos.y-.5,0.)*${h});
     reflectedLight.indirectDiffuse+=lm*hf*diffuseColor.rgb*(.55+.45*abs(normalize(vNormal).y));
     reflectedLight.indirectSpecular+=lm*hf*.04*(1.-material.roughness); }
 `;

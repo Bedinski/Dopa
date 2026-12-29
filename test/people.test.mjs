@@ -56,4 +56,29 @@ export default {
   async 'a cop who sees it needs no phone call'(t) {
     const r = await t.game(async (T) => { await T.fresh({ god: true, save: { story: 4 } }); T.cop({ d: 9 }); const p = T.civ({ d: 2, a: 2 }); T.hit(p, 'fists', 9); T.s.crime(13); await T.run(0.1); return T.s.stars; }); t.eq(r, 1, 'star at once');
   },
+  async 'everybody on the street is dressed, no two look alike, and they are light enough to draw'(t) {
+    const r = await t.game(async (T) => {
+      const { OUTFITS, PED_OUTFITS, randomLook } = await import('/src/people.js'), P = T.G.people, o = { bare: [], heavy: [], n: 0, tris: 0, low: 0, seen: new Set() }, had = P.made; P.made = new Map(); await T.fresh();
+      for (const k in OUTFITS) for (let i = 0; i < 14; i++) {
+        const key = P.cast(k, randomLook(), i), b = P.build(key), g = b.mid, p = g.attributes.position, c = g.attributes.aCh, ix = g.index.array, her = key.split('|')[1] === 'f'; o.n++; o.tris += ix.length / 3; o.low += b.low.index.count / 3; if (ix.length / 3 > 5000 || b.low.index.count / 3 > 1100) o.heavy.push(key); const V = (v) => [p.getX(v) * 100, p.getY(v) * 100, p.getZ(v) * 100], sub = (a, b) => a.map((q, k) => q - b[k]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cloth = [], skin = []; let bare = 0;
+        for (let q = 0; q < ix.length; q += 3) { const T = [V(ix[q]), V(ix[q + 1]), V(ix[q + 2])], m = T[0].map((a, k) => (a + T[1][k] + T[2][k]) / 3), x = Math.abs(m[0]); if (c.getX(ix[q]) + c.getX(ix[q + 1]) + c.getX(ix[q + 2])) cloth.push(T); else if ((her && m[2] > 0.07 && m[1] > 1.24 && m[1] < 1.29 && x > 0.05 && x < 0.12) || (m[1] > 0.88 && m[1] < 0.94 && x < 0.13)) skin.push([T, m]); }
+        // skin that has cloth in front of it is fine: a skirt does not touch the legs
+        for (const [T, m] of skin) { let n = cross(sub(T[1], T[0]), sub(T[2], T[0])); const l = Math.sqrt(dot(n, n)); if (l < 1e-9) continue; n = n.map((a) => a / l); const hid = cloth.some(([a, b, d]) => { const e = sub(b, a), f = sub(d, a), h = cross(n, f), k = dot(e, h); if (Math.abs(k) < 1e-12) return false; const s = sub(m, a), u = dot(s, h) / k, w = cross(s, e), v = dot(n, w) / k, t = dot(f, w) / k; return u >= -0.02 && v >= -0.02 && u + v <= 1.02 && t > -0.012 && t < 0.2; }); if (!hid) bare++; } if (bare) o.bare.push(`${key} ${bare}`); b.mid.dispose(); b.low.dispose();
+      }
+      for (let i = 0; i < 50; i++) o.seen.add(P.cast(PED_OUTFITS[i % PED_OUTFITS.length], randomLook())); P.made = had; return { ...o, seen: o.seen.size, tris: Math.round(o.tris / o.n), low: Math.round(o.low / o.n) };
+    });
+    t.eq(r.bare, [], 'chest and hips are covered'); t.eq(r.heavy, [], 'too many triangles'); t.less(r.tris, 4200, 'triangles each'); t.less(r.low, 950, 'in their shadow'); t.more(r.seen, 40, 'different bodies among fifty people'); t.note(`${r.n} bodies, ${r.tris} triangles each, ${r.low} in the shadow, ${r.seen} of fifty differ`);
+  },
+  /** putting a body together takes a few milliseconds, on a phone enough to feel. So strangers wear what nobody else has on right now, and new bodies stay rare */
+  async 'new faces are made of old ones while you walk, and still no two next to each other are the same'(t) {
+    const r = await t.game(async (T) => {
+      const P = T.G.people, build = P.build, o = { made: [], pool: 0, twins: 0, seen: 0 }; let n = 0; P.build = function (k) { n++; return build.call(this, k); };
+      try {
+        await T.fresh({ crowd: true, god: true, nocops: true, hour: 13, x: -204, z: -170, seed: 5 }); await T.run(15);
+        for (let i = 0; i < 4; i++) { n = 0; T.P.z += 60; T.G.snap(); await T.run(15); o.made.push(n); o.pool = Math.max(o.pool, P.made.size); const on = T.s.peds.filter((p) => p.role === 'ped' && !p.star).map((p) => p.actor.outfit); o.seen += on.length; o.twins += on.length - new Set(on).size; }
+        const { randomLook } = await import('/src/people.js'), A = T.s.peds[0].actor, L = randomLook(), was = (A.dress('tee', L), A.outfit); for (let i = 0; i < 20; i++) A.dress('tee', randomLook()); A.dress('tee', L); o.same = A.outfit === was;
+      } finally { P.build = build; } return o;
+    });
+    t.more(r.seen, 60, 'people met'); t.less(Math.max(...r.made), 26, `bodies made in a quarter of a minute (${r.made})`); t.less(r.pool, 170, 'bodies kept'); t.less(r.twins / r.seen, 0.12, 'share of people who look like somebody else around'); t.ok(r.same, 'the same stranger keeps the same body'); t.note(`${r.made.join(', ')} new bodies for ${r.seen} people, ${r.twins} twins, ${r.pool} kept`);
+  },
 };
