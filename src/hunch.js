@@ -18,13 +18,13 @@ export const DEEDS = {
 };
 /** shares. mu: what it is worth on a normal day. vol: how nervous. up/down: what moves it, and by how much */
 export const STOCKS = {
-  KEVL: { n: 'Kevlar & Sons', s: 'Body armour. Goes up when cops have a bad day', mu: 64, vol: 0.012, k: { copcar: 0.03, escape: 0.02, hot: 0.05 } },
+  KEVL: { n: 'Kevlar & Sons', s: 'Body armor. Goes up when cops have a bad day', mu: 64, vol: 0.012, k: { copcar: 0.03, escape: 0.02, hot: 0.05 } },
   GATR: { n: 'Golden Gator', s: 'The casino. Goes down when it gets robbed', mu: 120, vol: 0.01, k: { casino: -0.45, bet: -0.004, bigwin: -0.05 } },
   PICO: { n: 'Pico Motors', s: 'Cars. Goes up when people need a new one', mu: 38, vol: 0.013, k: { wreck: 0.008, theft: 0.02, sell: 0.02 } },
-  ZAPP: { n: 'Zap Cola', s: 'Drinks. Goes up when somebody mixes with it', mu: 22, vol: 0.009, k: { mix: 0.03, shop: -0.02 } },
-  HRSE: { n: 'Horse Pharma', s: 'Pills. Hates competition on the street', mu: 85, vol: 0.014, k: { street: -0.006, deliver: -0.015, bust: 0.12 } },
+  ZAPP: { n: 'Zap Cola', s: 'Soda. Goes up when dealers mix with it', mu: 22, vol: 0.009, k: { mix: 0.03, shop: -0.02 } },
+  HRSE: { n: 'Horse Pharma', s: 'Pills. Goes down when dealers sell on the street', mu: 85, vol: 0.014, k: { street: -0.006, deliver: -0.015, bust: 0.12 } },
   NOOD: { n: 'Noodle King', s: 'Boring. Always goes back to where it was', mu: 15, vol: 0.005, k: { riot: -0.04 } },
-  DOOM: { n: 'Doomsday Homes', s: 'Bunkers. Goes up when the city burns', mu: 9, vol: 0.022, k: { boom: 0.02, riot: 0.18, turf: 0.05, kill: 0.004 } },
+  DOOM: { n: 'Doomsday Homes', s: 'Bunkers. Goes up when things burn or blow up', mu: 9, vol: 0.022, k: { boom: 0.02, riot: 0.18, turf: 0.05, kill: 0.004 } },
 };
 export const STAKES = [50, 250, 1000, 5000];
 
@@ -84,7 +84,7 @@ export class Hunch {
   /** one look at the numbers every three seconds. The rest of the time this costs one addition */
   update(dt) {
     if (!this.open) return; this.t += dt; if (this.t < TICK) return; const e = this.t; this.t = 0; const G = this.G, S = this.S; while (S.q.length < OPEN) this.ask(); this.beat = (this.beat || 0) + 1; const keep = this.beat % 4 === 0;
-    for (const m of S.q.slice()) { m.left -= e; if (m.w) m.x += gauss() * Math.sqrt(Math.min(e, Math.max(0, m.left + e)) / m.len); if (keep) { m.hist.push(+this.p(m).toFixed(3)); if (m.hist.length > KEEP) m.hist.shift(); } if (m.deed && m.n >= m.of) this.settle(m, true); else if (m.left <= 0) this.settle(m, m.deed ? false : m.good ? G.trade.price(m.good, m.hood) > m.at : m.x > 0); }
+    for (const m of S.q.slice()) { m.left -= e; if (m.w) m.x += gauss() * Math.sqrt(Math.min(e, Math.max(0, m.left + e)) / m.len); if (keep) { m.hist.push(+this.p(m).toFixed(3)); if (m.hist.length > KEEP) m.hist.shift(); } if (m.deed && m.n >= m.of) this.settle(m, true); else if (m.left <= 0) this.settle(m, m.deed ? false : m.good ? G.trade.price(m.good, m.hood) > m.at : m.fix ?? m.x > 0); }
     for (const k in STOCKS) { const P = S.px[k], C = STOCKS[k]; P.x += gauss() * C.vol * Math.sqrt(e / 6) - P.x * e / 900; if (keep) { P.h.push(+this.quote(k).toFixed(2)); if (P.h.length > KEEP) P.h.shift(); } }
     if (this.beat % 24 === 0 && rnd() < 0.6) this.post(rnd.pick(NEWS.chatter));
   }
@@ -92,7 +92,7 @@ export class Hunch {
   /* ---------- the app ---------- */
   tab(b) {
     const G = this.G, S = this.S, ui = G.ui, t = el('div', 'tabs'); this.fresh = 0; G.badge(); for (const n of ['Bets', 'Stocks', 'News']) { const q = el('button', this.tabId === n ? 'on' : '', n); q.onclick = () => { this.tabId = n; this.at = null; G.audio.ui(); ui.refresh(); document.querySelector('#sheet .scroll').scrollTop = 0; }; t.append(q); } b.append(t);
-    if (this.tabId === 'News') { ui.text(b, 'What the city is talking about. Some of it moves prices.'); for (const f of S.feed) { const d = el('div', 'post'); d.append(el('small', '', `${Math.floor(f.h)}:${String(Math.floor(f.h % 1 * 60)).padStart(2, '0')}${f.tag ? `. The answer was ${f.tag}` : ''}`), el('b', '', f.t)); b.append(d); } if (!S.feed.length) ui.text(b, 'Nothing has happened yet. Go and do something.'); return; }
+    if (this.tabId === 'News') { ui.text(b, 'What the city is talking about. Some of it moves prices.'); for (const f of S.feed) { const d = el('div', 'post'); d.append(el('small', '', `${Math.floor(f.h)}:${String(Math.floor(f.h % 1 * 60)).padStart(2, '0')}${f.tag ? `. The answer was ${f.tag}` : ''}`), el('b', '', f.t)); b.append(d); } if (!S.feed.length) ui.text(b, 'No news yet. Go make some.'); return; }
     if (this.tabId === 'Stocks') return this.stocks(b); this.chips(b); if (!S.q.length) ui.text(b, 'The first questions open in a moment.'); for (const m of S.q.slice().sort((a, c) => (c.cost > 0) - (a.cost > 0) || a.left - c.left)) this.card(b, m);
   }
   /** how much one tap is */
@@ -104,11 +104,11 @@ export class Hunch {
     d.append(A); b.append(d);
   }
   stocks(b) {
-    const G = this.G, S = this.S, ui = G.ui; const mine = Object.keys(S.own).filter((k) => S.own[k].n > 0); if (this.at) return this.company(b, this.at); ui.text(b, mine.length ? `Your shares are worth ${money(mine.reduce((a, k) => a + this.value(k), 0))}. The city moves the prices, and you are part of the city.` : 'Buy low, sell high. The city moves the prices, and you are part of the city.');
+    const G = this.G, S = this.S, ui = G.ui; const mine = Object.keys(S.own).filter((k) => S.own[k].n > 0); if (this.at) return this.company(b, this.at); ui.text(b, mine.length ? `Your shares are worth ${money(mine.reduce((a, k) => a + this.value(k), 0))}. The city moves the prices, and you're part of the city.` : "Buy low, sell high. The city moves the prices, and you're part of the city.");
     for (const k of Object.keys(STOCKS).sort((a, c) => mine.includes(c) - mine.includes(a))) { const C = STOCKS[k], v = this.quote(k), P = S.px[k], was = P.h[0], up = v / was - 1, r = ui.row(b, C.n, mine.includes(k) ? `You have ${money(this.value(k))}` : C.s, '', () => { this.at = k; G.audio.ui(); }, 'stk'), e = r.lastChild; e.append(line([...P.h, v], { label: `${C.n}, ${money(v)}` })); const n = el('span', 'px'); n.append(el('b', '', `$${v.toFixed(v < 100 ? 1 : 0)}`), el('i', up >= 0 ? 'up' : 'dn', `${up >= 0 ? '▲' : '▼'} ${Math.abs(up * 100).toFixed(0)}%`)); e.append(n); }
   }
   company(b, k) {
     const G = this.G, S = this.S, ui = G.ui, C = STOCKS[k], v = this.quote(k), O = S.own[k], w = this.value(k), n = Math.min(S.stake, this.capS - (O?.cost || 0)); const back = el('button', 'all', '‹ All companies'); back.onclick = () => { this.at = null; G.audio.ui(); ui.refresh(); }; b.append(back); const H = el('div', 'co'); H.append(el('b', '', C.n), el('small', '', C.s)); b.append(H, line([...S.px[k].h, v], { big: true, w: 340, h: 150, fmt: (q) => `$${q.toFixed(q < 100 ? 1 : 0)}`, label: `${C.n} over the last while` }));
-    this.chips(b); const A = el('div', 'yn'); const act = (t, sub, cls, fn) => { const x = el('button', cls, t); x.append(el('small', '', sub)); x.onclick = () => { if (!fn()) G.audio.click(); ui.refresh(); }; A.append(x); }; if (n > 0) act(`Buy ${money(n)}`, `${(n / v).toFixed(n / v < 10 ? 1 : 0)} shares`, `yes${G.funds < n ? ' dim' : ''}`, () => this.invest(k, n)); if (O) act(`Sell for ${money(w)}`, w >= O.cost ? `You are up ${money(w - O.cost)}` : `You are down ${money(O.cost - w)}`, 'out', () => this.sell(k)); b.append(A);
+    this.chips(b); const A = el('div', 'yn'); const act = (t, sub, cls, fn) => { const x = el('button', cls, t); x.append(el('small', '', sub)); x.onclick = () => { if (!fn()) G.audio.click(); ui.refresh(); }; A.append(x); }; if (n > 0) act(`Buy ${money(n)}`, `${(n / v).toFixed(n / v < 10 ? 1 : 0)} shares`, `yes${G.funds < n ? ' dim' : ''}`, () => this.invest(k, n)); if (O) act(`Sell for ${money(w)}`, w >= O.cost ? `You're up ${money(w - O.cost)}` : `You're down ${money(O.cost - w)}`, 'out', () => this.sell(k)); b.append(A);
   }
 }

@@ -17,8 +17,8 @@ export const DOPE = {
   moss: { up: 'Heals you, and hits hurt less.', down: 'Slow, wobbly aim.', do: 'They stop caring', T: 28, on: { heal: 3.4, hurt: 0.65, move: 0.86, sway: 0.075 }, ebb: 0, them: 14, c: [0.42, 0.72, 0.3], trip: [0.12, 0, 0] },
   eye: { up: 'Rampage now, and you hit half as hard again.', down: 'Then everything hurts more.', do: 'They attack anybody', T: 22, on: { dmg: 1.5 }, ebb: 14, off: { hurt: 1.4 }, them: 11, c: [0.95, 0.25, 0.16], trip: [0, 0.35, 0.5] },
   snow: { up: 'Very fast feet, endless nitro.', down: 'Then you crash and crawl.', do: 'They sprint, then drop', T: 22, on: { move: 1.42, nitro: 1, sway: 0.03 }, ebb: 11, off: { move: 0.7 }, them: 13, c: [0.86, 0.94, 1], trip: [0.05, 0, 0.35] },
-  jelly: { up: 'Everybody else at half speed, in a city that is not there.', down: 'Then your legs are jelly.', do: 'They fight ghosts', T: 24, on: { world: 0.5 }, ebb: 6, off: { move: 0.8 }, them: 13, c: [0.85, 0.35, 0.95], trip: [0, 0, 0], worlds: 1 },
-  toad: { up: 'Three other cities, one after the other. Each one helps you.', down: 'A toad talks to you.', do: 'They think they are frogs', T: 66, on: {}, ebb: 0, them: 14, c: [0.45, 0.85, 0.3], trip: [0, 0, 0], worlds: 3 },
+  jelly: { up: "Everybody else at half speed, in a city that isn't there.", down: 'Then your legs are jelly.', do: 'They fight ghosts', T: 24, on: { world: 0.5 }, ebb: 6, off: { move: 0.8 }, them: 13, c: [0.85, 0.35, 0.95], trip: [0, 0, 0], worlds: 1 },
+  toad: { up: 'Three other cities, one after the other. Each one helps you.', down: 'A toad talks to you.', do: "They think they're frogs", T: 66, on: {}, ebb: 0, them: 14, c: [0.45, 0.85, 0.3], trip: [0, 0, 0], worlds: 3 },
   knock: { up: 'Nothing hurts at all.', down: 'Slow. Half of it lands when it wears off.', do: 'They fall asleep', T: 13, on: { numb: 1, move: 0.72, sway: 0.04 }, ebb: 0, them: 15, c: [0.4, 0.46, 0.66], trip: [0.1, 0.8, 0] },
   last: { up: 'Hardly anything hurts, for four seconds. Then lights out.', down: 'You wake up hours later. Find out what you did.', do: 'They sleep and forget you', T: 4, on: { hurt: 0.2 }, ebb: 0, them: 18, c: [0.6, 0.45, 0.95], trip: [0, 1, 0.3] },
 };
@@ -110,7 +110,7 @@ export class Drugs {
   }
   hand() { const G = this.G; G.audio.click(); G.ui.tip('Press and hold a spot. Let go to throw.', 4); }
   get full() { return this.any || this.G.toss.left > 0; }
-  sheet() { const G = this.G; if (!this.full || G.m !== 'play') return false; G.mode('pause'); G.audio.ui(); G.ui.sheet('Pockets', (b) => { if (this.tox > 40) G.ui.text(b, this.tox + 36 > 100 ? 'Your heart is racing. One more and you drop.' : 'You are already flying.'); this.rows(b, () => G.ui.close()); }, () => { G.mode('play'); G.store(); }); return true; }
+  sheet() { const G = this.G; if (!this.full || G.m !== 'play') return false; G.mode('pause'); G.audio.ui(); G.ui.sheet('Pockets', (b) => { if (this.tox > 40) G.ui.text(b, this.tox + 36 > 100 ? 'Your heart is racing. One more and you drop.' : "You're already flying."); this.rows(b, () => G.ui.close()); }, () => { G.mode('play'); G.store(); }); return true; }
   /** a thin bar under the others: how long it still works */
   bar() { let b = null; for (const k in this.on) { const o = this.on[k], f = Math.min(1, o.t / (o.ebb ? DOPE[k].ebb : o.T || DOPE[k].T)); if (!b || (b.ebb && !o.ebb) || (b.ebb === o.ebb && f > b.f)) b = { f, ebb: o.ebb, c: o.ebb ? '#8a8078' : GOODS[k].c }; } return b; }
 }

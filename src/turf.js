@@ -46,7 +46,7 @@ export class Turf {
   post(b, run) {
     this.clear(); this.at = b; const lv = this.G.save.lvl, C = CREWS[b.crew];
     if (this.own[b.id]) { for (let i = 0; i < 2; i++) this.man(b, i, 2, 3, { role: 'crew', post: { x: b.x + (i ? -3 : 3), z: b.z }, outfit: i ? 'jacket' : 'hoodie', look: { ...LOOKS.gang, skin: randomLook().skin, top: 0x2f5a34, top2: 0x1c2a1e }, w: this.G.sim.rank > 2 ? 'smg' : 'pistol', hp: 200, slot: i }); if (run) this.far(b, 2).forEach(([x, z], i) => { const p = this.men[i]; if (p) { p.x = x; p.z = z; } }); return; }
-    const n = Math.min(6, 3 + Math.floor(this.count / 3)); for (let i = 0; i < n; i++) this.man(b, i, n, 3.6, this.guard(b, i, lv, C, !i));
+    const n = this.G.folk.thin(b.id, Math.min(6, 3 + Math.floor(this.count / 3))); for (let i = 0; i < n; i++) this.man(b, i, n, 3.6, this.guard(b, i, lv, C, !i));
   }
   /** open ground just out of sight, on the far side of the flag */
   far(b, n) { const s = this.G.sim, P = s.player, a = Math.atan2(P.x - b.x, P.z - b.z) + Math.PI; return [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1].map((o) => [b.x + Math.sin(a + o) * 17, b.z + Math.cos(a + o) * 17]).filter(([x, z]) => !s.hitStatic(x, z, 0.5)).slice(0, n); }
@@ -93,7 +93,7 @@ export class Turf {
   get cost() { return 150 + this.count * 50; }
   route(b) { const G = this.G; G.way = { x: b.x, z: b.z, turf: true, n: b.name }; G.plan(); G.ui.close(); }
   tab(b) {
-    const G = this.G, ui = G.ui, R = this.raid; if (!this.open) return; if (R && !R.hot) { ui.row(b, `Send people to ${R.b.name}`, 'They will hold it for you', money(this.cost), () => { if (!this.send()) G.audio.click(); }, G.funds < this.cost ? 'no' : ''); }
+    const G = this.G, ui = G.ui, R = this.raid; if (!this.open) return; if (R && !R.hot) { ui.row(b, `Send people to ${R.b.name}`, "They'll hold it for you", money(this.cost), () => { if (!this.send()) G.audio.click(); }, G.funds < this.cost ? 'no' : ''); }
     const L = this.left(), n = L[0]; ui.row(b, `Turf ${this.count}/${BLOCKS.length}`, n ? `Closest: ${n.name}, held by ${CREWS[n.crew].name}. Tap to set a route` : 'Every corner in the city is yours', `${money(this.income)}/min`, n ? () => this.route(n) : null, n ? '' : 'done');
   }
   /** colours on the map */

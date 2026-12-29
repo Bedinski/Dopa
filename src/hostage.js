@@ -47,7 +47,7 @@ export class Hostage {
   hurt() {
     const G = this.G, s = G.sim, P = s.player, p = this.p, S = this.siege; if (!p || p.dead || p.hurtN > 2) return; const n = ++p.hurtN, a = P.h, dx = Math.sin(a), dz = Math.cos(a), gun = G.mug.armed; p.calm = 60; P.shot = 0.2; G.buzz(30); s.fx.shake = Math.max(s.fx.shake, 0.25);
     if (n === 1) { G.audio.punch(p.x, p.z); G.gore.hit(p.x, p.y + 1.7, p.z, dx, dz, 0.9); p.actor.bld.value = Math.max(p.actor.bld.value, 0.28); } else { if (gun) { if (P.guns[P.w] > 0) P.guns[P.w]--; s.audio?.shot(P.w === 'smg' ? 'smg' : 'pistol', p.x, p.z); s.fx.muzzle(p.x, p.y + 1.1, p.z); } G.audio.gib(p.x, p.z); G.gore.spray(p.x, p.y + 1.1, p.z, 30, dx, dz, 5, 5, 0.3); G.gore.streaks(p.x, p.z, 3, dx, dz, 4); p.actor.bld.value = Math.max(p.actor.bld.value, 0.3 * n); if (n === 2) { G.gore.sever(p, 'armL', dx, dz, 5); p.bleed = 0.3; } else { p.hp = Math.min(p.hp, 50); p.bleed = 2; } p.killer = P; }
-    G.audio.scream(p.x, p.z); G.ui.say(p, speak(this.G, SAY['hurt' + n]), 2.6); s.crime(S ? 2 : 5); G.heist?.scared(p, 0.5); if (S) { S.hurt = n; S.pat = Math.max(0, S.pat - 9); if (n === 3) G.ui.tip('They are bleeding out. Close the deal or let them go.', 4); }
+    G.audio.scream(p.x, p.z); G.ui.say(p, speak(this.G, SAY['hurt' + n]), 2.6); s.crime(S ? 2 : 5); G.heist?.scared(p, 0.5); if (S) { S.hurt = n; S.pat = Math.max(0, S.pat - 9); if (n === 3) G.ui.tip("They're bleeding out. Close the deal or let them go.", 4); }
   }
   exec() {
     const G = this.G, s = G.sim, P = s.player, p = this.p, S = this.siege; if (!p) return; this.drop('lost'); p.x = P.x + Math.sin(P.h) * 0.75; p.z = P.z + Math.cos(P.h) * 0.75; G.mug.exec(p, G.mug.armed); if (S) this.breach('killed'); this.nabbed(p, true);
@@ -65,12 +65,12 @@ export class Hostage {
   /* ---------- the standoff ---------- */
   start(room) {
     const G = this.G, s = G.sim, S = this.siege = { t: (room ? 80 : 85 + s.rank * 4) + (s.tier > 2 ? 20 : 0), neg: rnd.pick(NEGS), pat: 72 + s.rank * 3, got: [], hurt: this.p.hurtN, worth: this.p.worth, liar: this.liar || 0, get tired() { return s.t < (G.hostage.tired || 0); }, rank: s.rank, room: !!room, snT: s.stars > 2 ? 16 : 34 }; if (G.jobs.cur) S.t = 30; s.siege = S; s.shy = true; G.audio.star(2); if (G.jobs.cur) return;
-    G.ui.call('cop', S.neg.name, `${S.neg.open[0]}`); this.G.tip('siege', 'They will not shoot while you hold somebody. Tap Negotiate and name your price.', 6);
+    G.ui.call('cop', S.neg.name, `${S.neg.open[0]}`); this.G.tip('siege', "They won't shoot while you hold somebody. Tap Negotiate and name your price.", 6);
   }
   end() { this.siege = null; this.G.sim.siege = null; this.laser.visible = false; this.G.ui.timer(null); }
   /** talking is over */
   breach(why) {
-    const G = this.G, s = G.sim, S = this.siege, P = s.player; this.end(); s.shy = false; s.truce = 0; if (why === 'time' || why === 'done' || why === 'liar') { const p = this.drop('free'); if (p && !p.dead) p.stun = 1; G.gfx.flash?.(P.x, 3, P.z, 0xffffff, 1600, 0.6); G.audio.boom(P.x, P.z); s.fx.shake = 0.8; s.slowmo(0.5, 0.4); if (why === 'liar') this.liar = Math.min(3, (this.liar || 0) + 1); G.pop(why === 'liar' ? 'You broke the deal' : 'They are coming in', null, 'bad'); } else if (why === 'killed' || why === 'dead') G.pop('Nothing left to trade', null, 'bad');
+    const G = this.G, s = G.sim, S = this.siege, P = s.player; this.end(); s.shy = false; s.truce = 0; if (why === 'time' || why === 'done' || why === 'liar') { const p = this.drop('free'); if (p && !p.dead) p.stun = 1; G.gfx.flash?.(P.x, 3, P.z, 0xffffff, 1600, 0.6); G.audio.boom(P.x, P.z); s.fx.shake = 0.8; s.slowmo(0.5, 0.4); if (why === 'liar') this.liar = Math.min(3, (this.liar || 0) + 1); G.pop(why === 'liar' ? 'You broke the deal' : "They're coming in", null, 'bad'); } else if (why === 'killed' || why === 'dead') G.pop('Nothing left to trade', null, 'bad');
     if (!s.cheat.nocops) { const n = Math.min(s.maxStar, Math.max(2, s.stars + 1)); s.setHeat([0, 11, 27, 49, 79, 116][n]); s.seen = true; } if (S?.room) G.heist.flood(); G.life.me('breach');
   }
   update(dt) {
@@ -91,7 +91,7 @@ export class Hostage {
   /** the yellow button */
   offer() {
     const G = this.G, s = G.sim, p = this.p, S = this.siege, P = s.player; if (!p) return null; if (this.at && dist(P.x, P.z, this.at.x, this.at.z) < 7 && !s.room) return { label: 'Hand them over', sub: s.stars ? 'Not with cops around' : money(this.at.n), no: s.stars > 0 || (P.car && P.car.speed > 6), run: () => this.sell() };
-    if (S && !P.car && !G.jobs.cur) return S.deal ? { label: 'Let them go', sub: 'Keep your side of it', run: () => this.free() } : { label: 'Negotiate', sub: `${S.neg.name}. ${p.hurtN > 2 ? 'Hurry, they are dying' : p.cop ? 'A cop is worth a lot' : 'Name your price'}`, run: () => this.bargain().catch((e) => { console.error(e); G.ui.cine(false); G.scene.close(); G.mode('play'); }) }; return null;
+    if (S && !P.car && !G.jobs.cur) return S.deal ? { label: 'Let them go', sub: 'Keep your side of it', run: () => this.free() } : { label: 'Negotiate', sub: `${S.neg.name}. ${p.hurtN > 2 ? "Hurry, they're dying" : p.cop ? 'A cop is worth a lot' : 'Name your price'}`, run: () => this.bargain().catch((e) => { console.error(e); G.ui.cine(false); G.scene.close(); G.mode('play'); }) }; return null;
   }
   async bargain(again) {
     const G = this.G, s = G.sim, S = this.siege, p = this.p; if (!S || !p) return; const P = s.player, cop = s.peds.filter((q) => q.role === 'cop' && !q.dead && q.room == s.room).sort((a, b) => dist(a.x, a.z, P.x, P.z) - dist(b.x, b.z, P.x, P.z))[0], D = await G.talkTo({ who: 'cop', name: S.neg.name, npc: cop && !s.room ? cop : null, at: P });

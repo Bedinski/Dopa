@@ -17,7 +17,7 @@ export class Eye {
   ready() { const G = this.G, s = G.sim, P = s.player; return !this.on && this.k >= MIN && !P.car && !P.dead && !P.fly && !P.host && !s.locked && !G.hostage.on && GUNS.includes(P.w) && P.guns[P.w] > 0 && this.can(G.foe) && s.isFoe(G.foe); }
   start() {
     const G = this.G, s = G.sim; if (!this.ready()) return false; this.on = true; this.view = s.viewH || 26; this.from = s.camFocus || { x: s.player.x, z: s.player.z }; this.hold = 0; this.beat = 0; this.shots = 0; this.look(G.foe); G.hunt = G.errand = null; G.input.eye = true; G.audio.tunnel(true); G.audio.whoosh(); G.buzz(25); G.ui.hush();
-    document.body.classList.add('eye'); G.tip('eyes', 'Tap the part you want to hit. You will not see the others coming.', 5); this.e ||= document.querySelector('#eye'); for (const k of KEYS) if (!this.dots[k]) { const d = this.dots[k] = document.createElement('i'); d.className = k === 'head' ? 'h' : k === 'body' ? 'b' : 'l'; this.e.append(d); } return true;
+    document.body.classList.add('eye'); G.tip('eyes', "Tap the part you want to hit. You won't see the others coming.", 5); this.e ||= document.querySelector('#eye'); for (const k of KEYS) if (!this.dots[k]) { const d = this.dots[k] = document.createElement('i'); d.className = k === 'head' ? 'h' : k === 'body' ? 'b' : 'l'; this.e.append(d); } return true;
   }
   look(p) { this.T = p; this.hold = 0; this.G.sim.blind = p; }
   stop() {

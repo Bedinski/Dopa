@@ -1,6 +1,6 @@
 // Every surface is painted at load time: albedo + height (-> normal map) + a packed mask (R window, G roughness, B metal).
 import * as THREE from 'three';
-import { makeRng, clamp, TAU } from './util.js';
+import { makeRng, clamp, picture, TAU } from './util.js';
 
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx = (c) => c.getContext('2d', { willReadFrequently: true });
@@ -35,6 +35,10 @@ export function normalFrom(c, k) {
   g.putImageData(im, 0, 0); return o;
 }
 
+/** surfaces baked from real scans by tools/build-surf.py */
+export const SURF = {};
+export async function loadSurf() { await Promise.all(['road', 'pave', 'paven', 'grime', 'grass', 'sand', 'sandn', 'wood', 'roof', 'brick', 'leaf', 'bark'].map(async (k) => { SURF[k] = await picture(`surf-${k}.webp`); })); }
+export const surf = (k, srgb = false) => texOf(SURF[k], srgb);
 let speck, blotch, streak;
 function overlays() {
   const r = makeRng(5), f = new Float32Array(256 * 256).map(() => r()); speck = grey(f, 256, 90, 166);
@@ -52,13 +56,13 @@ function pane(a, h, m, x, y, w, hh, r) {
   rectAll(a, h, m, x, y, w, hh, '#33414b', 60, M(1, 0.12, 0));
   const g = a.createLinearGradient(x, y, x, y + hh); g.addColorStop(0, '#5a6f7d'); g.addColorStop(0.5, '#2c3841'); g.addColorStop(1, '#1b2329'); a.fillStyle = g; a.fillRect(x, y, w, hh);
   // curtains and blinds, drawn into the glass so lit rooms read as rooms
-  const k = r(); if (k < 0.3) { a.fillStyle = `rgba(214,200,176,${0.5 + r() * 0.3})`; const cw = w * (0.18 + r() * 0.14); a.fillRect(x, y, cw, hh); a.fillRect(x + w - cw, y, cw, hh); } else if (k < 0.55) { a.fillStyle = 'rgba(222,214,198,.62)'; a.fillRect(x, y, w, hh * (0.2 + r() * 0.55)); }
+  const k = r(); const soft = (x0, y0, w0, h0, c) => { a.fillStyle = c; a.fillRect(x0, y0, w0, h0); a.fillStyle = 'rgba(40,34,30,.2)'; if (w0 < w) for (let i = 0; i < w0; i += 6) a.fillRect(x0 + i, y0, 2, h0); else for (let i = 0; i < h0; i += 7) a.fillRect(x0, y0 + i, w0, 2); m.fillStyle = M(0.6, 0.6, 0); m.fillRect(x0, y0, w0, h0); };
+  if (k < 0.3) { const cw = w * (0.18 + r() * 0.14), c = r() < 0.5 ? '#b9ab92' : '#8c8f94'; soft(x, y, cw, hh, c); soft(x + w - cw, y, cw, hh, c); } else if (k < 0.55) soft(x, y, w, hh * (0.2 + r() * 0.5), r() < 0.5 ? '#c4bba8' : '#a9a59c');
   a.fillStyle = 'rgba(0,0,0,.4)'; a.fillRect(x, y, w, 5); a.fillRect(x, y, 4, hh);
 }
 const PAINT = {
   brick(a, h, m, r) {
-    rectAll(a, h, m, 0, 0, 1024, 1024, '#8d8177', 96, M(0, 0.92, 0));
-    const bh = 12.8, bw = 32; for (let j = 0; j < 80; j++) for (let i = -1; i < 32; i++) { const x = i * bw + (j % 2 ? 16 : 0), y = j * bh, v = r(), l = 196 + v * 50; rectAll(a, h, null, x + 1, y + 1, bw - 2.4, bh - 2.4, `rgb(${l},${l * (0.93 + r() * 0.06)},${l * (0.88 + r() * 0.08)})`, 150 + v * 40); }
+    rectAll(a, h, m, 0, 0, 1024, 1024, '#8d8177', 96, M(0, 0.92, 0)); a.filter = 'brightness(1.32) contrast(1.12)'; over(a, SURF.brick, 1024, 1024, 1024 / 6, 1, 'source-over'); a.filter = 'none'; over(h, SURF.brick, 1024, 1024, 1024 / 6, 1, 'source-over');
     for (let j = 0; j < 4; j++) { rectAll(a, h, m, 0, j * 256 + 236, 1024, 16, '#d9d2c4', 220, M(0, 0.8, 0));
       for (let i = 0; i < 4; i++) { const x = i * 256, y = j * 256;
         rectAll(a, h, m, x + 62, y + 34, 132, 20, '#e2dccf', 235, M(0, 0.75, 0)); rectAll(a, h, m, x + 56, y + 204, 144, 16, '#e8e2d6', 250, M(0, 0.7, 0));
@@ -119,13 +123,14 @@ export function facade(kind, size) {
 /* ---------- ground ---------- */
 export function roadTile(size, P, RW) { // one city cell: block in the middle, half a road on every side
   const c = cv(size), g = ctx(c), s = size / P, r = makeRng(31), hw = RW / 2; g.scale(s, s);
-  g.fillStyle = '#7d7a7c'; g.fillRect(0, 0, P, P);
-  // tyre-polished lanes, patches, oil and cracks
+  g.fillStyle = '#767677'; g.fillRect(0, 0, P, P);
+  // tyre-polished lanes, patches and oil. The cracks are in the dirt map
   const both = (f) => { f(false); g.save(); g.transform(0, 1, 1, 0, 0, 0); f(true); g.restore(); };
-  both(() => { for (const o of [1.35, 3.1]) for (const e of [o, P - o]) { const gr = g.createLinearGradient(0, e - 0.7, 0, e + 0.7); gr.addColorStop(0, 'rgba(24,23,26,0)'); gr.addColorStop(0.5, 'rgba(34,32,36,.36)'); gr.addColorStop(1, 'rgba(24,23,26,0)'); g.fillStyle = gr; g.fillRect(0, e - 0.7, P, 1.4); } });
+  const soft = (x, y, w, h, c, a) => { const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, `rgba(${c},0)`); q.addColorStop(0.5, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x, y, w, h); };
+  both(() => { for (const e of [2.35, P - 2.35]) { for (const o of [-0.85, 0.85]) soft(0, e + o - 0.3, P, 0.6, '150,148,146', 0.12); for (let i = 0; i < 16; i++) soft(r() * P, e - 0.35 + (r() - 0.5) * 0.3, 1.5 + r() * 7, 0.7, '22,22,24', 0.05 + r() * 0.1); }
+    for (const e of [hw - 0.42, P - hw - 0.18]) { g.fillStyle = 'rgba(150,146,138,.5)'; g.fillRect(0, e, P, 0.6); } for (let i = 0; i < 26; i++) for (const e of [hw - 0.6, P - hw - 0.1]) soft(r() * P, e, 0.8 + r() * 5, 0.7, '20,18,16', 0.12 + r() * 0.3); });
   both(() => { for (let i = 0; i < 9; i++) { const x = r() * P, y = r() < 0.5 ? r() * 5 : P - r() * 5 - 1; g.fillStyle = `rgba(${r() < 0.5 ? '30,29,33' : '104,101,98'},${0.16 + r() * 0.24})`; g.fillRect(x, y, 1.5 + r() * 5, 0.8 + r() * 2.2); } });
   for (let i = 0; i < 70; i++) { const x = r() * P, y = r() * P, R = 0.2 + r() * 0.8, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(14,13,16,${0.2 + r() * 0.35})`); gr.addColorStop(1, 'rgba(14,13,16,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, R * 2, R * 2); }
-  g.lineWidth = 0.05; for (let i = 0; i < 46; i++) { g.strokeStyle = `rgba(16,15,18,${0.35 + r() * 0.4})`; g.beginPath(); let x = r() * P, y = r() * P, a = r() * TAU; g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * 0.6; y += Math.sin(a) * 0.6; g.lineTo(x, y); } g.stroke(); }
   const Y = '#d8a43c', W = '#dcd9d2';
   both(() => { g.fillStyle = Y; for (const o of [0.12, P - 0.24]) g.fillRect(hw + 5.2, o, P - RW - 10.4, 0.12);
     g.fillStyle = W; for (const o of [4.62, P - 4.72]) for (let x = hw + 6; x < P - hw - 6; x += 6) { g.fillRect(x, o, 2.2, 0.1); }
@@ -136,37 +141,18 @@ export function roadTile(size, P, RW) { // one city cell: block in the middle, h
   return texOf(c);
 }
 export function grain(size = 256, amt = 0.5) { return texOf(normalFrom(speck, amt), false); }
-export function paving(size) {
-  const A = cv(size), H = cv(size), a = ctx(A), h = ctx(H), r = makeRng(8), n = 4, s = size / n; h.fillStyle = '#303030'; h.fillRect(0, 0, size, size); a.fillStyle = '#6f6a64'; a.fillRect(0, 0, size, size);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const l = 176 + r() * 26; a.fillStyle = `rgb(${l},${l * 0.975},${l * 0.94})`; a.fillRect(x * s + 1.5, y * s + 1.5, s - 3, s - 3); const k = 170 + r() * 50; h.fillStyle = `rgb(${k},${k},${k})`; h.fillRect(x * s + 2, y * s + 2, s - 4, s - 4); if (r() < 0.25) { a.fillStyle = `rgba(50,44,40,${0.2 + r() * 0.3})`; a.beginPath(); a.arc((x + r()) * s, (y + r()) * s, 2 + r() * 4, 0, TAU); a.fill(); } }
-  over(a, speck, size, size, 256, 0.3); over(a, blotch, size, size, size, 0.6); return { map: texOf(A), normalMap: texOf(normalFrom(H, 0.7), false) };
-}
-export function roofing(size) {
-  const A = cv(size), a = ctx(A), r = makeRng(12); a.fillStyle = '#c4bdb3'; a.fillRect(0, 0, size, size);
-  for (let i = 0; i < 4; i++) { a.fillStyle = 'rgba(50,46,46,.35)'; a.fillRect(0, i * size / 4, size, 2); a.fillStyle = `rgba(${r() < 0.5 ? '70,66,66' : '190,184,174'},.18)`; a.fillRect(0, i * size / 4, size, size / 4); }
-  for (let i = 0; i < 26; i++) { const x = r() * size, y = r() * size, R = 14 + r() * 46, g = a.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(44,40,44,${0.08 + r() * 0.16})`); g.addColorStop(1, 'rgba(44,40,44,0)'); a.fillStyle = g; a.fillRect(x - R, y - R, 2 * R, 2 * R); }
-  for (let i = 0; i < 7; i++) { a.fillStyle = `rgba(${r() < 0.5 ? '66,62,64' : '206,200,190'},.22)`; a.fillRect(r() * size, r() * size, 20 + r() * 70, 14 + r() * 40); }
-  over(a, speck, size, size, 256, 0.55); over(a, blotch, size, size, size, 0.6); return texOf(A);
-}
-export function grass(size) {
-  const A = cv(size), a = ctx(A), r = makeRng(3); a.fillStyle = '#55692f'; a.fillRect(0, 0, size, size);
-  for (let i = 0; i < 9000; i++) { const l = 0.55 + r() * 0.8; a.strokeStyle = `rgba(${88 * l | 0},${112 * l | 0},${46 * l | 0},.6)`; const x = r() * size, y = r() * size; a.beginPath(); a.moveTo(x, y); a.lineTo(x + (r() - 0.5) * 5, y - 3 - r() * 6); a.stroke(); }
-  for (let i = 0; i < 50; i++) { a.fillStyle = r.pick(['#d8c860', '#e8e2d8', '#a08a48']); a.fillRect(r() * size, r() * size, 2, 2); } over(a, blotch, size, size, size, 0.75); return texOf(A);
-}
-export function sand(size) { const A = cv(size), a = ctx(A); a.fillStyle = '#d9c090'; a.fillRect(0, 0, size, size); over(a, speck, size, size, 256, 0.35); over(a, blotch, size, size, size, 0.5); const H = grey(fbm(256, 10, 4, 77), 256, 60, 200); return { map: texOf(A), normalMap: texOf(normalFrom(H, 1.4), false) }; }
-export function planks(size) { const A = cv(size), a = ctx(A), r = makeRng(19); for (let i = 0; i < 16; i++) { const l = 120 + r() * 50; a.fillStyle = `rgb(${l},${l * 0.82},${l * 0.63})`; a.fillRect(0, i * size / 16, size, size / 16); a.fillStyle = '#2b211a'; a.fillRect(0, i * size / 16, size, 2.5); } over(a, streak, size, size, 256, 0.8, 'multiply'); over(a, speck, size, size, 256, 0.4); return texOf(A); }
 export function waves() { return texOf(normalFrom(grey(fbm(256, 5, 5, 41), 256, 0, 255), 2.2), false); }
 export function noiseTex() { const t = texOf(grey(fbm(256, 4, 5, 9), 256, 0, 255), false); return t; }
 
 export function leaves(palm) {
-  const c = cv(256), g = ctx(c), r = makeRng(palm ? 4 : 6);
-  if (palm) { // one frond, base on the left
-    g.strokeStyle = '#8a8a4a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 128); g.lineTo(248, 128); g.stroke();
-    for (let i = 0; i < 54; i++) { const x = 8 + i * 4.4, L = 112 * Math.sin(Math.PI * (0.16 + 0.8 * i / 54)) * (0.85 + r() * 0.2); for (const s of [-1, 1]) { const l = 0.7 + r() * 0.5; g.strokeStyle = `rgb(${104 * l | 0},${138 * l | 0},${60 * l | 0})`; g.lineWidth = 4.2; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + 14, 128 + s * L * 0.55, x + 36, 128 + s * L); g.stroke(); } }
-  } else for (let i = 0; i < 150; i++) { const a = r() * TAU, R = Math.sqrt(r()) * 104, l = 0.6 + r() * 0.65; g.save(); g.translate(128 + Math.cos(a) * R, 128 + Math.sin(a) * R); g.rotate(r() * TAU); g.fillStyle = `rgb(${200 * l | 0},${205 * l | 0},${190 * l | 0})`; g.beginPath(); g.ellipse(0, 0, 17, 8, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.moveTo(-15, 0); g.lineTo(15, 0); g.stroke(); g.restore(); }
-  // bleed colour under transparent texels so mip maps do not fringe
-  const im = g.getImageData(0, 0, 256, 256), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 8) { d[i] = palm ? 90 : 170; d[i + 1] = palm ? 120 : 175; d[i + 2] = palm ? 52 : 160; }
-  const t = new THREE.DataTexture(new Uint8Array(d.buffer), 256, 256); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = ANISO; t.needsUpdate = true; return t;
+  const W = palm ? 512 : SURF.leaf.width, H = palm ? 256 : SURF.leaf.height / 2, c = document.createElement('canvas'); c.width = W; c.height = palm ? H : H * 2; const g = c.getContext('2d', { willReadFrequently: true }), r = makeRng(4);
+  if (palm) for (let i = 0; i < 74; i++) for (const s of [-1, 1]) { // one frond, base on the left, thin leaflets that sweep towards the tip
+    const x = 10 + i * 6.3, L = 126 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * i / 74)), 0.6) * (0.86 + r() * 0.16), k = 0.62 + r() * 0.55, dry = r() < 0.07, tx = x + 30 + L * 0.42, ty = 128 + s * L, m = g.createLinearGradient(x, 128, tx, ty), rgb = dry ? [150, 122, 66] : [84, 108, 44]; m.addColorStop(0, `rgb(${rgb.map((v) => v * k * 0.72 | 0)})`); m.addColorStop(0.55, `rgb(${rgb.map((v) => v * k | 0)})`); m.addColorStop(1, `rgb(${[rgb[0] * k * 1.25 | 0, rgb[1] * k * 1.12 | 0, rgb[2] * k | 0]})`);
+    g.fillStyle = m; g.beginPath(); g.moveTo(x - 2.6, 128); g.quadraticCurveTo(x + 8 + L * 0.1, 128 + s * L * 0.56, tx, ty); g.quadraticCurveTo(x + 17 + L * 0.12, 128 + s * L * 0.5, x + 3.2, 128); g.fill(); }
+  else g.drawImage(SURF.leaf, 0, 0);
+  if (palm) { g.fillStyle = '#7d8248'; g.beginPath(); g.moveTo(0, 123); g.lineTo(505, 127); g.lineTo(505, 129); g.lineTo(0, 133); g.fill(); }
+  const d = g.getImageData(0, 0, W, c.height).data; if (palm) { for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 200) { d[i] = 74; d[i + 1] = 94; d[i + 2] = 40; } } else for (let i = 0, n = W * H * 4; i < n; i += 4) d[i + 3] = d[n + i];
+  const t = new THREE.DataTexture(new Uint8Array(d.buffer, 0, W * H * 4), W, H); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = ANISO; t.needsUpdate = true; return t;
 }
 
 /* ---------- signs ---------- */

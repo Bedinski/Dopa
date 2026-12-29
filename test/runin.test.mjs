@@ -7,11 +7,11 @@ const some = (R, k) => R.filter((r) => r.st.includes(k)).length;
 
 export default {
   async 'they walk up, say it, and three answers are on the buttons'(t) {
-    const ids = await t.game(async () => Object.keys((await import('/src/runin.js')).MEET).filter((k) => k !== 'chat')); for (const id of ids) { const [r] = await play(t, id, null, 1, id === 'payback' ? { grudge: true } : {}); t.ok(r.came !== null && r.came < 9, `${id}: gets to you`); t.eq(r.b.filter((b) => !/^(Punch|Fire|Focus)/.test(b)).length, 3, `${id}: ${r.b}`); } t.note(ids.join(', '));
+    const ids = await t.game(async () => Object.keys((await import('/src/runin.js')).MEET).filter((k) => !['chat', 'want'].includes(k))); for (const id of ids) { const [r] = await play(t, id, null, 1, id === 'payback' ? { grudge: true } : {}); t.ok(r.came !== null && r.came < 9, `${id}: gets to you`); t.eq(r.b.filter((b) => !/^(Punch|Fire|Focus)/.test(b)).length, 3, `${id}: ${r.b}`); } t.note(ids.join(', '));
   },
   async 'every answer leads somewhere and nobody is left standing'(t) {
     const all = await t.game(async () => { const { MEET } = await import('/src/runin.js'), { RUNIN } = await import('/src/talk.js'); return Object.entries(MEET).flatMap(([id, D]) => D.opts.map(([o, l]) => [id, o, l, !!RUNIN[id].me[o]])); }); t.more(all.length, 30, 'answers');
-    for (const [id, o, label, me] of all) { t.ok(me, `${id}.${o}: you say something`); if (id === 'chat') continue; const [r] = await play(t, id, label, 1, id === 'payback' ? { grudge: true } : {}, 4); t.ok(!r.on, `${id}.${o}: it ends`); t.eq(r.st.filter((q) => q === 'meet').length, 0, `${id}.${o}: nobody frozen (${r.st})`); }
+    for (const [id, o, label, me] of all) { t.ok(me, `${id}.${o}: you say something`); if (['chat', 'want'].includes(id)) continue; const [r] = await play(t, id, label, 1, id === 'payback' ? { grudge: true } : {}, 4); t.ok(!r.on, `${id}.${o}: it ends`); t.eq(r.st.filter((q) => q === 'meet').length, 0, `${id}.${o}: nobody frozen (${r.st})`); }
   },
   async 'walk away and they give up'(t) {
     const r = await t.game(async (T, src) => { const go = eval(src), r = await go(T, 'bump', null); T.P.x += 9; await T.run(0.4); return { cur: !!T.G.runin.cur, st: r.p.state, wait: T.G.runin.wait }; }, act); t.eq(r.cur, false, 'over'); t.ok(['walk', 'idle'].includes(r.st), 'they walk on'); t.more(r.wait, 30, 'seconds until the next one');

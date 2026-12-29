@@ -23,6 +23,8 @@ export function makeRng(seed) {
 export const rnd = makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
 /** a binary asset packed by tools/pack.mjs, as an ArrayBuffer */
 export async function asset(name) { const s = atob((await import(`../assets/${name}.js`)).default), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
+/** a packed picture, drawn on a canvas so that it can be painted on */
+export async function picture(name) { const b = await createImageBitmap(new Blob([await asset(name)], { type: 'image/webp' })), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d', { willReadFrequently: false }).drawImage(b, 0, 0); b.close?.(); return c; }
 /** the glass in the units the interface is drawn in. On a big monitor one of those is more than one pixel of the browser */
 export const view = { s: 1, get w() { return innerWidth / this.s; }, get h() { return innerHeight / this.s; }, box(e) { const r = e.getBoundingClientRect(), s = this.s; return { left: r.left / s, right: r.right / s, top: r.top / s, bottom: r.bottom / s, width: r.width / s, height: r.height / s }; } };
 export const S2 = Math.SQRT1_2;

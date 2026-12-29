@@ -6,7 +6,7 @@ export const GOODS = {
   knock: { name: 'Knock', sub: 'Puts you to sleep', base: 42, c: '#9aa8e8', k: { mid: 0.6, beach: 0.9, docks: 1, centre: 1.05, park: 1.35, old: 1.6 } },
   jelly: { name: 'Jelly', sub: 'You see things', base: 82, c: '#e58cff', k: { beach: 0.6, park: 0.85, old: 0.95, centre: 1.1, docks: 1.35, mid: 1.6 } },
   toad: { name: 'Toad', sub: 'One lick. A minute of somewhere else', base: 150, c: '#7fd84a', at: ['park', 'beach'], k: { park: 0.65, beach: 0.8, docks: 1.1, old: 1.15, mid: 1.3, centre: 1.55 } },
-  last: { name: 'Last Call', sub: 'You will not remember this', base: 105, c: '#b58cff', at: ['old', 'docks'], k: { old: 0.7, docks: 0.8, park: 1.1, mid: 1.25, beach: 1.35, centre: 1.5 } },
+  last: { name: 'Last Call', sub: "You won't remember this", base: 105, c: '#b58cff', at: ['old', 'docks'], k: { old: 0.7, docks: 0.8, park: 1.1, mid: 1.25, beach: 1.35, centre: 1.5 } },
   snow: { name: 'Snowcone', sub: 'Fast, then you crash', base: 115, c: '#9fd8ff', k: { docks: 0.6, centre: 0.9, park: 0.95, mid: 1, old: 1.2, beach: 1.55 } },
 };
 /** k: price. T: how long. up: the good part. down: the bad part. dose: how hard it is on your heart */
@@ -24,7 +24,7 @@ export const FX = {
   syrup: { n: 'Syrupy', v: 0.12, c: '#a0304a', on: { world: 0.84 }, s: 'Everybody else slows down' },
   bounce: { n: 'Bouncy', v: 0.15, c: '#ff8ac8', on: { hop: 1, soft: 0.6 }, them: 'hop', s: 'You bounce. Crashes hurt less' },
   tough: { n: 'Thick-skinned', v: 0.12, c: '#8d9a5a', on: { hurt: 0.8 }, s: 'A fifth less damage' },
-  giant: { n: 'Giant', v: 0.42, c: '#ff9a3f', on: { size: 1.42, dmg: 1.4, hurt: 0.7 }, them: 'giant', x: 1, s: 'You are enormous' },
+  giant: { n: 'Giant', v: 0.42, c: '#ff9a3f', on: { size: 1.42, dmg: 1.4, hurt: 0.7 }, them: 'giant', x: 1, s: "You're enormous" },
   tiny: { n: 'Tiny', v: 0.36, c: '#5ad0ff', on: { size: 0.58, move: 1.22, hurt: 0.7 }, them: 'tiny', x: 1, s: 'Small, quick, hard to hit' },
   dragon: { n: 'Dragon', v: 0.52, c: '#ff3a1a', on: { breath: 1, fire: 0.4 }, them: 'burn', x: 1, s: 'You breathe fire when you attack' },
   ghost: { n: 'Ghosted', v: 0.5, c: '#d8d4ff', on: { hide: 1 }, x: 1, s: 'Nobody sees you until you attack' },

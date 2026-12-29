@@ -6,7 +6,9 @@ import { GOODS } from './goods.js';
 import { HOMES } from './homes.js';
 import { fillDaily, dailyText, fillHustles, hustleText } from './hustle.js';
 import { WHO } from './jobs.js';
+import { SHOPS } from './shops.js';
 import { REG } from './street.js';
+import { BLOCKS } from './turf.js';
 import { HOODS } from './trade.js';
 import { DATES } from './women.js';
 import { dist, money } from './util.js';
@@ -27,7 +29,8 @@ export class Track {
     { const Q = V.plan; if (Q?.T && !Q.with && !V.dates.on) add('date', `Meet <em>${V.who(Q.id)}</em>`, `${DATES[Q.kind].n || 'Your date'}. She is waiting`, Q.T, { left: 420 - Q.t, c: PINK }); }
     if (H.at) add('drop', 'Hand over your <em>hostage</em>', 'Dice has a buyer', H.at, { pay: H.at.n }); else if (H.nab) add('nab', `Grab <em>${H.nab.T.n}</em>`, 'Alive, and into a trunk', H.nab.p || H.nab, { pay: H.nab.pay });
     { const J = G.boost.job; if (J) { const n = MODELS[J.o.m].name, d = DEALERS[J.o.d].name; add('car', J.got ? `Bring the ${n} to <em>${d}</em>` : `Steal the <em>${n}</em>`, J.got ? 'Every dent costs you' : `${d} wants it`, J.got ? G.boost.spot(J.o.d) : J.c, { pay: J.o.v, left: J.got ? undefined : J.o.left }); } }
-    if (G.trade.open) { G.street.S.orders.forEach((o) => add('order:' + o.who, `Sell ${o.n} ${GOODS[o.g].name} to <em>${REG[o.who]?.n || 'a new customer'}</em>`, 'They are waiting on the corner', o, { left: o.left, c: GREEN })); const R = G.trade.rush; if (R && G.trade.bag[R.g]) add('rush', `Sell ${GOODS[R.g].name} in <em>${HOODS[R.h][0]}</em>`, 'They pay double right now', G.trade.spot(R.h), { left: R.end - s.t, c: GREEN }); }
+    if (G.trade.open) { G.street.S.orders.forEach((o) => add('order:' + o.who, `Sell ${o.n} ${GOODS[o.g].name} to <em>${REG[o.who]?.n || 'a new customer'}</em>`, "They're waiting on the corner", o, { left: o.left, c: GREEN })); const R = G.trade.rush; if (R && G.trade.bag[R.g]) add('rush', `Sell ${GOODS[R.g].name} in <em>${HOODS[R.h][0]}</em>`, 'They pay double right now', G.trade.spot(R.h), { left: R.end - s.t, c: GREEN }); }
+    { const K = G.folk, c = K.S.code, q = c && G.places.find((o) => o.id === c); if (K.want) add('want', 'Somebody needs <em>help</em>', "They're waving at you", K.want.p, { left: K.want.end - s.t }); if (K.bag) add('bag', 'Pick up the <em>dumped bag</em>', 'Somebody threw it away in a hurry', K.bag, { left: K.bag.end - s.t }); if (q) add('code', `Rob <em>${SHOPS[c].name}</em>`, 'You have the code to the safe', q); if (K.weak) { const b = BLOCKS.find((o) => o.id === K.weak.id); add('weak', `Take <em>${b.name}</em>`, 'Two men on it. Usually there are more', b, { left: K.weak.end - s.t }); } if (K.bargain) add('bargain', `Buy <em>${HOMES[K.bargain.id].n}</em>`, 'A third off, for now', HOMES[K.bargain.id], { left: K.bargain.end - s.t, c: GREEN }); }
     if (G.ship) add('ship', "Take the <em>Baron's shipment</em>", 'One crate, five guards', G.ship, { left: G.ship.end - s.t });
     { const c = G.contact(); if (c) add('story', `See <em>${WHO[c.who].name}</em> ${AT[c.who]}`, `Next job: ${G.jobs.story.name}`, c, { pay: G.jobs.story.pay }); } const P = G.prize(); if (P) add('next', P.text, 'The next step up', P, { c: GREEN });
     { const k = Object.keys(FRONTS).filter((q) => !G.save.fronts[q]).sort((a, b) => FRONTS[a].cost - FRONTS[b].cost)[0]; if (k && G.save.story > 0 && !(P && /^Buy/.test(P.text)) && G.funds >= FRONTS[k].cost) add('buy', `Buy <em>${FRONTS[k].name}</em>`, `You can afford it. ${money(FRONTS[k].inc)} a minute`, B.spot(k), { c: GREEN }); } return L;
@@ -52,7 +55,7 @@ export class Track {
     const G = this.G, ui = G.ui; G.mode('pause'); G.audio.ui(); ui.sheet('What to do', (b) => { this.open(b); this.slow(b); }, () => { if (G.m === 'pause') G.mode('play'); });
   }
   open(b) {
-    const G = this.G, ui = G.ui, J = G.jobs.cur, F = G.sim.focus(); if (J) { ui.row(b, J.def.name, `${plain(document.querySelector('#obj span').innerHTML) || 'You are on it'}. Everything else waits`, 'Quit', () => { ui.close(); G.jobs.drop(); }, 'on'); }
+    const G = this.G, ui = G.ui, J = G.jobs.cur, F = G.sim.focus(); if (J) { ui.row(b, J.def.name, `${plain(document.querySelector('#obj span').innerHTML) || "You're on it"}. Everything else waits`, 'Quit', () => { ui.close(); G.jobs.drop(); }, 'on'); }
     else { const L = this.list(), c = this.now(L); if (L.length) ui.text(b, 'Tap one to follow it. The arrow shows the way.'); for (const q of L) { const on = q.id === c?.id; ui.row(b, plain(q.t), [q.s, q.left > 0 && q.left < 600 && `${clock(q.left)} left`, `${Math.round(dist(q.x, q.z, F.x, F.z) / 10) * 10} m`].filter(Boolean).join('. '), on ? 'Following' : q.pay ? money(q.pay) : q.open ? 'Answer' : 'Go', () => this.follow(q), on ? 'on' : q.c === RED ? 'hot' : ''); } if (c?.id === 'pin') ui.row(b, plain(c.t), 'Your own marker', 'Remove', () => { G.way = null; G.plan(); }, 'on'); }
   }
   /** contracts and side bets: nothing to follow, they count by themselves */

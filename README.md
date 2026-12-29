@@ -49,11 +49,20 @@ Story moments and conversations cut to a close-up with detailed faces, expressio
 
 ## What people say
 
-Every line lives in `src/talk.js` (the street), `src/script.js` (phone calls, barks, contacts) or `src/scenes.js` (close-ups and the story). Three rules keep it from turning into noise:
+### People who matter
+
+Fourteen people have a name, a corner and a memory: Nando and his hot dogs, Ozzie who deals, Ruby, Sherry and Pixie, Walt who used to drive a cab, Nia who plays, Reverend Cole, Kyle, Kaylee, Hutch, Moose, Cricket and Officer Decker. `src/folktalk.js` holds what they say, `src/folk.js` runs them.
+
+- **Trust.** Do somebody a favor (a mark over the head means they have one) and they pay you, then help: free food, a place to hide, a tip-off about undercover cops, a cheaper laundry, a bodyguard. A second favor makes it better.
+- **Grudges.** Rob or hurt one and prices double until you pay them back. Kill one and somebody else takes the corner, once.
+- **News is true.** Whatever they tell you, or you overhear, happens: which district pays double, where a wanted car is, the code to a shop's safe, a stash, a fixed bet, a house a third off, a corner with nobody on it.
+- **Strangers.** Now and then somebody waves: they were just robbed, are owed money, need a ride, a parcel moved, a phone gone. Give it back or keep it. They look for you later, either way.
+
+Every other line lives in `src/talk.js` (the street), `src/script.js` (phone calls, barks, contacts) or `src/scenes.js` (close-ups and the story). Three rules keep it from turning into noise:
 
 1. A line is about something that is happening: you, the place, the hour, or whatever the speaker is busy with.
-2. It is what that person would say. No joke that could come from anybody anywhere.
-3. It fits in a bubble, 48 characters at most.
+2. It is what that person would say, about something they want, lost or know. No joke that could come from anybody anywhere.
+3. It fits in a bubble, 58 characters at most.
 
 A line can ask for its moment with tags in front: `'night,beach|Beach is better at night.'` only comes up at night on the beach. `src/moment.js` knows the tags: time, weather, neighbourhood, who you are to people, what you carry, blood, the dog, shots and killings nearby, whose corner this is, how far the story is, and the last few minutes of news (a robbed shop, the casino, a corner, a big chase). `{shop}` and friends are filled in from that news. Conversations between strangers start when you are close enough to listen, run from the first word to the last, and only one plays at a time. `test/talk.test.mjs` fails when a line is too long, is there twice, mentions rain without asking for rain, or turns up at the wrong moment.
 
@@ -194,7 +203,7 @@ There are a lot of women in this city and any of them can like you. Everybody is
 Ten places with a sign outside, from a motel room to the villa, each with a price that belongs to its neighborhood. The index of all six moves by itself, drops when you shoot the place up and rises with the corners you hold. The **Homes** app has the charts, the listings and your own.
 
 - **Viewing.** Somebody is waiting inside to sell it to you, and there are eight of them: one adds an alligator, one pays you to join her oil business, one comes with a religion, one takes four percent off per punch in the face. Everything wrong with the place is a button: point at it, hear the excuse, and the price drops.
-- **What you find.** Thirteen kinds of trouble: a stranger cooking pills, squatters, clowns, raccoons with a knife, a rug with shoes, a safe, a ghost called Doris. Every one can be thrown out, and most can be kept and put to work.
+- **What you find.** Thirteen kinds of trouble: a stranger cooking pills, squatters, clowns, tenants who never left, a rug with shoes, a safe, a hologram of the last owner. Every one can be thrown out, and most can be kept and put to work.
 - **Fixing it up.** The board by the door: walls, a cleaning crew, three styles (each neighborhood pays more for one), six extras you can use. Every line says what it adds to the price before you pay.
 - **Then** live there, throw parties for people who buy what you carry, rent it to tenants with problems, or put it on the market and wait for offers. Selling a house with a lab in it is how you meet the police.
 - Burglars call ahead, in a way: your neighbor phones and you have three minutes to get there. An alligator or a shark tank solves that for good.
@@ -207,7 +216,7 @@ Ten places with a sign outside, from a motel room to the villa, each with a pric
 
 **Pico Motors** (Midtown) has three cars on the floor and the rest on the screen: nine ordinary ones, eight one-of-a-kinds and one deal a day. Drive it round the block for 75 seconds, pay now, or pay 30% now and the rest by the minute. Miss two payments and a tow truck comes. `src/motors.js`.
 
-**Businesses**: seven of them, each a room you walk into. Upgrade it twice, give somebody the keys (cousin Dale, Uncle Sal, Brenda, a retired judge, a raccoon in a tie), and choose how filthy the trade in the back is. They call when something goes wrong, with two answers to choose from, and now and then a crew is inside breaking things. Run well, each one pays for itself in roughly ten to fifteen minutes. The door says how long, a bar shows how much has come back so far, and they earn a third of their usual rate while the game is closed, for up to two hours. Each has one thing to do there and one perk that follows you around:
+**Businesses**: seven of them, each a room you walk into. Upgrade it twice, give somebody the keys (cousin Dale, Uncle Sal, Brenda, a retired judge, an MBA who cuts corners), and choose how filthy the trade in the back is. They call when something goes wrong, with two answers to choose from, and now and then a crew is inside breaking things. Run well, each one pays for itself in roughly ten to fifteen minutes. The door says how long, a bar shows how much has come back so far, and they earn a third of their usual rate while the game is closed, for up to two hours. Each has one thing to do there and one perk that follows you around:
 
 | Business | There | Everywhere |
 | --- | --- | --- |
@@ -318,11 +327,12 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/jobs.js` | Story jobs and side gigs, written as generators |
 | `src/loot.js`, `src/hustle.js`, `src/respect.js` | Gear, rarity, skills, side bets, ranks and favours: data and maths only |
 | `src/script.js` | Phone calls and barks |
-| `src/scenes.js` | Cutscenes, briefings and street conversations: lines, answers and what they do |
+| `src/scenes.js` | Cutscenes and briefings: lines, answers and what they do |
+| `src/folk.js`, `src/folktalk.js` | Named people on the street, favors, strangers with a problem, news that is true |
 | `src/scene.js` | The close-up stage: lights, shots, background, dialogue flow |
 | `src/cast.js`, `src/faces.js` | Close-up people and their expressions; small portraits for phone calls |
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
-| `src/textures.js`, `src/gfx.js`, `src/fx.js` | Canvas-painted materials, lighting and post, particles |
+| `src/textures.js`, `src/gfx.js`, `src/fx.js` | Materials (scanned surfaces from `assets/surf-*.webp`, painted markings and facades on top), lighting and post, particles |
 | `src/toss.js`, `src/dog.js`, `src/turf.js`, `src/trade.js` | Throwables, the dog, corners and raids, buying and selling |
 | `src/shops.js`, `src/heist.js` | The four shops; suspicion, alarms, staff, safes, cases, raids and getaways |
 | `src/casino.js`, `src/gator.js`, `src/art.js` | The casino building, the alligator, and the drawings on cards and reels |
@@ -358,6 +368,8 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 - Characters and animation: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs`
 - Close-up people: [MakeHuman](http://www.makehumancommunity.org) base mesh, skins, clothes and hair, CC0, via the `ara3d-data` npm package, baked by `tools/build-cast.py`. Community clothes and hair by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed and mindfront, CC0
 - Sunset and night lighting: Poly Haven HDRIs, CC0, via `@pmndrs/assets`
+- Asphalt, concrete, brick, grass, sand, planks, roofing, dirt and bark: scans from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0, via npm packages, baked by `tools/build-surf.py`
+- Leaf sprays: [ez-tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE`)
 - [three.js](https://threejs.org), MIT (`vendor/three.LICENSE`); its bundled fflate, MIT
 - Anton and Barlow Condensed fonts, SIL Open Font License 1.1
 
@@ -365,7 +377,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 `tools/build-lod.mjs` makes the lighter versions of the street characters (`assets/people-lod.bin`); it needs `npm i meshoptimizer` and only runs when the wardrobe changes.
 
-City, vehicles, props, textures, music and sound are all made in code.
+The city, vehicles, props, painted textures, music and sound are all made in code.
 
 ### On a computer
 

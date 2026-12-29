@@ -9,13 +9,13 @@ const px = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Arra
 
 // Uniforms every patched material shares. Updating one value here updates the whole city.
 export const U = {
-  uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uCity: { value: px(0, 0, 0) }, uNoise: { value: px(128, 128, 128) },
+  uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uCity: { value: px(0, 0, 0) }, uNoise: { value: px(128, 128, 128) }, uGrime: { value: px(0, 0, 128) },
   uFocusS: { value: new THREE.Vector2() }, uFocusD: { value: 1 }, uCut: { value: 0 }, uResY: { value: 1 }, uCloud: { value: 0.3 }, uLit: { value: 0.5 },
 };
 
 const FRAG_HEAD = /* glsl */`
 varying vec3 vWPos; varying float vVDepth;
-uniform float uNight, uWet, uTime, uFocusD, uCut, uResY, uCloud, uLit; uniform vec2 uFocusS; uniform sampler2D uCity, uNoise;
+uniform float uNight, uWet, uTime, uFocusD, uCut, uResY, uCloud, uLit; uniform vec2 uFocusS; uniform sampler2D uCity, uNoise, uGrime;
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 vec3 cityLight(vec2 xz){ return texture2D(uCity, xz/${WORLD.toFixed(1)}+.5).rgb; }
@@ -30,7 +30,7 @@ const CUT = /* glsl */`
 const LIT = (h) => /* glsl */`
   { float cl=smoothstep(.42,.68,texture2D(uNoise,vWPos.xz*.0032+uTime*.0016).r);
     float cs=1.-cl*uCloud; reflectedLight.directDiffuse*=cs; reflectedLight.directSpecular*=cs;
-    vec3 lm=cityLight(vWPos.xz); lm*=lm*4.4*uNight; float hf=exp(-max(vWPos.y-.5,0.)*${h});
+    vec3 lm=cityLight(vWPos.xz); lm*=lm*4.4*uNight; lm/=1.+.42*max(lm.r,max(lm.g,lm.b)); lm=mix(vec3(dot(lm,vec3(.3,.59,.11))),lm,.82); float hf=exp(-max(vWPos.y-.5,0.)*${h});
     reflectedLight.indirectDiffuse+=lm*hf*diffuseColor.rgb*(.55+.45*abs(normalize(vNormal).y));
     reflectedLight.indirectSpecular+=lm*hf*.04*(1.-material.roughness); }
 `;
@@ -61,16 +61,16 @@ export function patch(mat, o = {}) {
 const C = (h) => new THREE.Color(h);
 // hour, sun colour, sun power, elevation, sky, ground, hemi power, env power, exposure, grade tint, night
 const KEYS = [
-  [0, C(0x8fb0ff), 1.15, 0.95, C(0x4a63a8), C(0x3a3048), 1.0, 0.42, 1.3, C(0xa9b8ff), 1],
-  [4.8, C(0x8fb0ff), 1.1, 0.9, C(0x4a63a8), C(0x3a3048), 1.0, 0.42, 1.28, C(0xaab8ff), 1],
-  [6.2, C(0xffa070), 1.7, 0.42, C(0x8b92c8), C(0x6a4a50), 0.6, 0.5, 1.08, C(0xffd9cf), 0.55],
-  [8, C(0xffd9a8), 3.4, 0.7, C(0xa8c4e8), C(0x8a7763), 0.6, 0.6, 0.98, C(0xfff2e0), 0],
-  [13, C(0xfff0d8), 4.1, 1.02, C(0xb4d2f2), C(0x94846c), 0.62, 0.6, 0.92, C(0xffffff), 0],
-  [16.5, C(0xffd296), 4.2, 0.72, C(0xa9c3ea), C(0x96765a), 0.55, 0.62, 0.95, C(0xfff0da), 0],
-  [18.4, C(0xff9c52), 3.7, 0.44, C(0x9b9fd2), C(0x855a4c), 0.55, 0.62, 1.02, C(0xffe2c6), 0.22],
-  [19.6, C(0xff6f5a), 1.5, 0.36, C(0x6f6cb8), C(0x553a55), 0.68, 0.5, 1.12, C(0xf6cfe0), 0.72],
-  [20.8, C(0x8fa6ff), 1.1, 0.8, C(0x4a63a8), C(0x3c3048), 1.0, 0.42, 1.28, C(0xb4bbff), 1],
-  [24, C(0x8fb0ff), 1.15, 0.95, C(0x4a63a8), C(0x3a3048), 1.0, 0.42, 1.3, C(0xa9b8ff), 1],
+  [0, C(0x8fb0ff), 1.15, 0.95, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.3, C(0xbcc8f4), 1],
+  [4.8, C(0x8fb0ff), 1.1, 0.9, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.28, C(0xbcc8f4), 1],
+  [6.2, C(0xffab78), 1.9, 0.42, C(0x8c98b8), C(0x5e5250), 0.58, 0.48, 1.08, C(0xffe2d2), 0.55],
+  [8, C(0xffdfb8), 3.6, 0.7, C(0xb6c8dc), C(0x857a6c), 0.56, 0.56, 0.98, C(0xfff6ea), 0],
+  [13, C(0xfff3e2), 4.5, 1.02, C(0xc0d2e6), C(0x8f8674), 0.55, 0.55, 0.9, C(0xffffff), 0],
+  [16.5, C(0xffd9a6), 4.6, 0.72, C(0xb4c6dc), C(0x8c7a66), 0.5, 0.56, 0.94, C(0xfff4e4), 0],
+  [18.4, C(0xffae70), 4.0, 0.44, C(0x9aa6c4), C(0x7c6052), 0.52, 0.56, 1.0, C(0xffe8d0), 0.22],
+  [19.6, C(0xff7a56), 1.6, 0.36, C(0x6a739c), C(0x4c4048), 0.66, 0.48, 1.12, C(0xf2dcd8), 0.72],
+  [20.8, C(0x8fa6ff), 1.1, 0.8, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.28, C(0xc2caf4), 1],
+  [24, C(0x8fb0ff), 1.15, 0.95, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.3, C(0xbcc8f4), 1],
 ];
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -120,10 +120,10 @@ export class Gfx {
     this.mAO = mk(/* glsl */`
       varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 uPx; uniform vec4 uProj; uniform vec2 uNF; uniform float uScale;
       float vz(vec2 u){ float d=texture2D(tDepth,u).x; return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); }
-      vec3 vp(vec2 u){ float z=vz(u); return vec3((u*2.-1.)*uProj.xy*z,-z); }
+      vec3 vp(vec2 u){ u=(floor(u/uPx)+.5)*uPx; float z=vz(u); return vec3((u*2.-1.)*uProj.xy*z,-z); }
       void main(){
-        vec3 p=vp(vUv); if(-p.z>uNF.y*.98){ gl_FragColor=vec4(1.); return; }
-        vec3 r=vp(vUv+vec2(uPx.x,0.)),l=vp(vUv-vec2(uPx.x,0.)),t=vp(vUv+vec2(0.,uPx.y)),b=vp(vUv-vec2(0.,uPx.y));
+        vec2 o0=vUv+uPx*.25; vec3 p=vp(o0); if(-p.z>uNF.y*.98){ gl_FragColor=vec4(1.); return; }
+        vec3 r=vp(o0+vec2(uPx.x,0.)),l=vp(o0-vec2(uPx.x,0.)),t=vp(o0+vec2(0.,uPx.y)),b=vp(o0-vec2(0.,uPx.y));
         vec3 dx=abs(r.z-p.z)<abs(l.z-p.z)?r-p:p-l, dy=abs(t.z-p.z)<abs(b.z-p.z)?t-p:p-b;
         vec3 n=normalize(cross(dx,dy)); float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853, o=0.;
         float R=1.9*uScale/-p.z;
@@ -160,8 +160,8 @@ export class Gfx {
         col+=texture2D(tB,vUv).rgb*uBloom;
         col*=uExp*mix(vec3(1.),uTint,.75); col*=1.-dot(c,c)*.62;
         col=aces(col*1.12);
-        float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.16-uSlow*.5);
-        col=mix(col,col*col*(3.-2.*col),.12); col+=(1.-col)*vec3(.02,.014,.03)*(1.-l);
+        float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.06-uSlow*.45);
+        col=mix(col,col*col*(3.-2.*col),.24); col+=(1.-col)*vec3(.009,.0095,.012)*(1.-l);
         if(uTrip.x>0.){ float a=uTrip.x*1.25*sin(uTime*.8+vUv.x*3.+vUv.y*2.); const vec3 k=vec3(.57735); col=max(col*cos(a)+cross(k,col)*sin(a)+k*dot(k,col)*(1.-cos(a)),0.); }
         if(uTrip.y>0.) col*=1.-uTrip.y*smoothstep(.12,.6,length(c))*(.93+.07*sin(uTime*1.4));
         // a trip: inside the ring the city wears three other colours, and a comic book has ink and flat paint

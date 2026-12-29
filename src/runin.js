@@ -12,7 +12,7 @@ const KEY = ['rob', 'threat', 'grab'], TOUGH = ['muscle', 'biker', 'punk', 'camo
 /** who: who comes over. gate: when it can happen. opts: answer, words on the button, icon, colour. n: how many friends come along */
 export const MEET = {
   bump: { who: (p) => plain(p) || TOUGH.includes(p.kind), opts: [['sorry', 'Sorry', 'ok'], ['stare', 'Stare', 'eye'], ['shove', 'Shove', 'fists', 'ex']] },
-  toll: { who: (p) => TOUGH.includes(p.kind), make: ['punk', 'biker'], n: 1, opts: [['pay', 'Pay $50', 'rob'], ['no', 'Refuse', 'no', 'ex'], ['scare', 'Scare', 'threat']] },
+  toll: { who: (p) => TOUGH.includes(p.kind), gate: (G) => !G.folk.has('thug'), make: ['punk', 'biker'], n: 1, opts: [['pay', 'Pay $50', 'rob'], ['no', 'Refuse', 'no', 'ex'], ['scare', 'Scare', 'threat']] },
   jealous: { who: (p) => plain(p) && !p.kind, opts: [['calm', 'Not me', 'ok'], ['who', 'Which wife?', 'threat', 'ex'], ['drink', 'Drink $20', 'rob']] },
   watch: { who: (p) => plain(p), opts: [['buy', 'Pay $60', 'rob'], ['haggle', 'Haggle', 'threat'], ['take', 'Take it', 'fists', 'ex']] },
   scare: { who: (p) => plain(p), opts: [['take', 'Do it', 'ok'], ['more', 'Ask $300', 'rob'], ['no', 'No', 'no']] },
@@ -21,6 +21,7 @@ export const MEET = {
   fan: { who: (p) => plain(p), gate: (G) => G.sim.rank > 1 || !!G.infamy.now, opts: [['pose', 'Pose', 'ok'], ['charge', 'Ask $20', 'rob'], ['no', 'Refuse', 'no']] },
   bet: { who: (p) => p.kind === 'muscle' || p.kind === 'camo', make: ['muscle'], gate: (G) => G.sim.player.hp > G.sim.player.maxHp * 0.7, opts: [['take', 'Bet $100', 'fists'], ['more', 'Bet $300', 'fists', 'ex'], ['no', 'No', 'no']] },
   payback: { who: () => false, n: 1, gate: (G) => !!G.runin.grudge && G.sim.t > G.runin.grudge.t, opts: [['give', 'Pay back', 'rob'], ['fight', 'Fight', 'fists', 'ex'], ['scare', 'Scare', 'threat']] },
+  want: { talk: true, opts: [['yes', "I'll help", 'ok'], ['no', 'Not now', 'no']] },
   chat: { talk: true, opts: [['ask', 'Ask around', 'threat'], ['nice', 'Be nice', 'ok'], ['insult', 'Insult', 'no', 'ex']] },
 };
 ARC.chat_flirt = ['Flirt', 'mercy', 'fl']; ARCKEY.chat_flirt = KEY[1];
@@ -46,7 +47,7 @@ export class Runin {
   }
   start(id, who) {
     const G = this.G, s = G.sim, D = MEET[id]; let p = who || (id === 'payback' ? this.bring(this.grudge.o) : this.find(D)); if (!p) return false; const L = [p]; if (D.n) for (let i = 0; i < D.n + (id === 'payback' && G.save.lvl > 6 ? 1 : 0); i++) { const q = s.peds.find((o) => o !== p && !L.includes(o) && o.role === 'ped' && o.kind === p.kind && p.kind && ['walk', 'idle'].includes(o.state) && !o.pin && !o.lame && !o.out && !o.star && dist(o.x, o.z, p.x, p.z) < 7) || this.bring(G.life.make(p.kind && TOUGH.includes(p.kind) ? p.kind : 'punk', { x: 0, z: 0 }), p); if (q) L.push(q); }
-    if (D.n && L.length < 2) return false; const E = this.cur = { id, D, p, L, on: false, t: 0, opts: [] }; for (const q of L) { q.met = true; q.keep = true; q.state = 'meet'; q.t = 60; q.doing = null; q.pal = null; q.tgt = null; q.pin = false; q.wx = q.x; q.wz = q.z; } if (id === 'toll' || id === 'bet') for (const q of L) q.nerve = 'fight'; this.last.push(id); if (this.last.length > 4) this.last.shift(); if (id === 'payback') { E.owe = this.grudge.n; this.grudge = null; } return E;
+    if (D.n && L.length < 2) return false; const E = this.cur = { id, D, p, L, on: false, t: 0, opts: [] }; for (const q of L) { q.met = true; q.keep = true; q.state = 'meet'; q.t = 60; q.doing = null; q.pal = null; q.tgt = null; q.pin = false; q.wx = q.x; q.wz = q.z; } if (id === 'toll' || id === 'bet') for (const q of L) q.nerve = 'fight'; this.last.push(id); if (this.last.length > 4) this.last.shift(); if (id === 'payback') { E.owe = this.grudge.n; E.sour = this.grudge.sour; this.grudge = null; } return E;
   }
   /** talk to anybody on the street: the yellow button starts it */
   talk(p) { const P = this.G.sim.player; if (this.cur || !this.can(p)) return false; const E = this.start('chat', p); if (!E) return false; P.h = Math.atan2(p.x - P.x, p.z - P.z); E.on = true; E.opts = this.answers(E); p.wx = undefined; p.talked = this.G.life.t + 25; p.actor.play('wave'); p.waveT = 0.8; return true; }
@@ -90,13 +91,16 @@ export class Runin {
   fan_pose(p, E, T) { const G = this.G, s = G.sim; p.doing = 'film'; G.respect(2); this.say(p, T.snap); for (const q of s.peds) if (q !== p && q.role === 'ped' && ['walk', 'idle'].includes(q.state) && !q.pin && dist(q.x, q.z, p.x, p.z) < 8) { q.state = 'idle'; q.t = q.kept = 4; q.doing = 'film'; q.h = Math.atan2(s.player.x - q.x, s.player.z - q.z); } s.player.actor.play('wave'); G.life.after(1.8, () => this.cur === E && this.end()); }
   fan_charge(p, E, T) { const G = this.G; this.say(p, T.paid); G.earn(20, null, true); G.respect(1); G.audio.cash(); this.end(); }
   fan_no(p, E, T) { this.say(p, T.sad); this.end(); }
-  bet_take(p, E, T, n = 100) { const G = this.G, s = G.sim; if (G.funds < n) { G.pop('You do not have that much', null, 'bad'); this.say(p, T.bye); return this.end(); } this.say(p, T.go); this.end(); p.keep = true; p.bet = n; p.hp = p.hp0 = Math.max(p.hp, 60 + G.save.lvl * 3); p.hard = n > 100 ? 1.3 : 1; p.angry = true; stand(s, p, 'quiet'); p.t = 60; this.job = { k: 'bet', p, n, t: 60, pin: G.pin, w: s.player.w }; G.pin = s.player.w = 'fists'; }
+  bet_take(p, E, T, n = 100) { const G = this.G, s = G.sim; if (G.funds < n) { G.pop("You don't have that much", null, 'bad'); this.say(p, T.bye); return this.end(); } this.say(p, T.go); this.end(); p.keep = true; p.bet = n; p.hp = p.hp0 = Math.max(p.hp, 60 + G.save.lvl * 3); p.hard = n > 100 ? 1.3 : 1; p.angry = true; stand(s, p, 'quiet'); p.t = 60; this.job = { k: 'bet', p, n, t: 60, pin: G.pin, w: s.player.w }; G.pin = s.player.w = 'fists'; }
   bet_more(p, E, T) { this.bet_take(p, E, T, 300); }
   bet_no(p, E, T) { this.say(p, T.bye); this.end(); }
   payback_give(p, E, T) { const n = E.owe + 50; if (!this.G.pay(Math.min(n, Math.max(1, Math.floor(this.G.funds))))) return this.payback_fight(p, E, T); this.G.pop('Paid back', -n, ''); this.say(p, T.even); this.end(); }
   payback_fight(p, E, T) { this.say(p, T.on); this.war(E); }
   payback_scare(p, E, T) { const G = this.G; if (this.bold(0.3)) { this.say(p, T.back); G.respect(2); this.end(); return; } this.say(p, T.gun); this.war(E); if (G.save.story > 1) draw(G.sim, p, 1.2, 'quiet'); }
-  chat_ask(p, E, T) { const G = this.G; if (rnd() < 0.4 && G.life.stash(p)) this.say(p, T.map); else this.say(p, T.know); this.end(); }
+  want_yes(p, E) { this.end(); this.G.folk.yes(p, E.W); }
+  want_no(p, E) { this.end(); this.G.folk.no(p, E.W); }
+  /** strangers know things too, just not every minute */
+  chat_ask(p, E, T) { const G = this.G, t = G.sim.t, q = t > (this.askT || 0) && rnd() < 0.6 && G.folk.tip(); if (q) { this.askT = t + 60; G.ui.say(p, G.folk.brief(q), 4.4); G.life.after(0.6, () => G.jobs.cur || G.folk.learn(q)); } else this.say(p, T.know, 3.4); this.end(); }
   chat_nice(p, E, T) { const G = this.G, s = G.sim, m = G.life.mood(p), u = rnd(), fresh = s.t - this.nice > 40; if (['friendly', 'drunk', 'posh'].includes(m) ? u < 0.75 : u < 0.4) { if (fresh && u < 0.22) { this.say(p, T.gift); G.earn(rnd.int(5, 20), null, true); G.audio.cash(); } else this.say(p, T.glad); if (fresh) { this.nice = s.t; G.respect(1); } } else this.say(p, T.odd); this.end(); }
   chat_insult(p) { const s = this.G.sim; this.end(); p.stirred = true; shoved(s, p); }
 
@@ -118,9 +122,9 @@ export class Runin {
 
   /* ---------- every frame ---------- */
   update(dt) {
-    const G = this.G, s = G.sim, P = s.player; if (this.job) this.jobStep(dt); const E = this.cur; if (!E) { if (this.job || !this.calm) return; if ((this.wait -= dt) > 0) return; this.wait = 4; if (s.peds.some((p) => s.isFoe(p) && dist(p.x, p.z, P.x, P.z) < 40)) return; const L = Object.keys(MEET).filter((k) => !MEET[k].talk && !this.last.includes(k) && (!MEET[k].gate || MEET[k].gate(G))), id = L.includes('payback') ? 'payback' : L.includes('snap') && rnd() < 0.5 ? 'snap' : rnd.pick(L); if (id) this.start(id); return; }
+    const G = this.G, s = G.sim, P = s.player; if (this.job) this.jobStep(dt); const E = this.cur; if (E?.on) G.life.quiet = Math.max(G.life.quiet, G.life.t + 1.2); if (!E) { if (this.job || !this.calm || G.folk.want || G.folk.old) return; if ((this.wait -= dt) > 0) return; this.wait = 4; if (s.peds.some((p) => s.isFoe(p) && dist(p.x, p.z, P.x, P.z) < 40)) return; const L = Object.keys(MEET).filter((k) => !MEET[k].talk && !this.last.includes(k) && (!MEET[k].gate || MEET[k].gate(G))), id = L.includes('payback') ? 'payback' : L.includes('snap') && rnd() < 0.5 ? 'snap' : rnd.pick(L); if (id) this.start(id); return; }
     E.t += dt; const p = E.p, D = dist(p.x, p.z, P.x, P.z); if (p.dead || p.gone || p.state !== 'meet' || s.stars || P.car || P.dead || s.room || G.m !== 'play' || G.jobs.cur) return void this.end(); E.L.forEach((q, i) => { if (q.state !== 'meet') return; const a = Math.atan2(q.x - P.x, q.z - P.z), d = dist(q.x, q.z, P.x, P.z), stay = 1.5 + i * 0.5; q.h = Math.atan2(P.x - q.x, P.z - q.z); if (d > stay + 0.5) { q.wx = P.x + Math.sin(a) * stay; q.wz = P.z + Math.cos(a) * stay; } else q.wx = undefined; });
-    if (E.done) { if (E.t > 6) this.end(); return; } if (E.on) { if (!p.doing && E.id !== 'chat') p.doing = ['bump', 'jealous', 'payback'].includes(E.id) ? 'argue' : 'talk'; if (D > 6.5 || E.t > 14) { if (E.id !== 'chat') this.say(p, RUNIN.ignored); this.end(); } return; }
-    if (!E.hey && D < 10) { E.hey = true; this.say(p, RUNIN.hey, 1.8); } if (D < 2.5) { E.on = true; E.t = 0; E.opts = this.answers(E); this.say(p, RUNIN[E.id].open, 4); G.audio.click(); G.buzz(10); G.tip('runin', 'They want something. Pick an answer, or walk away.', 6); return; } if (E.t > 11) this.end();
+    if (E.done) { if (E.t > 6) this.end(); return; } if (E.on) { if (!p.doing && E.id !== 'chat') p.doing = ['bump', 'jealous', 'payback'].includes(E.id) ? 'argue' : 'talk'; if (D > 6.5 || E.t > 14) { if (E.id === 'want') return void this.want_no(p, E); if (E.id !== 'chat') this.say(p, RUNIN.ignored); this.end(); } return; }
+    if (!E.hey && D < 10) { E.hey = true; this.say(p, RUNIN.hey, 1.8); } if (D < 2.5) { E.on = true; E.t = 0; E.opts = this.answers(E); this.say(p, E.sour ? [E.sour] : RUNIN[E.id].open, 4); G.audio.click(); G.buzz(10); G.tip('runin', 'They want something. Pick an answer, or walk away.', 6); return; } if (E.t > 11) this.end();
   }
 }

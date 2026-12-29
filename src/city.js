@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { patch, U, WORLD } from './gfx.js';
-import { makeRng, clamp, TAU } from './util.js';
+import { makeRng, clamp, damp, TAU } from './util.js';
 import { gatorStatue } from './gator.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 
@@ -178,7 +178,9 @@ function propGeo(name) {
     case 'news': bx(0.55, 0.95, 0.45, 0xd8a02e, 0, 0.1); bx(0.42, 0.4, 0.02, 0xe8e6e0, 0, 0.55, 0.235); break;
     case 'cone': cy(0.17, 0.03, 0.62, 10, 0xe8622a, 0, 0.04); bx(0.42, 0.05, 0.42, 0x2a2624); cy(0.115, 0.085, 0.13, 10, 0xf2efe8, 0, 0.28); break;
     case 'cafe': cy(0.03, 0.03, 2.3, 6, 0xe6e0d4); cy(0.42, 0.42, 0.05, 14, 0xf2ece0, 0, 0.72); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = (i + 1) / 8 * TAU, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 2.55, 0, Math.sin(a) * 1.5, 2.05, Math.cos(a) * 1.5, Math.sin(q) * 1.5, 2.05, Math.cos(q) * 1.5], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1], 2)); g.computeVertexNormals(); add(g, i % 2 ? 0xf5eee0 : 0xd5533f); } for (const [x, z] of [[0.85, 0], [-0.85, 0]]) { bx(0.4, 0.06, 0.4, 0x8a6042, x, 0.45, z); bx(0.05, 0.45, 0.35, 0x3a3634, x, 0, z); bx(0.05, 0.5, 0.4, 0x8a6042, x * 1.24, 0.5, z); } break;
-    case 'planter': bx(1.1, 0.55, 1.1, 0xb9b0a2); bx(0.95, 0.05, 0.95, 0x4a3a2c, 0, 0.52); for (let i = 0; i < 9; i++) add(new THREE.IcosahedronGeometry(0.24, 0), [0x5f8a3e, 0x4c7434, 0xe06a7c, 0xf0c24c][i % 4], (i % 3 - 1) * 0.3, 0.74, ((i / 3 | 0) - 1) * 0.3); break;
+    case 'planter': bx(1.1, 0.55, 1.1, 0xb9b0a2); bx(0.95, 0.05, 0.95, 0x33261c, 0, 0.52); bx(1.2, 0.09, 1.2, 0xa39a8c, 0, 0.47); { const r = makeRng(9), blade = (x, y, z, a, tilt, l, w, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, w * 0.9, l * 0.55, 0, -w, 0, 0, w * 0.9, l * 0.55, 0, 0, l, 0.04], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(6).fill([0, 0.9, 0.44]).flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Array(12).fill(0), 2)); g.rotateX(tilt); g.rotateY(a); add(g, c, x, y, z); };
+      for (let i = 0; i < 150; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.46, l = 0.6 + r() * 0.5; blade(Math.cos(a) * d, 0.5 + r() * 0.16, Math.sin(a) * d, r() * TAU, 0.25 + r() * 0.85, 0.26 + r() * 0.22, 0.045 + r() * 0.035, _c.setRGB(0.19 * l, 0.31 * l, 0.08 * l).getHex()); }
+      for (let i = 0; i < 22; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.44, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.76 + r() * 0.12, c = [0xb83a52, 0xd8d0c0, 0xc88a2e][i % 3]; for (let k = 0; k < 4; k++) blade(x, y, z, k * 1.57 + a, 1.15, 0.075, 0.03, c); } } break;
     case 'barrel': cy(0.34, 0.34, 1.05, 14, 0xb8452f); for (const y of [0.02, 0.36, 0.7, 1.0]) cy(0.36, 0.36, 0.05, 14, 0x8a3222, 0, y); break;
     case 'crate': bx(1, 1, 1, 0xa87c4c); for (const s of [-0.5, 0.5]) { bx(1.06, 0.12, 0.06, 0x7d5a35, 0, 0, s); bx(1.06, 0.12, 0.06, 0x7d5a35, 0, 0.9, s); bx(0.06, 0.12, 1.06, 0x7d5a35, s, 0, 0); bx(0.06, 0.12, 1.06, 0x7d5a35, s, 0.9, 0); } break;
     case 'dumpster': bx(2.2, 1.1, 1.2, 0x35604f, 0, 0.18); bx(2.3, 0.1, 1.3, 0x254438, 0, 1.28); bx(2.1, 0.08, 0.55, 0x1f2523, 0, 1.36, 0.3); for (const x of [-0.8, 0.8]) for (const z of [-0.4, 0.4]) bx(0.12, 0.18, 0.12, 0x1c1c1c, x, 0, z); break;
@@ -280,7 +282,7 @@ export const parking = []; // {x,z,a}
 export function buildCity(scene, q) {
   TX.setAniso(q.aniso); TX.prepare();
   const S = TX.signAtlas(), PS = TX.posterAtlas(); TX_SIGN = S.cells; TX_POST = PS.cells;
-  U.uNoise.value = TX.noiseTex();
+  U.uNoise.value = TX.noiseTex(); U.uGrime.value = TX.surf('grime');
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const key = i + ',' + j; chunk = chunks[key] || (chunks[key] = {}); const k = MAP[j][i], cx = cellC(i), cz = cellC(j);
     slab(cx, cz, k === 'K' ? 'grass' : k === 'P' ? 'pave' : 'lot', k === 'K' ? 7 : k === 'P' ? 9 : 12, k === 'K' || k === 'P' ? 0xffffff : 0xa8a4a4); i === 6 && j === 3 ? instead(() => lots.B(cx, cz), () => casino(cx, cz)) : lots[k](cx, cz); streetFurniture(cx, cz, k);
@@ -339,29 +341,45 @@ function ramp(x, z, dx, dz, w = 4.4, l = 7.5, h = 2.1) {
 
 function materials(q, S, PS) {
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), M = {}, FT = q.tex;
-  const winFrag = (shop) => [['#include <color_fragment>', /* glsl */`
-      float win=texture2D(roughnessMap,vRoughnessMapUv).r; vec2 cid=floor(vMapUv*4.); float h1=hash12(cid+.5),h2=hash12(cid.yx+7.3); vec3 raw=diffuseColor.rgb;
-      diffuseColor.rgb*=mix(vColor.rgb,vec3(.6+h2*.7),win); diffuseColor.rgb*=.86+.28*texture2D(uNoise,vec2(vWPos.x+vWPos.z,vWPos.y)*.03).r;`],
-    ['#include <emissivemap_fragment>', shop ? 'totalEmissiveRadiance+=win*raw*raw*mix(vec3(1.,.72,.42),vec3(.8,.9,1.),step(.8,h2))*(.25+uNight*5.);' : /* glsl */`
-      float on=step(1.-uLit,h1)*uNight; vec3 wc=h2>.86?vec3(.6,.82,1.):h2>.8?vec3(1.,.5,.75):vec3(1.,.66,.32); totalEmissiveRadiance+=win*on*wc*(raw.g*3.4+.16)*(.5+h2*.9);`]];
-  for (const k of ['brick', 'deco', 'office', 'glass', 'stone', 'metal', 'shop']) { const f = TX.facade(k, FT); M[k] = patch(std({ map: f.map, normalMap: f.normalMap, roughnessMap: f.mask, metalnessMap: f.mask, roughness: 1, metalness: 1, envMapIntensity: k === 'glass' ? 1.7 : 1.15 }), { name: k === 'shop' ? 'shop' : 'facade', cut: true, height: k === 'shop' ? 0.08 : 0.15, frag: winFrag(k === 'shop') }); }
+  // behind the glass there is a room: the line of sight goes on until it meets a floor, a wall or the back of it
+  const ROOM = (shop) => /* glsl */`
+      vec3 room=vec3(0.); float hole=smoothstep(.72,.95,win); vec3 wc=h2>.86?vec3(.62,.82,1.):h2>.8?vec3(1.,.55,.75):vec3(1.,.7,.4);
+      { vec3 gx=dFdx(vWPos), gy=dFdy(vWPos), gn=normalize(cross(gx,gy)), gt=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-5,0.,0.)), ray=normalize(vWPos-cameraPosition); vec2 ux=dFdx(vMapUv)*4., uy=dFdy(vMapUv)*4.;
+        float sx=dot(gx,gt), sy=dot(gy,gt), kx=(ux.x*sx+uy.x*sy)/max(sx*sx+sy*sy,1e-9), ky=(ux.y*gx.y+uy.y*gy.y)/max(gx.y*gx.y+gy.y*gy.y,1e-9);
+        vec3 q=vec3(fract(vMapUv*4.),0.), d=vec3(dot(ray,gt)*kx,ray.y*ky,abs(dot(ray,gn))*max(abs(kx),.12)*${shop ? '.55' : '.8'}); d+=vec3(1e-4); vec3 tt=(step(vec3(0.),d)-q)/d; float tm=min(tt.x,min(tt.y,tt.z)); vec3 hit=clamp(q+d*tm,0.,1.);
+        vec3 wall=mix(vec3(.62,.58,.52),vec3(.42,.5,.55),h1)*(.7+.5*h2), flr=mix(vec3(.34,.22,.13),vec3(.4,.38,.36),step(.6,h2)); float isF=step(tm,tt.x)*step(tm,tt.z)*step(.5,1.-hit.y), isC=step(tm,tt.x)*step(tm,tt.z)*(1.-isF);
+        room=mix(wall,flr,isF); room=mix(room,vec3(.7),isC); float things=smoothstep(.52,.56,texture2D(uNoise,vec2(hit.x*.21+h1*3.,hit.y*.16+hit.z*.23+h2*5.)).r); room*=mix(1.,${shop ? '1.' : '.38'},things*(1.-isC));
+        ${shop ? 'vec2 gd=vec2(hit.x*17.+hit.z*3.,(1.-isF)*hit.y*6.+isF*hit.z*5.), gc=floor(gd), gf=fract(gd); float cell=hash12(gc+cid*3.), tall=.35+.5*hash12(gc+9.1); vec3 ware=mix(mix(vec3(.62,.2,.14),vec3(.15,.36,.42),step(.25,cell)),mix(vec3(.72,.58,.3),vec3(.8,.78,.72),step(.75,cell)),step(.5,cell)); float on2=(1.-isC)*step(gf.x,.8)*mix(step(gf.y,tall),step(.35,cell)*step(.3,gf.y),isF); room=mix(room*mix(1.,.62,(1.-isF)*(1.-isC)*step(.93,gf.y)),ware*(.6+.6*gf.y),on2*.9);' : ''}
+        room*=(1.-.55*hit.z)*(.55+.45*smoothstep(0.,.18,min(hit.x,1.-hit.x))); room=mix(room,room*vec3(.75,.95,1.05),.4); }`;
+  const winFrag = (shop, dirt = 1) => [['#include <color_fragment>', /* glsl */`
+      float win=texture2D(roughnessMap,vRoughnessMapUv).r; vec2 cid=floor(vMapUv*4.); float h1=hash12(cid+.5),h2=hash12(cid.yx+7.3); vec3 raw=diffuseColor.rgb; float solid=1.-smoothstep(.2,.5,win);
+      ${ROOM(shop)}
+      diffuseColor.rgb*=mix(vec3(.75+h2*.4),vColor.rgb,solid); vec2 gw=vec2(vWPos.x+vWPos.z,vWPos.y); vec3 g1=texture2D(uGrime,gw*vec2(.13,.045)).rgb, g2=texture2D(uGrime,gw*.37).rgb;
+      diffuseColor.rgb*=mix(1.,(.8+.4*g2.b)*(1.-.34*g1.r*${dirt.toFixed(2)})*mix(.66,1.,smoothstep(-.1,1.5,vWPos.y+g2.r*.6)),solid); diffuseColor.rgb*=.9+.2*texture2D(uNoise,gw*.03).r; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.026,.03)+vec3(.05,.065,.08)*smoothstep(.35,.65,fract((gw.x+gw.y*.7)*.19)),hole);`],
+    ['#include <emissivemap_fragment>', shop ? 'totalEmissiveRadiance+=mix(win*raw*raw*.4,room*(.5+uNight*1.5),hole)*mix(vec3(1.,.8,.56),vec3(.85,.93,1.),step(.8,h2));' : /* glsl */`
+      float on=step(1.-uLit,h1)*uNight; totalEmissiveRadiance+=win*on*wc*(1.-solid)*mix(raw*1.1,room*2.3,hole)*(.6+h2*.7)+room*hole*.26*(1.-uNight);`]];
+  for (const k of ['brick', 'deco', 'office', 'glass', 'stone', 'metal', 'shop']) { const f = TX.facade(k, FT); M[k] = patch(std({ map: f.map, normalMap: f.normalMap, roughnessMap: f.mask, metalnessMap: f.mask, roughness: 1, metalness: 1, envMapIntensity: k === 'glass' ? 1.7 : 1.15 }), { name: k === 'shop' ? 'shop' : `facade${k === 'glass' ? 'g' : ''}`, cut: true, height: k === 'shop' ? 0.08 : 0.15, frag: winFrag(k === 'shop', k === 'glass' ? 0.25 : 1) }); }
   { const f = TX.facade('ribs', 512); M.ribs = patch(std({ map: f.map, normalMap: f.normalMap, roughness: 0.6, metalness: 0.15 }), { name: 'plain', cut: true }); }
-  const mottled = [['#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=.78+.42*texture2D(uNoise,vWPos.xz*.06+vWPos.y*.05).r;']];
+  // dirt on anything that stands up: rain runs down the sides, dust and spills lie on top
+  const mottled = [['#include <color_fragment>', /* glsl */`#include <color_fragment>
+      { float up=abs(normalize(vNormal).y); vec2 q=up>.6?vWPos.xz:vec2(vWPos.x+vWPos.z,vWPos.y); vec3 fine=texture2D(uGrime,q*.42).rgb, big=texture2D(uGrime,up>.6?q*.077+.31:vec2(q.x*.16,q.y*.045+.4)).rgb;
+      diffuseColor.rgb*=(.62+.76*fine.b)*(1.06-.42*big.r); }`]];
   M.solid = patch(std({ roughness: 0.78 }), { name: 'solid', cut: true, frag: mottled });
   M.prop = patch(std({ roughness: 0.55, metalness: 0.05 }), { name: 'solid', cut: true, frag: mottled });
   // wet ground: darker, glossy puddles, and neon smeared towards the camera
-  const wet = (road) => [['#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb*=.8+.4*texture2D(uNoise,vWPos.xz*.011).r; float pud=smoothstep(.5,.62,texture2D(uNoise,vWPos.xz*.021+.37).r); float wetk=uWet*(${road ? '.55+.45*pud' : '.35+.4*pud'}); diffuseColor.rgb*=1.-wetk*.48;`],
+  const wet = (kind) => { const road = kind === 'road', pave = kind === 'pave', up = road ? 1 : 0.9; return [['#include <color_fragment>', `#include <color_fragment>
+      vec3 gr=texture2D(uGrime,mat2(.89,.454,-.454,.89)*vWPos.xz*${road ? '.071' : '.0909'}).rgb; vec3 nd=texture2D(normalMap,${pave ? 'vNormalMapUv' : 'vWPos.xz*.4167'}).rgb;
+      ${road ? 'float line=smoothstep(.36,.5,diffuseColor.r); diffuseColor.rgb*=.34+1.32*nd.b; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105)*(.4+1.2*nd.b),line*smoothstep(.52,.36,nd.b+gr.b*.35-.17)); diffuseColor.rgb*=(1.-.34*gr.r)*(1.-.72*gr.g);' : 'diffuseColor.rgb*=(1.-.46*gr.r)*(1.-.62*gr.g);'}
+      diffuseColor.rgb*=.84+.32*texture2D(uNoise,vWPos.xz*.011).r; float pud=smoothstep(.5,.62,texture2D(uNoise,vWPos.xz*.021+.37).r); float wetk=uWet*(${road ? '.55+.45*pud' : '.35+.4*pud'}); diffuseColor.rgb*=1.-wetk*.48;`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,mix(.34,.05,pud),wetk);'],
-    ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(mix(normal,normalize(vNormal),wetk*pud));'],
-    ['#include <emissivemap_fragment>', 'if(uNight>.02&&wetk>.02){ vec3 rf=vec3(0.); for(int i=1;i<6;i++) rf+=cityLight(vWPos.xz-vec2(.7071)*float(i)*1.5)*(1.-float(i)*.13); rf*=.2; totalEmissiveRadiance+=rf*rf*uNight*wetk*(.4+pud*.7)*.75; }']];
-  const grain = TX.grain(256, 0.8);
-  { const m = TX.roadTile(2048, P, RW), n = grain.clone(); n.repeat.set(16, 16); n.needsUpdate = true; M.road = patch(new THREE.MeshStandardMaterial({ map: m, normalMap: n, roughness: 0.88, normalScale: new THREE.Vector2(0.8, 0.8) }), { name: 'road', frag: wet(true) }); }
-  { const f = TX.paving(512); M.pave = patch(std({ map: f.map, normalMap: f.normalMap, roughness: 0.85 }), { name: 'pave', frag: wet(false) }); }
-  { const m = TX.roofing(512); M.roof = patch(std({ map: m, roughness: 0.92 }), { name: 'roof', cut: true, frag: mottled }); const n = grain.clone(); n.repeat.set(3, 3); n.needsUpdate = true; M.lot = patch(std({ map: m, normalMap: n, roughness: 0.9 }), { name: 'pave', frag: wet(false) }); }
-  M.grass = patch(std({ map: TX.grass(512), roughness: 0.95 }), { name: 'solid2', frag: mottled });
-  { const f = TX.sand(512); M.sand = patch(std({ map: f.map, normalMap: f.normalMap, roughness: 0.95 }), { name: 'sand', frag: [['#include <color_fragment>', '#include <color_fragment>\n { float w=smoothstep(250.,262.,vWPos.x+sin(vWPos.z*.12)*2.+sin(uTime*.5+vWPos.z*.05)*1.4); diffuseColor.rgb*=1.-w*.42; } ']] }); }
-  M.plank = patch(std({ map: TX.planks(512), roughness: 0.8 }), { name: 'solid2', frag: mottled });
+    ['#include <normal_fragment_maps>', `normal=normalize(mix(normalize((viewMatrix*vec4((nd.r*2.-1.)*${up.toFixed(2)},1.,(nd.g*2.-1.)*${(pave ? -up : up).toFixed(2)},0.)).xyz),normalize(vNormal),wetk*pud));`],
+    ['#include <emissivemap_fragment>', 'if(uNight>.02&&wetk>.02){ vec3 rf=vec3(0.); for(int i=1;i<6;i++) rf+=cityLight(vWPos.xz-vec2(.7071)*float(i)*1.5)*(1.-float(i)*.13); rf*=.2; totalEmissiveRadiance+=rf*rf*uNight*wetk*(.4+pud*.7)*.75; }']]; };
+  M.road = patch(new THREE.MeshStandardMaterial({ map: TX.roadTile(2048, P, RW), normalMap: TX.surf('road'), roughness: 0.9 }), { name: 'road', frag: wet('road') });
+  { const n = TX.surf('paven'); M.pave = patch(std({ map: TX.surf('pave', true), normalMap: n, roughness: 0.88 }), { name: 'pave', frag: wet('pave') }); M.lot = patch(std({ map: TX.surf('roof', true), normalMap: TX.surf('road'), roughness: 0.92 }), { name: 'lot', frag: wet('lot') }); }
+  M.roof = patch(std({ map: TX.surf('roof', true), roughness: 0.92 }), { name: 'roof', cut: true, frag: mottled });
+  M.grass = patch(std({ map: TX.surf('grass', true), roughness: 0.96 }), { name: 'solid2', frag: mottled });
+  M.sand = patch(std({ map: TX.surf('sand', true), normalMap: TX.surf('sandn'), roughness: 0.96 }), { name: 'sand', frag: [['#include <color_fragment>', '#include <color_fragment>\n { diffuseColor.rgb*=.86+.28*texture2D(uNoise,vWPos.xz*.03).r; float w=smoothstep(250.,262.,vWPos.x+sin(vWPos.z*.12)*2.+sin(uTime*.5+vWPos.z*.05)*1.4); diffuseColor.rgb*=1.-w*.42; } ']] });
+  M.plank = patch(std({ map: TX.surf('wood', true), roughness: 0.82 }), { name: 'solid2', frag: mottled });
   const wn = TX.waves(); M.pool = patch(new THREE.MeshStandardMaterial({ color: 0x2fb9c4, normalMap: wn, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.08, metalness: 0 }), { name: 'pool', cut: true, frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.05,.5,.6)*uNight*.7;'], ['#include <normal_fragment_maps>', 'vec3 mapN=texture2D(normalMap,vWPos.xz*.3+uTime*.04).xyz+texture2D(normalMap,vWPos.zx*.23-uTime*.03).xyz-1.; mapN.xy*=.35; normal=normalize(tbn*mapN);']] });
   M.water = patch(new THREE.MeshStandardMaterial({ color: 0x0f5563, normalMap: wn, roughness: 0.12, metalness: 0, envMapIntensity: 1.5 }), { name: 'water', frag: [
     ['#include <color_fragment>', /* glsl */`float shore=vWPos.x-259.-sin(vWPos.z*.12)*2.-sin(uTime*.5+vWPos.z*.05)*1.4; float shal=vWPos.x>226.&&abs(vWPos.z)<232.?exp(-max(shore,0.)*.055):0.; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.55,.52),shal*.85);
@@ -417,30 +435,46 @@ function buildProps(scene, M) {
     g.computeBoundingBox(); const b = g.boundingBox, f = new Field(scene, g, M.prop, d.list, { r: Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * 1.2, top: b.max.y, shade: !['cone', 'news', 'meter'].includes(k), tint: k === 'brolly' });
     d.list.forEach((p, i) => { p.field = f; f.set(i, _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(_up, p.a), _s)); if (f.tint) f.color(i, _c.set(rng.pick(tint))); }); }
 }
+/** a tree: sprays of leaves on cards, and wood. `hub` is the point a card shrinks to and its turn to go when the tree thins out */
 function foliageGeo(kind) {
-  const lv = [], tr = [], r = makeRng(kind.length), card = (c, u, v, n, shade) => lv.push({ c, u, v, n, shade });
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  if (kind === 'palm') { for (let i = 0; i < 15; i++) { const a = i / 15 * TAU + r() * 0.3, L = 2.9 + r() * 0.8, up = i % 3 ? 0.35 : 0.9, prev = V(0.5, 6.05, 0), pts = []; for (let k = 0; k <= 4; k++) { const t = k / 4; pts.push(V(0.5 + Math.cos(a) * L * t, 6.05 + up * Math.sin(t * 2.2) * 1.3 - t * t * 1.9, Math.sin(a) * L * t)); } const side = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.75); for (let k = 0; k < 4; k++) lv.push({ strip: [pts[k], pts[k + 1], side, k / 4, (k + 1) / 4], shade: 0.75 + 0.25 * k / 3 }); prev.x = 0; } }
-  else { const blobs = kind === 'cypress' ? Array.from({ length: 6 }, (_, i) => [0, 0.8 + i * 0.62, 0, 0.85 - i * 0.11]) : [[0, 3.5, 0, 1.45], [0.95, 3.0, 0.3, 1.05], [-0.85, 3.1, 0.55, 1.1], [0.15, 2.9, -0.95, 1.05], [0.2, 4.35, 0.1, 1.0], [-0.4, 3.9, -0.6, 0.9]];
-    for (const [x, y, z, R] of blobs) for (let i = 0; i < (kind === 'cypress' ? 16 : 20); i++) { const a = r() * TAU, u = r() * 2 - 1, s = Math.sqrt(1 - u * u), n = V(Math.cos(a) * s, u, Math.sin(a) * s), c = V(x, y, z).addScaledVector(n, R * (0.62 + r() * 0.35)), t = V(r() - 0.5, r() - 0.5, r() - 0.5).cross(n).normalize(), b = n.clone().cross(t), k = R * (0.55 + r() * 0.25); n.addScaledVector(V(0, 1, 0), 0.35).normalize(); card(c, t.multiplyScalar(k), b.multiplyScalar(k), n, 0.62 + 0.38 * clamp((c.y - 1.6) / 3, 0, 1) + (r() - 0.5) * 0.12); } }
-  const p = [], n = [], uv = [], cc = []; const push = (v, nn, a, b, s) => { p.push(v.x, v.y, v.z); n.push(nn.x, nn.y, nn.z); uv.push(a, b); cc.push(s, s, s); };
-  for (const l of lv) { if (l.strip) { const [a, b, s, u0, u1] = l.strip, up = V(0, 1, 0), A = a.clone().sub(s), Bb = b.clone().sub(s), Cc = b.clone().add(s), D = a.clone().add(s); for (const [v, x, y] of [[A, u0, 0], [Bb, u1, 0], [Cc, u1, 1], [A, u0, 0], [Cc, u1, 1], [D, u0, 1]]) push(v, up, x, y, l.shade); } else { const f = (i, j) => l.c.clone().addScaledVector(l.u, i).addScaledVector(l.v, j); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) push(f(i, j), l.n, (i + 1) / 2, (j + 1) / 2, l.shade); } }
-  const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); leaf.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); leaf.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); leaf.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
-  if (kind === 'palm') for (let i = 0; i < 6; i++) { const g = new THREE.CylinderGeometry(0.17 - i * 0.012, 0.2 - i * 0.012, 1.05, 8); g.translate(0.5 * Math.pow((i + 0.5) / 6, 2), 0.5 + i, 0); tr.push(g); } else { const g = new THREE.CylinderGeometry(0.1, 0.19, kind === 'cypress' ? 1.4 : 3.2, 7); g.translate(0, kind === 'cypress' ? 0.7 : 1.6, 0); tr.push(g); if (kind === 'round') for (const [a, z] of [[0.5, 0.2], [-0.5, -0.1]]) { const b = new THREE.CylinderGeometry(0.05, 0.09, 1.5, 5); b.translate(0, 0.75, 0); b.rotateZ(-a); b.translate(0, 1.9, z); tr.push(b); } }
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), r = makeRng(kind.length), p = [], n = [], uv = [], cc = [], hub = [], tr = [], up = V(0, 1, 0);
+  const quad = (P4, N4, U4, s, h, k) => { for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...P4[i].toArray()); n.push(...N4[i].toArray()); uv.push(...U4[i]); cc.push(...(s[i] ?? s)); hub.push(h.x, h.y, h.z, k); } };
+  const pole = (a, b, ra, rb, seg, turn = 1) => { const d = b.clone().sub(a), l = d.length(), g = new THREE.CylinderGeometry(rb, ra, l, seg, 1, true), t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, t.getX(i) * turn, t.getY(i) * l * 0.55 + a.y * 0.55); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(l))); g.translate(a.x, a.y, a.z); tr.push(g); };
+  if (kind === 'palm') {
+    const at = (q) => V(0.62 * q * q, 6.1 * q, 0), top = at(1); for (let i = 0; i < 13; i++) pole(at(i / 13), at((i + 1) / 13), 0.2 - i * 0.0062 + (i ? 0 : 0.07), 0.172 - i * 0.0062, 9);
+    for (let i = 0; i < 24; i++) { const dead = i > 20, a = i * 2.39996 + r() * 0.3, L = dead ? 1.9 : 2.7 + r() * 0.95, rise = dead ? -0.5 : 1.15 - i * 0.055, sag = dead ? 1.5 : 1.7 + i * 0.045, pts = [], c = Math.cos(a), s = Math.sin(a), side = V(-s, 0, c), roll = (r() - 0.5) * 0.5, turn = dead ? 0.96 : 0.13 + 0.86 * ((i * 0.618) % 1); for (let k = 0; k <= 5; k++) { const t = k / 5; pts.push(V(top.x + c * L * t * (1 - t * t * 0.2), top.y + rise * Math.sin(t * 2.1) - t * t * sag, top.z + s * L * t * (1 - t * t * 0.2))); }
+      for (let k = 0; k < 5; k++) for (const e of [-1, 1]) { const w = 0.62, dip = 0.2 + e * roll * 0.4, A = pts[k], B = pts[k + 1], o = side.clone().multiplyScalar(e * w).addScaledVector(up, -dip), N0 = side.clone().multiplyScalar(e * 0.42).add(up).normalize(), l0 = dead ? 0.8 : 0.72 + 0.07 * k, sh = dead ? [l0 * 1.5, l0 * 0.98, l0 * 0.72] : [l0, l0, l0], v0 = 0.5, v1 = e < 0 ? 0 : 1; quad([A, B, B.clone().add(o), A.clone().add(o)], [N0, N0, N0, N0], [[k / 5, v0], [(k + 1) / 5, v0], [(k + 1) / 5, v1], [k / 5, v1]], [sh, sh, sh, sh], top, turn); } }
+  } else {
+    const tall = kind === 'cypress', mid = V(0, tall ? 2.2 : 3.35, 0), arms = []; if (tall) { pole(V(0, 0, 0), V(0, 1.5, 0), 0.15, 0.11, 7); for (let i = 0; i < 20; i++) { const q = i / 20, a = i * 2.4; arms.push([V(Math.cos(a) * 0.1, 0.5 + q * 3.5, Math.sin(a) * 0.1), V(Math.cos(a) * 0.42 * (1.15 - q), 1.25, Math.sin(a) * 0.42 * (1.15 - q)).normalize(), 0.95 - q * 0.25]); } }
+    else { pole(V(0, 0, 0), V(0.05, 1.1, 0.03), 0.19, 0.13, 9); pole(V(0.05, 1.1, 0.03), V(-0.03, 2.4, 0), 0.13, 0.11, 8); for (let i = 0; i < 8; i++) { const a = i * 2.39996, h = 2.05 + i * 0.12, R = i === 7 ? 0.15 : 1.15 + r() * 0.35, b = V(Math.cos(a) * R, h + 0.95 + i * 0.14, Math.sin(a) * R), f = V(-0.02, h * 0.98, 0); pole(f, b, 0.07, 0.028, 5); arms.push([f, b]); } }
+    const card = (c, d, L, W, k) => { const s = d.clone().cross(V(r() - 0.5, 0.7 + r(), r() - 0.5)).normalize(), u = r() < 0.5 ? 0 : 0.5, N = (q) => q.clone().sub(mid).divide(V(1, 1.15, 1)).normalize().addScaledVector(up, 0.35).normalize(), b = c.clone().addScaledVector(d, L), q = [c.clone().addScaledVector(s, -W / 2), c.clone().addScaledVector(s, W / 2), b.clone().addScaledVector(s, W / 2), b.clone().addScaledVector(s, -W / 2)], lit = (v) => { const h = clamp((v.y - (tall ? 0.4 : 1.9)) / 3, 0, 1), o = clamp(v.distanceTo(mid) / (tall ? 1.6 : 1.9), 0, 1), l = 0.34 + 0.3 * h + 0.36 * o * o; return [l, l, l]; }; quad(q, q.map(N), [[u, 1], [u + 0.5, 1], [u + 0.5, 0], [u, 0]], q.map(lit), c, k); };
+    if (tall) for (const [c, d, L] of arms) for (let i = 0; i < 5; i++) { const a = r() * TAU; card(c.clone().add(V(0, i * 0.07, 0)), d.clone().add(V(Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34)).normalize(), L * (0.8 + r() * 0.35), 0.75, r()); }
+    else for (const [f, b] of arms) for (let i = 0; i < 17; i++) { const q = 0.5 + r() * 0.55, c = f.clone().lerp(b, q), a = r() * TAU, e = r() * 1.5 - 0.42, d = c.clone().sub(mid).multiplyScalar(0.55).add(V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(0.9)).normalize(), L = 0.95 + r() * 0.45; card(c.addScaledVector(d, -0.12), d, L, L * 0.98, r()); }
+  }
+  const leaf = new THREE.BufferGeometry(), at = (k, a, s) => leaf.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); at('position', p, 3); at('normal', n, 3); at('uv', uv, 2); at('color', cc, 3); at('hub', hub, 4);
   return { leaf, trunk: mergeGeometries(tr) };
 }
+/** the trees that are thinning out because somebody is under them */
+const thin = new Set();
+/** somebody is under this tree: how much of its leaves to take away, 0 to 1 */
+export function shelter(o, much, t) { if (t - (o.at ?? -9) > 0.1 || much > (o.want || 0)) o.want = much; o.at = t; thin.add(o); }
+/** let trees thin out and fill up again. The amount rides on the blue of the tint, in steps of a sixteenth */
+export function thinning(dt, t) { for (const o of thin) { const to = t - o.at < 0.7 ? o.want : 0; o.thin = damp(o.thin || 0, to, 5, dt); const k = Math.round(o.thin * 16); if (k !== (o.step || 0)) { o.step = k; const [r, g, b] = o.green; o.fs[0].color(o.i, _c.setRGB(r, g, b + k * 4)); } if (!to && o.thin < 0.01) { o.thin = 0; thin.delete(o); } } }
 function buildTrees(scene) {
-  const texs = { round: TX.leaves(false), palm: TX.leaves(true) }, greens = { round: [0x8cab4a, 0x779a42, 0xa3b254, 0xc29a48, 0x6f9148], palm: [0xffffff, 0xe6f0c4], cypress: [0x5f8248, 0x6a8a50] };
+  const texs = { round: TX.leaves(false), palm: TX.leaves(true) }, greens = { round: [0xffffff, 0xeaf0d6, 0xfff2cc, 0xe2ecdc, 0xf4f4e4], palm: [0xffffff, 0xeef2d4], cypress: [0xb9cbb4, 0xc6d2b4] }, bark = TX.surf('bark', true);
   for (const k in trees) { const { leaf, trunk } = foliageGeo(k), list = trees[k], t = texs[k === 'palm' ? 'palm' : 'round'];
-    const sway = [['#include <begin_vertex>', `#include <begin_vertex>
+    const vert = [['#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
-      { float ph=instanceMatrix[3][0]*.13+instanceMatrix[3][2]*.17; transformed.xz+=vec2(sin(uTime*1.3+ph+position.y),cos(uTime*1.1+ph+position.x))*.045*max(position.y-1.5,0.)*.6; }
+      #ifdef USE_INSTANCING_COLOR
+      { float th=floor(instanceColor.b*.25); vColor.b=color.b*(instanceColor.b-th*4.); transformed=mix(transformed,hub.xyz,smoothstep(hub.w-.12,hub.w,th/16.)); }
+      #endif
+      { float ph=instanceMatrix[3][0]*.13+instanceMatrix[3][2]*.17; transformed.xz+=vec2(sin(uTime*1.3+ph+position.y),cos(uTime*1.1+ph+position.x))*.045*max(position.y-1.5,0.)*.6; transformed.y+=sin(uTime*2.3+hub.w*40.+ph)*.03*length(position-hub.xyz); }
       #endif`]];
-    // lit from one side regardless of card facing, with a little light leaking through
-    const lm = patch(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85, envMapIntensity: 0.6 }), { name: 'leaf', cut: true, vhead: 'uniform float uTime;', vert: sway, frag: [['#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.05*(1.-uNight);']] });
-    const tm = patch(new THREE.MeshStandardMaterial({ color: k === 'palm' ? 0x9a7f62 : 0x5d4736, roughness: 0.95 }), { name: 'trunk', cut: true }), dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.42, side: THREE.DoubleSide });
+    // lit as one round crown whichever way a card faces, with some light coming through the leaves
+    const lm = patch(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true, roughness: 0.72, envMapIntensity: 0.55 }), { name: 'leaf', cut: true, vhead: 'uniform float uTime; attribute vec4 hub;', vert, frag: [['#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.1,1.,.5)*.07*(1.-uNight);']] });
+    const tm = patch(new THREE.MeshStandardMaterial({ map: bark, color: k === 'palm' ? 0xb5a48c : 0x8a7360, roughness: 0.95 }), { name: 'trunk', cut: true }), dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.4, side: THREE.DoubleSide });
     const o = { r: 4.6, top: k === 'palm' ? 8.5 : 6.6, shade: true }, L = new Field(scene, leaf, lm, list, { ...o, tint: true, depth: dm }), T = new Field(scene, trunk, tm, list, o);
-    list.forEach((o, i) => { o.fs = [L, T]; _m.compose(_p.set(o.x, o.y, o.z), _q.setFromAxisAngle(_up, o.a), _s.set(o.s, o.s, o.s)); L.set(i, _m); T.set(i, _m); L.color(i, _c.set(greens[k][i % greens[k].length])); }); _s.set(1, 1, 1); }
+    list.forEach((o, i) => { o.fs = [L, T]; o.i = i; _m.compose(_p.set(o.x, o.y, o.z), _q.setFromAxisAngle(_up, o.a), _s.set(o.s, o.s, o.s)); L.set(i, _m); T.set(i, _m); L.color(i, _c.set(greens[k][i % greens[k].length])); o.green = _c.toArray(); }); _s.set(1, 1, 1); }
 }
 
 function landmarks(scene, M) { // things that move: water, big wheel, cranes, ship, traffic-light lamps

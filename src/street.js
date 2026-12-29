@@ -51,12 +51,12 @@ export class Street {
   /** somebody makes up their mind. force: cop, thief or real */
   want(p, force) {
     const G = this.G, s = G.sim, S = this.S, L = Object.keys(G.trade.bag).filter((id) => G.trade.bag[id] > 0); if (!L.length) return null; G.life.mood(p); const id = rnd.pick(L), h = this.h, most = Math.min(G.trade.bag[id], 2 + Math.ceil(s.rank / 2) + (p.kind === 'party' ? 1 : 0)), n = rnd.int(1, most);
-    const cop = S.sold < 3 ? 0 : 0.04 + this.heat(h) * 0.26, thief = S.sold < 6 || s.rank > 4 ? 0 : clamp(0.04 + G.trade.held * 0.004, 0, 0.12) * [1, 1, 0.8, 0.6, 0.35, 0][s.rank] * (s.crew.length ? 0.3 : 1), u = rnd();
+    const cop = S.sold < 3 ? 0 : 0.04 + this.heat(h) * 0.26, thief = S.sold < 6 || s.rank > 4 || G.folk.has('thug') ? 0 : clamp(0.04 + G.trade.held * 0.004, 0, 0.12) * [1, 1, 0.8, 0.6, 0.35, 0][s.rank] * (s.crew.length ? 0.3 : 1), u = rnd();
     p.buy = { id, n, is: force || (u < cop ? 'cop' : u < cop + thief ? 'thief' : 'real'), v: 0, t: 14, asked: 0 }; p.buy.v = Math.max(5, Math.round(this.unit(id, p, h) * n)); return p.buy;
   }
   /** they come over and say so */
   come(p, force) {
-    const G = this.G; if (!this.want(p, force)) return false; const B = p.buy; p.state = 'buy'; p.tgt = null; p.doing = B.is === 'cop' && rnd() < 0.6 ? 'phone' : null; const w = ware(B.id), odd = B.is === 'cop' ? rnd() < 0.7 : B.is === 'thief' ? rnd() < 0.75 : false; B.odd = odd; this.say(p, odd ? B.is : 'want', { g: w.name, n: B.n }, 3.2);
+    const G = this.G; if (!this.want(p, force)) return false; const B = p.buy; p.state = 'buy'; p.tgt = null; p.doing = B.is === 'cop' && rnd() < 0.6 ? 'phone' : null; if (B.is === 'cop') G.folk.smell(p); const w = ware(B.id), odd = B.is === 'cop' ? rnd() < 0.7 : B.is === 'thief' ? rnd() < 0.75 : false; B.odd = odd; this.say(p, odd ? B.is : 'want', { g: w.name, n: B.n }, 3.2);
     if (G.dog?.near && B.is !== 'real') G.life.after(1.1, () => { if (p.buy && !p.buy.asked) { G.dog.bark(2); G.ui.say(p, this.words(STREET.dog, { dog: G.save.dog.name }), 2.2); } }); G.tip('street', 'People want what you carry. Stand still and sell with the yellow button.', 6); if (this.S.sold >= 3) G.tip('street2', 'Not sure about somebody? Tap CHECK before you sell. Cops are bad liars.', 7); return true;
   }
   leave(p, flee) { p.buy = null; p.served = 1; p.doing = null; if (p.dead || p.gone) return; if (p.meet) { p.meet = null; p.keep = false; p.home = null; p.lim = null; p.pin = false; } p.tgt = null; if (flee) this.G.life.flee(p); else p.state = 'walk'; }
@@ -147,7 +147,7 @@ export class Street {
 
   /* ---------- corners that sell for you ---------- */
   room(b) { const T = this.S.stock[b.id] || {}; return 12 + this.G.sim.rank * 3 - Object.values(T).reduce((a, n) => a + n, 0); }
-  leaveStock(b) { const G = this.G, T = (this.S.stock[b.id] ||= {}); let n = Math.min(G.trade.held, this.room(b)); const was = n; for (const id of Object.keys(G.trade.bag)) { const k = Math.min(n, G.trade.bag[id]); if (!k) continue; this.take(id, k); T[id] = (T[id] || 0) + k; n -= k; } G.audio.cash(); G.pop(`${was} on ${b.name}`, null, 'hot'); G.tip('stock', 'Your people sell it one by one and pay you every minute. Lose the corner and it is gone.', 7); G.store(); return was; }
+  leaveStock(b) { const G = this.G, T = (this.S.stock[b.id] ||= {}); let n = Math.min(G.trade.held, this.room(b)); const was = n; for (const id of Object.keys(G.trade.bag)) { const k = Math.min(n, G.trade.bag[id]); if (!k) continue; this.take(id, k); T[id] = (T[id] || 0) + k; n -= k; } G.audio.cash(); G.pop(`${was} on ${b.name}`, null, 'hot'); G.tip('stock', "Your people sell it one by one and pay you every minute. Lose the corner and it's gone.", 7); G.store(); return was; }
   /** one goes every few seconds, on every corner that has some */
   shop(dt) {
     this.shopT = (this.shopT || 0) + dt; if (this.shopT < 11) return; this.shopT = 0; const S = this.S, G = this.G; for (const id in S.stock) { const T = S.stock[id], b = BLOCKS[id]; if (!b || !G.turf.own[id]) { delete S.stock[id]; continue; } const L = Object.keys(T); if (!L.length) { delete S.stock[id]; continue; } const k = rnd.pick(L), w = ware(k), h = hoodOf(b.x, b.z); this.till += w.worth * (1 + (GOODS[w.g].k[h] - 1) * 0.5) * 0.95; if (--T[k] <= 0) delete T[k]; }

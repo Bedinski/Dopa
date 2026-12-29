@@ -17,25 +17,25 @@ export const WORLDS = {
   ducks: { n: 'Rubber duck rush hour', s: 'Endless nitro, soft crashes', pal: [0x1c3aa8, 0x38b8f8, 0xfffbe0], k: 0.8, spin: 0.03, on: { nitro: 1, soft: 0.25, move: 1.15 }, heads: ['duck'], cars: true, bubbles: 1 },
   sea: { n: 'The street is under water', s: 'You swim, everybody else wades', pal: [0x04286a, 0x10a8b8, 0xc8fff0], k: 0.85, spin: 0.03, on: { hop: 2, move: 1.2, world: 0.75 }, heads: ['snork'], lift: 0.22, grow: ['weed'], swim: ['fish', 34], big: 'whale', bubbles: 1 },
   candy: { n: 'Everything is candy', s: 'You heal fast', pal: [0x9a2a9a, 0xff80d0, 0xfff8d8], k: 0.85, spin: 0.09, on: { heal: 6 }, heads: ['pop'], grow: ['lolly', 'cane', 'drop'], blood: 0xff4ac0 },
-  toon: { n: 'You are in a comic book', s: 'Every hit lands harder', pal: [0x4c48a8, 0x7cc4f4, 0xfff8d0], k: 0.62, spin: 0, edge: 1, flat: 1, on: { dmg: 1.35, hurt: 0.8 }, words: true },
+  toon: { n: "You're in a comic book", s: 'Every hit lands harder', pal: [0x4c48a8, 0x7cc4f4, 0xfff8d0], k: 0.62, spin: 0, edge: 1, flat: 1, on: { dmg: 1.35, hurt: 0.8 }, words: true },
   eyes: { n: 'The city is watching', s: 'It watches your back. Hits hurt less', pal: [0x2c0f70, 0x9a50f0, 0xfff2dc], k: 0.85, spin: 0.07, on: { hurt: 0.55 }, heads: ['eye'], grow: ['stalk'], walls: true },
   moon: { n: 'Downtown on the moon', s: 'Your punches send people flying', pal: [0x08091a, 0x7a82a0, 0xf4f6ff], k: 0.92, spin: 0, on: { hop: 2, soft: 0.25, dmg: 1.2 }, heads: ['helmet'], lift: 0.5, grow: ['crater', 'flag'], swim: ['planet', 10], fling: 1 },
 };
 /** what the gold things turn out to have been */
-const WERE = ['wallets', 'watches', 'car radios', 'tip jars', 'wedding rings', 'phones', 'somebody else\'s mail', 'parking coins', 'gold teeth', 'poker chips'];
+const WERE = ['wallets', 'watches', 'car radios', 'tip jars', 'wedding rings', 'phones', "other people's packages", 'parking coins', 'gold teeth', 'poker chips'];
 export const LINES = {
-  zoo: ['Moo? No. That is not mine.', 'I should not have worn the tail today.', 'Do you smell honey? I smell honey.', 'Somebody left the gate open.', 'My lawyer is a goat. A good one.'],
-  ducks: ['Quack. I mean, good afternoon.', 'I just had her waxed. Look at that beak.', 'Bread is currency now. Keep up.', 'The big one runs the harbor.'],
-  sea: ['Glub.', 'Hold your breath. Rent is due at the top.', 'That whale owes me money.', 'I parked under a reef again.'],
-  candy: ['I licked the wall. It was a good wall.', "Don't lean on me. I'm soft inside.", 'My dentist jumped.', 'It rains sprinkles on Tuesdays.'],
-  toon: ['Curses! Foiled by a pedestrian!', 'Meanwhile, at the bus stop...', 'To be continued!', "I'm only in two panels. Please."],
-  eyes: ['It blinked. The bank blinked.', 'We see you. Nice jacket.', 'The post office has been crying all day.', "Don't stare. They started it."],
-  moon: ['One small step. Eighteen dollars parking.', 'Houston? Hello? They hung up.', 'I came here for the quiet.', 'You can see my ex from here.'],
-  sober: ["That's a mailbox. You're hugging a mailbox.", 'Sir? Ma\'am? You are barking.', 'Why are you walking like that?', "There's no whale. There was never a whale.", 'Are you okay? You just saluted a bus.', "Somebody's having a great Tuesday.", 'Stop petting my car.', 'You have been smelling that wall for a while.'],
-  hi: ['Hello. You licked me. We are family now.', 'Do not be afraid. I am the toad. Well. A toad.'],
-  toad: ['Nobody else can see me. It is better that way.', 'The gold ones are free. Trust me. I am a toad.', 'I was a tax lawyer. Then a witch. Long story.', 'You are doing great. At what, I cannot say.', 'Do not feed the buildings.', 'Left. No, the other yellow.', 'Is this your first time being everyone?', 'I have seen the end. There is a gift shop.', 'Your shoes are worried about you.'],
-  bye: ['This is my stop. Drink some water.', 'It was an honor to be licked by you.', 'We never met. Also, you are standing in soup.'],
-  back: ['Were you talking to that hydrant?', 'Welcome back. You scared my dog.', 'Is it over? Can I have my hat back?', "I filmed all of it. It's very good."],
+  zoo: ['Did you just scratch me behind the ear?', 'Stop calling my husband a bear.', "Why'd you say 'good boy'? I'm an accountant.", "Quit staring at my nose. It's a normal nose.", "I don't want a carrot. Go away."],
+  ducks: ["That's my car. Why are you feeding it bread?", 'Did you just quack at me?', "It's a taxi, man. You can't pet it.", 'What big duck? Where do you see a duck?'],
+  sea: ['Why are you holding your breath?', "You're swimming. On the sidewalk. Get up.", "There's no whale. That's a bus.", "It's not flooded, buddy. You're just high."],
+  candy: ['Did you just lick that wall?', "That's a stop sign. It's not cherry.", "Don't bite my hat. It's felt.", 'Get your tongue off my car.'],
+  toon: ['Why are you narrating yourself?', 'Did you just yell POW at me?', 'Who are you winking at? Nobody\'s there.', "Nobody's getting 'foiled'. Go home."],
+  eyes: ["Stop waving at the bank. It can't see you.", "Nobody was watching you. We are now.", 'Why are you whispering to that building?', "You can blink. It's not a contest."],
+  moon: ['Why are you walking in slow motion?', "That's a parking meter, astronaut.", "Who's Houston? Who are you talking to?", "There's plenty of air, man. Breathe."],
+  sober: ["That's a mailbox. You're hugging a mailbox.", 'Do you want me to call somebody?', 'Why are you walking like that?', 'Whatever you took, I want some.', 'Are you okay? You just saluted a bus.', "Somebody's having a great Tuesday.", 'Stop petting my car.', "You've been smelling that wall for a while."],
+  hi: ["You licked me, so now you're stuck with me.", "Hi. I'm the toad. You're very, very high."],
+  toad: ['Nobody else can see me, so stop pointing.', "Grab the gold ones. They're real money.", "You're arguing with a toad. How's your week?", "Drink water. You won't, but drink water.", 'Those are people. Be nice to the people.', 'Last guy who licked me bought a boat.', "I'm not real, and I'm still a good listener.", 'Relax. It wears off. It always wears off.', "Don't text anybody. Trust me on that one."],
+  bye: ["It's wearing off. Drink some water.", "That's my time. Call your mother.", "You're coming down. Eat something."],
+  back: ['Were you talking to that hydrant?', 'You okay now? You scared my dog.', 'Is it over? Can I have my hat back?', "I filmed all of it. It's very good."],
 };
 const IDS = Object.keys(WORLDS), C = new THREE.Color(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 
