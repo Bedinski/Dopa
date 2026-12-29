@@ -41,7 +41,7 @@ export const AFFIX = {
 /** the orange ones. One of a kind, each with a rule of its own */
 export const LEGENDS = {
   rites: ['pistol', 1, 'Last Rites', 'A kill makes your next shot hit four times as hard'], hush: ['pistol', 2, 'Hush Money', 'Kills pay double, and hardly anybody hears it'],
-  chatter: ['smg', 0, 'Chatterbox', 'The longer you hold it, the faster it goes'], static: ['smg', 1, 'Static', 'Every hit jumps to two more people'],
+  chatter: ['smg', 0, 'Chatterbox', 'Goes faster the longer you hold it. No reloads'], static: ['smg', 1, 'Static', 'Every hit jumps to two more people'],
   divorce: ['shotgun', 1, 'The Divorce', 'Up close, something always comes off'], breath: ['shotgun', 0, 'Bad Breath', 'Sets everybody it hits on fire'],
   cluster: ['launcher', 2, 'Closing Argument', 'Every rocket leaves three more bombs'], airmail: ['launcher', 0, 'Airmail', 'Rockets find their own way'],
   lazarus: ['vest', 2, 'Sunday Best', 'Get up from a killing hit, once every 90 seconds'], sender: ['vest', 1, 'Return to Sender', 'Half of what hits you goes back'],

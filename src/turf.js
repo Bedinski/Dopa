@@ -7,6 +7,7 @@ import { LOOKS, randomLook } from './people.js';
 import { patch } from './gfx.js';
 import { dist, rnd, money, clamp } from './util.js';
 import { news } from './moment.js';
+import { beaten } from './nerve.js';
 import { hoodOf } from './trade.js';
 
 // what they wear, what they carry, how hard they are, what a corner is worth
@@ -68,7 +69,7 @@ export class Turf {
     this.trouble(dt);
   }
   war(dt) {
-    const G = this.G, s = G.sim, P = s.player, W = this.fight, b = W.b, C = CREWS[b.crew], F = s.focus(); W.t += dt; const left = this.men.filter((p) => p.role === 'gang' && !p.dead && !p.gone); G.ui.objective(`${W.raid ? 'Hold' : 'Take'} <em>${b.name}</em>: ${left.length} left`);
+    const G = this.G, s = G.sim, P = s.player, W = this.fight, b = W.b, C = CREWS[b.crew], F = s.focus(); W.t += dt; const left = this.men.filter((p) => p.role === 'gang' && !beaten(p)); G.ui.objective(`${W.raid ? 'Hold' : 'Take'} <em>${b.name}</em>: ${left.length} left`);
     if (dist(F.x, F.z, b.x, b.z) > 75 || P.dead) { const raid = W.raid; this.clear(true); if (raid) this.raid.hot = false; return; }
     if (W.more && left.length <= 2) { W.more--; const n = 3, spots = this.far(b, n); for (let i = 0; i < spots.length; i++) { const p = this.man(b, i, n, 5, { ...this.guard(b, i + 1, G.save.lvl, C), cool: false, alert: true, mark: true }); if (p) { [p.x, p.z] = spots[i]; p.cd = 1.4 + i * 0.4; } } G.pop('Backup', null, 'bad'); return; }
     if (!left.length) this.won(b, W.raid);

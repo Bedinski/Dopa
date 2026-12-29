@@ -2,11 +2,13 @@
 // sit in an arc around the big button, and the same arc works on the street, in a shop and with a hostage in your arm.
 import { rnd, dist } from './util.js';
 import { speak } from './moment.js';
-import { MUG } from './talk.js';
+import { MUG, NERVE } from './talk.js';
+import { bolt } from './nerve.js';
 
 export const ARC = {
   car: ['Steal', 'car', 'drive'], rob: ['Rob', 'rob', 'rob'], threat: ['Threaten', 'threat', 'th'], grab: ['Grab', 'grab', 'th'], warn: ['Warn', 'warn', 'th'], slap: ['Slap', 'fists', 'th'], leg: ['Kneecap', 'leg', 'th'], snap: ['Break leg', 'leg', 'th'],
   check: ['Check', 'eye', 'th'], bust: ['Cop!', 'badge', 'ex'],
+  spare: ['Spare', 'mercy', 'th'], go: ['Let go', 'mercy', 'th'],
   exec: ['Execute', 'skull', 'ex'], finish: ['Finish', 'skull', 'ex'], hurt: ['Hurt', 'fists', 'th'], free: ['Let go', 'exit', 'th'], trunk: ['Trunk', 'car', 'drive'], ko: ['Knock out', 'fists', 'th'], blow: ['Blow it', 'boom', 'ex'],
 };
 
@@ -17,12 +19,13 @@ export class Mug {
   get dread() { return this.G.life.t < this.fear ? 0.3 : 1; }
   /** the arc for the person in front of you, nearest the thumb first */
   list(p, car) {
-    if (!p) return []; const G = this.G, held = p.deal || p.mouthy, gun = this.armed, H = G.hostage; if (p.lame) return [car && 'car', p.role === 'ped' && !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean); if (p.out) return [car && 'car', !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean);
-    if (!held) return [car && 'car', p.robbed || p.kind === 'beat' ? 'threat' : 'rob', !car && !p.robbed && p.kind !== 'beat' && !p.shop && 'threat', H.can(p) && 'grab'].filter(Boolean);
-    return [!p.warned && (gun ? 'warn' : 'slap'), !p.kneed && (gun ? 'leg' : 'snap'), H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean);
+    if (!p) return []; const G = this.G, held = p.deal || p.mouthy, gun = this.armed, H = G.hostage; if (p.lame) return [car && 'car', p.role === 'ped' && !p.robbed && 'rob', p.bleed > 0 && 'spare', gun ? 'exec' : 'finish'].filter(Boolean); if (p.quit && !p.out) return [!p.robbed && 'rob', 'go', H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean); if (p.out) return [car && 'car', !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean);
+    const s = G.sim, far = dist(p.x, p.z, s.player.x, s.player.z) > 3; if (!held) return far ? [p.robbed ? 'threat' : 'rob', !p.robbed && 'threat', gun && 'leg'].filter(Boolean) :
+      [car && 'car', p.robbed || p.kind === 'beat' ? 'threat' : 'rob', !car && !p.robbed && p.kind !== 'beat' && !p.shop && 'threat', H.can(p) && 'grab'].filter(Boolean);
+    return [!p.warned && (gun ? 'warn' : 'slap'), !p.kneed && (gun ? 'leg' : 'snap'), !far && H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean);
   }
   act(k) {
-    const G = this.G, L = G.life, p = L.mark; if (k === 'rob' && (p?.out || p?.lame)) { if (!p.robbed) { G.audio.swish(); L.pay(p, 1.2, true); p.doing = null; } return; } if (k === 'rob') return L.rob(); if (k === 'threat') return L.threaten(); if (!p || p.dead || p.gone) return; if (k === 'grab') return G.hostage.grab(p);
+    const G = this.G, L = G.life, p = L.mark; if (k === 'rob' && (p?.out || p?.lame)) { if (!p.robbed) { G.audio.swish(); L.pay(p, 1.2, true); p.doing = null; } return; } if (k === 'rob') return L.rob(); if (k === 'threat') return L.threaten(); if (!p || p.dead || p.gone) return; if (k === 'grab') return G.hostage.grab(p); if (k === 'spare' || k === 'go') return this.mercy(p, k);
     if (k === 'warn' || k === 'slap') this.warn(p, k === 'warn'); else if (k === 'leg' || k === 'snap') this.leg(p, k === 'leg'); else if (k === 'exec' || k === 'finish') this.exec(p, k === 'exec');
   }
   /** square up and pull the trigger once. Returns the heading */
@@ -52,6 +55,10 @@ export class Mug {
   exec(p, gun) {
     const G = this.G, L = G.life, s = G.sim, P = s.player, a = gun ? this.fire(p) : this.hit(p), dx = Math.sin(a), dz = Math.cos(a), was = p.robbed; p.god = false; p.last = { t: s.t, kind: gun ? 'gun' : 'fists', exec: gun, dx, dz }; p.deal = null; p.mouthy = false; s.slowmo(0.55, 0.22); p.hp = 0; s.killPed(p, P); this.fear = L.t + 60; this.noise(p, 22); G.heist?.scared(p, 1); s.crime(6); G.save.stats.execs = (G.save.stats.execs || 0) + 1; if (!was && !p.shop) s.drop('cash', p.x, p.z, Math.round(rnd.int(20, 50) * (1 + G.save.lvl * 0.12))); L.mark = null; L.me('exec'); G.buzz([40, 30, 80]);
   }
+  /** you could have, and you did not. They remember that, and so does everybody watching */
+  mercy(p, k) {
+    const G = this.G, L = G.life, s = G.sim; G.audio.click(); L.mark = null; s.player.point = null; p.bleed = 0; p.spared = true; G.xp(6); G.respect(1); G.save.stats.spared = (G.save.stats.spared || 0) + 1; if (!s.stars) s.heat = Math.max(0, s.heat - 4); if (s.caller && !s.stars) { s.caller = null; s.callT = s.t + 12; } G.ui.say(p, speak(G, NERVE[k === 'go' ? 'letgo' : 'spared']), 2.6); if (rnd() < 0.25) L.after(1.4, () => p.dead || p.gone || (L.stash(p) && L.say(p, 'snitch', 1))); if (k === 'go') { p.quit = false; bolt(s, p, s.player.x, s.player.z, 16); }
+  }
   /** they stay put a little longer in case you are not finished */
-  hold(p, secs) { const L = this.G.life, id = (p.holdId = (p.holdId || 0) + 1); L.after(secs, () => { if (p.holdId !== id || p.dead || p.gone || p.role !== 'ped' || p.state !== 'held' || p.shop) return; if (p.lame) { p.state = 'flee'; p.t = 40; p.deal = null; return; } L.flee(p); if (rnd() < 0.5) L.after(0.6, () => p.dead || L.say(p, 'after', 1)); }); }
+  hold(p, secs) { const L = this.G.life, id = (p.holdId = (p.holdId || 0) + 1); L.after(secs, () => { if (p.holdId !== id || p.dead || p.gone || p.role !== 'ped' || p.state !== 'held' || p.shop) return; if (p.lame) { p.state = 'flee'; p.t = 40; p.deal = null; return; } if (p.robbed && p.deal === 2 && L.grudge(p)) return; L.flee(p); if (rnd() < 0.5) L.after(0.6, () => p.dead || L.say(p, 'after', 1)); }); }
 }

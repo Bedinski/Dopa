@@ -8,8 +8,8 @@ export default {
   async 'somebody pressed right up against you can still be shot'(t) {
     const r = await t.game(async (T) => { const o = {}; for (const w of ['pistol', 'smg', 'shotgun']) for (const d of [0.55, 0.7, 1]) { await T.fresh({ nocops: true, god: true, guns: { [w]: 200 }, w }); const p = T.foe({ d, hp: 60, sp: 0 }); o[`${w} ${d}`] = await T.until(() => p.dead || p.tame, 5); } return o; }); for (const k in r) t.ok(r[k] !== null && r[k] < 3, `${k} m: dead or done for in under three seconds (${r[k]})`);
   },
-  async 'fists: a few punches and a finisher'(t) {
-    const r = await t.game(async (T) => { await T.fresh({ nocops: true }); const p = T.foe({ d: 1.4, w: 'fists', hp: 60 }); const secs = await T.until(() => p.dead, 12, 1 / 30, (i) => { if (i % 12 === 0) T.G.input.tapped.fire = true; }); return { secs, hp: T.P.hp / T.P.maxHp, fin: T.G.save.stats.finish || 0 }; }); t.ok(r.secs !== null, `down in ${r.secs}s`); t.more(r.hp, 0.4, 'you win a fist fight');
+  async 'fists: a few good punches and they sleep'(t) {
+    const r = await t.game(async (T) => { await T.fresh({ nocops: true }); const p = T.foe({ d: 1.4, w: 'fists', hp: 60 }); const secs = await T.until(() => p.out || p.quit || p.dead, 20, 1 / 30, (i) => { if (i % 12 === 0) T.G.input.tapped.fire = true; }); return { secs, hp: T.P.hp / T.P.maxHp, fin: T.G.save.stats.finish || 0 }; }); t.ok(r.secs !== null && r.secs > 2, `down in ${r.secs}s`); t.more(r.hp, 0.4, 'you win a fist fight');
   },
   async 'enemies warn you before they fire, and a roll avoids it'(t) {
     const r = await t.game(async (T) => { const go = async (roll) => { await T.fresh({ nocops: true, seed: 4 }); for (let i = 0; i < 3; i++) T.foe({ d: 9, a: i * 0.4, hp: 900, cd: 0.4 }); let warned = false; await T.run(9, 1 / 30, () => { const w = T.s.peds.some((p) => p.wind > 0.55); if (T.s.peds.some((p) => p.wind > 0)) warned = true; if (roll && w && !(T.P.roll > 0)) T.G.input.flick = 1.6; }); return { warned, hurt: T.P.maxHp - T.P.hp, dead: T.P.dead }; }; return { stand: await go(false), roll: await go(true) }; });

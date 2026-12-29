@@ -23,13 +23,13 @@ export const TRICKS = {
   smg: [['Ricochet', 'Some bullets bounce to somebody else'], ['Light trigger', 'Fires 15% faster'], ['Pinball', 'Half the bullets bounce']],
   shotgun: [['Kickback', 'Up close it knocks them flying'], ['Wide load', 'Two more pellets a shot'], ['Chain reaction', 'Kills blow up']],
 };
-export const TRICK_AT = [20, 60, 140];
+export const TRICK_AT = [15, 45, 100];
 export const tier = (n = 0) => TRICK_AT.filter((q) => n >= q).length;
 /** people worth remembering: a name, one nasty habit, better loot */
 export const ELITES = {
   plate: { names: ['Tin Can Tony', 'Fridge', 'Big Sal'], habit: 'Armored' }, wild: { names: ['Itchy', 'Mad Annie', 'Ricky Two Clips'], habit: 'Long bursts' }, bomb: { names: ['Boom Boom', 'Uncle Fuse', 'Short Wick'], habit: 'Goes off when dropped' },
 };
-export function elite(o, lvl) { const k = rnd.pick(Object.keys(ELITES)), hp = (o.hp || 40) * 4 + 60 + lvl * 10; return { ...o, elite: k, title: rnd.pick(ELITES[k].names), hp, maxHp: hp, scale: 1.36, plate: k === 'plate' ? 60 + lvl * 4 : 0, w: k === 'wild' ? 'smg' : o.w && o.w !== 'fists' ? o.w : 'pistol' }; }
+export function elite(o, lvl) { const k = rnd.pick(Object.keys(ELITES)), hp = (o.hp || 40) * 3 + 40 + lvl * 7; return { ...o, elite: k, title: rnd.pick(ELITES[k].names), hp, maxHp: hp, scale: 1.36, plate: k === 'plate' ? 60 + lvl * 4 : 0, w: k === 'wild' ? 'smg' : o.w && o.w !== 'fists' ? o.w : 'pistol' }; }
 const POWER = [1, 1.5, 2.2, 3.2, 1];
 export const xpFor = (lvl) => 70 + lvl * 45;
 /** three different cards. A combo you qualify for takes a slot about a third of the time. */

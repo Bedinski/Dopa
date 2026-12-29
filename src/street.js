@@ -1,6 +1,7 @@
 // Selling on the street. People come to you while you carry, one at a time. Most of them just want some. A few are cops with a
 // story, a few would rather have the whole bag. Ask first and they give themselves away. Regulars text you what they need, and a
 // corner you hold sells what you leave there.
+import { beaten } from './nerve.js';
 import { GRADES, GOODS, join, split, ware } from './goods.js';
 import { HOODS, hoodOf } from './trade.js';
 import { BLOCKS } from './turf.js';
@@ -160,7 +161,7 @@ export class Street {
     const G = this.G, s = G.sim, P = s.player; if (!this.open) return; const S = this.S, F = s.focus(); this.shop(dt); for (const h in S.heat) if ((S.heat[h] -= dt / 300) <= 0) delete S.heat[h];
     for (let i = S.orders.length - 1; i >= 0; i--) if ((S.orders[i].left -= G.jobs.cur ? 0 : dt) <= 0 && !this.met.some((m) => m.o === S.orders[i] && m.p && dist(m.p.x, m.p.z, F.x, F.z) < 14)) { S.orders.splice(i, 1); G.phoneApp?.dot(); }
     if (this.stick) this.heldUp(dt); for (const p of s.peds) {
-      if (p.got) { if (p.dead) { let n = 0; for (const id in p.got) { G.trade.put(id, p.got[id]); n += p.got[id]; } p.got = null; G.pop(`Got ${n} back`, null, 'hot'); G.audio.win(); G.store(); } else if (p.t < 1) p.t = 3; }
+      if (p.got) { if (p.dead || p.lame || p.out || p.quit) { let n = 0; for (const id in p.got) { G.trade.put(id, p.got[id]); n += p.got[id]; } p.got = null; G.pop(`Got ${n} back`, null, 'hot'); G.audio.win(); G.store(); } else if (p.t < 1) p.t = 3; }
       if (!p.buy) continue; const B = p.buy; if (B.meet) { if (p.dead || p.state === 'flee' || p.state === 'fight' || p.state === 'held' || p.role !== 'ped') { this.close(B); p.buy = null; } continue; } if (p.state !== 'buy' || p.role !== 'ped') { if (p.state !== 'buy') p.buy = null; continue; } const D = dist(p.x, p.z, P.x, P.z); B.t -= dt; if (B.t <= 0 || D > 17 || !this.calm || (G.trade.bag[B.id] || 0) < B.n) { if (D < 6 && B.t <= 0) this.say(p, 'bored'); this.leave(p); continue; }
       if (D > 1.7) { const k = 1.35 / D; p.wx = P.x + (p.x - P.x) * k; p.wz = P.z + (p.z - P.z) * k; } else { p.wx = undefined; p.h = Math.atan2(P.x - p.x, P.z - p.z); if (p.doing === 'phone') p.doing = null; }
     }
@@ -169,7 +170,7 @@ export class Street {
     if (G.trade.held > 0 && Math.hypot(P.vx, P.vz) < 5.2 && (this.next -= dt) <= 0) { this.next = rnd.range(4.5, 8) - s.rank * 0.5; if (this.buyers.filter((p) => !p.buy.meet).length || G.action()) return; const L = s.peds.filter((p) => BUYS(p) && dist(p.x, p.z, P.x, P.z) < 13 && dist(p.x, p.z, P.x, P.z) > 2 && s.inView(p.x, p.z, -1) && s.los(p.x, p.z, P.x, P.z)); if (L.length) this.come(rnd.pick(L)); }
   }
   /** somebody has a gun on you and wants the bag */
-  heldUp(dt) { const K = this.stick, G = this.G, s = G.sim, P = s.player; K.t -= dt; for (const p of K.L) if (!p.dead && !p.gone) { p.h = Math.atan2(P.x - p.x, P.z - p.z); p.aimT = 0.3; } if (P.dead || !K.L.some((p) => !p.dead && !p.gone)) { this.stick = null; return; } if (K.t <= 0 || P.car || (P.loud || 0) > s.t - 0.2 || K.L.some((p) => p.dead || p.angry || p.hp < p.hp0 - 1 || p.alert) || dist(P.x, P.z, K.L[0].x, K.L[0].z) > 9) this.fight(); }
+  heldUp(dt) { const K = this.stick, G = this.G, s = G.sim, P = s.player; K.t -= dt; for (const p of K.L) if (!p.dead && !p.gone) { p.h = Math.atan2(P.x - p.x, P.z - p.z); p.aimT = 0.3; } if (P.dead || !K.L.some((p) => !beaten(p))) { this.stick = null; return; } if (K.t <= 0 || P.car || (P.loud || 0) > s.t - 0.2 || K.L.some((p) => p.dead || p.angry || p.hp < p.hp0 - 1 || p.alert) || dist(P.x, P.z, K.L[0].x, K.L[0].z) > 9) this.fight(); }
   /** more uniforms on a street that has seen too much */
   patrol(F) { const s = this.G.sim; if (s.cheat.nocops || s.peds.some((p) => p.kind === 'beat' && !p.dead && dist(p.x, p.z, F.x, F.z) < 34)) return; for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, r = 22 + (s.wide || 0), x = F.x + Math.sin(a) * r, z = F.z + Math.cos(a) * r; if (s.hitStatic(x, z, 0.6) || s.onScreen(x, z, 1)) continue; s.freeActor(); s.addPed({ ...this.G.life.make('beat', { x, z }), star: null }); return; } }
   /** whoever ordered something stands where they said they would */

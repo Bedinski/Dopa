@@ -46,7 +46,7 @@ export class Gore {
   }
   /** somebody still standing loses a part. Returns which one, or null when they are not that hurt yet */
   maim(p, share, h = {}) {
-    if (this.k < 1) return null; const cut = p.actor.cut, n = Object.keys(cut).length; if (share > [0.62, 0.34, 0.16, 0.06, 0][n] || (p.maimT || -9) > this.fx.time - 0.22) return null; p.maimT = this.fx.time;
+    if (this.k < 1) return null; const cut = p.actor.cut, n = Object.keys(cut).length; if (share > [0.55, 0.3, 0.12, 0.05, 0][n] || (p.maimT || -9) > this.fx.time - 0.22) return null; p.maimT = this.fx.time;
     const L = order(cut).filter((q) => q !== 'head'), leg = rnd() < (n ? 0.62 : 0.3), k = L.find((q) => q.startsWith('leg') === leg) || L[0]; if (!k) return null; this.sever(p, k, h.dx || 0, h.dz || 0, 5); this.audio?.gib(p.x, p.z); return k;
   }
   /** h: how it happened { kind, dx, dz, d, crit, rage, near, exec } */
@@ -55,10 +55,11 @@ export class Gore {
     this.spray(p.x, y, p.z, 26, dx, dz, 6, 6, 0.34); this.streaks(p.x, p.z, 4, dx, dz, 5); if (this.k < 1 || k === 'fire') return;
     if (h.exec) { this.sever(p, 'head', dx, dz, 6, true); this.spray(p.x, p.y + 1.7, p.z, 46, dx, dz, 7, 8, 0.4); this.streaks(p.x, p.z, 7, dx, dz, 6, 0.4); this.audio?.gib(p.x, p.z); return; }
     if (k === 'blast') return this.apart(p, 3, dx, dz, 8, 0.12, 0.16);
-    if (k === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); return this.apart(p, h.d > 19 ? 3 : h.d > 13 ? 2 : 1, dx, dz, 7, 0.14, h.d > 19 && u < 0.5 ? 0.18 : 0); }
-    if (k === 'shotgun' && h.near) return this.apart(p, u < 0.5 ? 3 : 2, dx, dz, 7, 0.12, u < 0.5 ? 0.16 : 0);
-    if (k === 'bite') return this.apart(p, 1, dx, dz, 4); if (h.boss) return this.apart(p, 5, dx, dz, 6, 0.22, 0.4); if (h.rage) return this.apart(p, 3, dx, dz, 6, 0.12, 0.2);
-    if (k === 'fists') { if (u < 0.3) this.sever(p, 'head', dx, dz, 6); else this.chunks(p.x, y + 0.3, p.z, 5, dx, dz, 4, 0.06); } else if (h.crit) this.sever(p, 'head', dx, dz, 5, u < 0.4); else if (u < 0.7) return this.apart(p, u < 0.3 ? 2 : 1, dx, dz, 5, 0.16); else this.chunks(p.x, y, p.z, 4, dx, dz, 4, 0.1);
+    if (k === 'car') { this.streaks(p.x, p.z, 5, dx, dz, 9, 0.12); if (h.d < 17) { this.audio?.gib(p.x, p.z); return; } return this.apart(p, h.d > 24 ? 2 : 1, dx, dz, 7, 0.18, h.d > 26 && u < 0.3 ? 0.3 : 0); }
+    if (k === 'shotgun' && h.near) return this.apart(p, u < 0.3 ? 2 : 1, dx, dz, 7, 0.18, u < 0.12 ? 0.3 : 0);
+    if (k === 'bite') return this.apart(p, 1, dx, dz, 4); if (h.boss) return this.apart(p, 3, dx, dz, 6, 0.3); if (h.rage) return this.apart(p, 2, dx, dz, 6, 0.18, u < 0.25 ? 0.3 : 0);
+    // a plain bullet leaves people in one piece. Heads and limbs are for shots you took your time over, and for the heavy stuff
+    if (k === 'fists') this.chunks(p.x, y + 0.3, p.z, 5, dx, dz, 4, 0.06); else if (h.aimed === 'head' || (h.crit && u < 0.3)) this.sever(p, 'head', dx, dz, 5, u < 0.15); else if (u < 0.08) return this.apart(p, 1, dx, dz, 5); else this.chunks(p.x, y, p.z, 4, dx, dz, 4, 0.1);
     this.audio?.gib(p.x, p.z);
   }
   /** boots and tyres carry it with them */

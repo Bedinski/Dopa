@@ -13,13 +13,14 @@ export const KEYS = {
   toss: ['Throw', 'KeyG'], rage: ['Rampage', 'KeyQ'], drugs: ['Pockets', 'KeyH'], phone: ['Phone', 'Tab', 'KeyP'], bag: ['Bag', 'KeyI'], map: ['Map and settings', 'KeyM'], radio: ['Next station', 'KeyN'], near: ['Camera', 'KeyB'],
 };
 /** which key belongs to which button of the arc round a person */
-export const ARCKEY = { car: 'car', trunk: 'car', rob: 'rob', threat: 'threat', warn: 'threat', slap: 'threat', check: 'threat', grab: 'grab', ko: 'leg', leg: 'leg', snap: 'leg', hurt: 'leg', exec: 'exec', finish: 'exec', blow: 'exec', bust: 'exec', free: 'free' };
+export const ARCKEY = { car: 'car', trunk: 'car', rob: 'rob', threat: 'threat', warn: 'threat', slap: 'threat', check: 'threat', grab: 'grab', ko: 'leg', leg: 'leg', snap: 'leg', hurt: 'leg', exec: 'exec', finish: 'exec', blow: 'exec', bust: 'exec', free: 'free', spare: 'free', go: 'free' };
 export const GUNS = ['fists', 'pistol', 'smg', 'shotgun', 'launcher'];
 const NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Tab: 'Tab', Enter: 'Enter', Backspace: 'Back', CapsLock: 'Caps', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', fire: 'Click', eye: 'Right click', Backquote: '`', Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']' };
 /** the same advice for people with a mouse */
 export const HINTS = {
   move: 'WASD to walk. Aim with the mouse, click to hit or shoot.', tap: 'F takes a car. The other keys show up next to what they do.', gun: 'Click to shoot, or keep it held. The wheel changes guns.', car: 'W is gas, S is brake, A and D steer. Hold Shift to boost.', drive: 'W is gas, S is brake, A and D steer.', drift: 'Hold Space in a corner to slide. Drifts and near misses refill your boost.',
   duck: 'Containers stop bullets. Shoot, dodge with Space, move.', rage: 'Press Q: faster, harder, tougher, and free bullets for seven seconds.', flick: 'Space dodges. Do it as the red line lights up.', ankle: 'Press Space to roll free.', toss: 'Hold G to pick a spot. Let go to throw.', dope: 'Press H for your pockets. Take it, or throw it at somebody.', eyes: 'Click the part you want to hit. You will not see the others coming.',
+  point: 'Your gun is on them. Pick a key, or click again to shoot.', fists: 'Watch the arm. Step back or press Space when it swings, then hit.',
   dial: 'Click when the needle crosses the gold.', sniper: 'Sniper! Walk towards the red line to hide behind them.', street: 'People want what you carry. Stand still and press E to sell.', street2: 'Not sure about somebody? Press T to check them before you sell. Cops are bad liars.', sting: 'That was a cop. Next time press T first and listen to the answer.', stick: 'Hand it over with E, or shoot first. Drop them and you keep everything.', order: 'Somebody wants a delivery. Press Tab and open Burner.', lvl: 'Level up! Press Tab whenever you like and pick a skill.', loot: 'Loot picks itself up, and you wear the best automatically. Press I to see it.', siege: 'They will not shoot while you hold somebody. Press E to negotiate and name your price.',
 };
 const SWAP = [[/Press and hold (on )?a spot,? (then|and) let go/g, 'Hold G, aim, let go'], [/then press and hold a spot/g, 'then hold G to throw it'], [/Press and hold a spot\. Let go to throw/g, 'Hold G to aim it. Let go to throw'], [/\bTap yourself\b/g, 'Press H'], [/tap CHECK/g, 'press T'], [/Tap CHECK/g, 'Press T'], [/\bTap\b/g, 'Click'], [/\btap\b/g, 'click'], [/\btaps\b/g, 'clicks'], [/another phone/g, 'another device'], [/the other phone/g, 'the other device']];
@@ -110,7 +111,7 @@ export class PC {
   assist(I) {
     const G = this.G, s = G.sim, P = s.player, h = this.hot; s.only = false; P.hunt = null; G.hunt = G.errand = null; if (P.dead || s.locked) return; const best = () => ['smg', 'pistol', 'shotgun'].find((g) => P.guns[g] > 0);
     if (P.w !== 'fists' && !(P.guns[P.w] > 0) && !(s.rageT > 0)) { const g = best(); G.pin = null; P.w = g || 'fists'; this.showT = 2; } if (!I.fire) return;
-    if (h?.foe && P.w === 'fists' && G.pin !== 'fists' && best() && dist(P.x, P.z, h.o.x, h.o.z) > 2.6 && !(s.shy && h.o.role === 'cop')) { P.w = best(); this.showT = 2; }
+    if (h?.foe && P.w === 'fists' && G.pin !== 'fists' && best() && h.o.role !== 'ped' && dist(P.x, P.z, h.o.x, h.o.z) > 2.6 && !(s.shy && h.o.role === 'cop')) { P.w = best(); this.showT = 2; }
     if (h && s.los(P.x, P.z, h.o.x, h.o.z) && (P.w !== 'fists' || dist(P.x, P.z, h.o.x, h.o.z) < 3.2)) { P.hunt = h.o; I.auto = true; } else { s.only = true; I.cone = 0.11; }
   }
   /** the camera looks a little further the way you point */

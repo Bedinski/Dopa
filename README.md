@@ -11,7 +11,7 @@ An isometric open-world crime game for phones and computers. Plain ES modules an
 - **Levels** give a choice of one skill from three cards. Some pairs of skills unlock a combo.
 - **Friends:** each job for Lou, Vin or Dice counts towards their two favours.
 - **Rampage** charges as you land hits. One tap for seven seconds of free bullets, more damage and less pain.
-- **Guns** learn tricks as you use them: three each for the pistol, SMG and shotgun, at 20, 60 and 140 kills. Your phone's Bag tab shows the progress.
+- **Guns** learn tricks as you use them: three each for the pistol, SMG and shotgun, after 15, 45 and 100 people beaten with them. Your phone's Bag tab shows the progress.
 - **Named enemies** wear armour, fire long bursts or blow up when they drop. They have a gold ring, a health bar and better loot.
 - **Corners:** twelve of them, held by four crews. Beat the crew at the flag and the corner pays you every minute, with two of your people standing guard. Rivals try to take corners back: go there, pay to send people, or lose it.
 - **The workshop:** every car and every gun in parts. Engine, tires, brakes, armor, nitro and a plow; paint, finishes, flames, neon, spoilers and a giant donut for the roof. Barrels, magazines, sights, triggers, bullets and colors for the guns. See [Workshop](#workshop).
@@ -24,6 +24,8 @@ An isometric open-world crime game for phones and computers. Plain ES modules an
 - **The casino job:** a plan on your phone, two errands, photos from the floor, a crew that wants its cut, and three different heists in the same building: in the dark, in a stolen uniform, or with a drill. Then you still have to drive the money home.
 - **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
 - **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
+- **People fight back:** everybody has a temper. Some freeze, some run, some hide, some call the police, some swing first and a few have a gun of their own. See [Violence is a decision](#violence-is-a-decision).
+- **People come to you:** a toll on the sidewalk, a jealous boyfriend, a watch that may be real, a bet on a fist fight, a job scaring somebody. Always a line, two or three answers, and something that follows.
 - **Drugs:** seven of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch. They come cut, street, clean or pure, and at the mixing table in the loft they turn into something else. See [Chemistry](#chemistry).
 - **Daily contracts:** three a day, with something rare for doing them all.
 - **Side bets** (three small goals), **shipments** (guarded crates, purple on the map) and **Last Stand** (waves, a pick after each, walk away with the pot) fill the time between jobs.
@@ -62,13 +64,13 @@ One thumb is enough. The street itself is the button.
 |---|---|---|
 | Hold and drag anywhere | Move. You shoot back, take cover rolls when it goes badly and pick the right gun by yourself | Point where you want to go. Sharp turns drift by themselves |
 | Tap an enemy | Shoot that one until they drop | |
-| Tap a stranger | Walk up to them. Tap again to attack | |
+| Tap a stranger | Walk up to them. Tap again to threaten them: your gun points first, and shoots if you keep at it | |
 | Tap a car | Run over and get in, even if somebody is driving it | |
 | Tap the ground | Run there | |
 | Flick, either thumb | Dodge that way. Dodge as the red line lights up for a moment of slow motion | |
 | Press and hold a spot or an enemy | A ring fills. Let go to throw what you carry. Slide back onto yourself to cancel | The same, out of the window |
 | Drag a second finger, anywhere | Aim and fire by hand while you keep moving | |
-| Big button | Tap to attack the nearest target, hold to keep firing, drag to aim | Boost |
+| Big button | Tap to attack the nearest enemy, hold to keep firing, drag to aim. On a stranger the first tap only points | Boost |
 | Other buttons, only when useful | Rob, Threaten, Talk, Rampage, enter, buy | Get out, Rampage, respray, sell, bank |
 
 The camera hangs low and close behind a wide lens: you fill about 12% of the height on a computer, 13% on a phone on its side and 8% on an upright phone, and still see well up the street. In a fight it slides over, and pulls back only as far as it has to, to keep you and the nearest attackers in view and out from under your thumbs. Red marks on the edge of the screen point at the rest.
@@ -146,14 +148,14 @@ A second reputation, for how you treat people. It has two sides, and one name co
 
 | Name | Earned by | You get | Police who know you |
 | --- | --- | --- | --- |
-| Menace | 25, 100, 300 civilians and cops | Robberies pay 15 to 40% more, few people argue | Shoot in a panic, one more car |
-| Lunatic | Five kills in one breath, 2, 8, 20 times | Longer Rampage that fills faster | Run when you start one |
-| Psycho | 12, 40, 100 with your fists or as executions | Kills up close heal you | Nobody dares to cuff you at one star, then they shoot sooner |
-| Serial Killer | 10, 30, 80 nobody saw. The papers name you after your favorite way | Lose the police faster | One car fewer, and Detective Sloan |
-| Badge Collector | 15, 50, 150 cops | Dead cops leave armor or a badge | SWAT one star early |
-| Firebug | 15, 50, 150 with fire or explosions | Bigger explosions | Park far away |
-| Road Hazard | 15, 50, 150 run over | Harder rams, longer boost | Early roadblocks nobody wants to stand in |
-| Butcher | 20, 70, 200 arms and legs | More limbs | Some faint |
+| Menace | 15, 60, 180 civilians and cops | Robberies pay 15 to 40% more, few people argue | Shoot in a panic, one more car |
+| Lunatic | Five kills in one go, 2, 6, 15 times | Longer Rampage that fills faster | Run when you start one |
+| Psycho | 8, 25, 65 with your fists or as executions | Kills up close heal you | Nobody dares to cuff you at one star, then they shoot sooner |
+| Serial Killer | 6, 20, 50 nobody saw. The papers name you after your favorite way | Lose the police faster | One car fewer, and Detective Sloan |
+| Badge Collector | 8, 30, 90 cops | Dead cops leave armor or a badge | SWAT one star early |
+| Firebug | 10, 35, 100 with fire or explosions | Bigger explosions | Park far away |
+| Road Hazard | 8, 30, 90 run over | Harder rams, longer boost | Early roadblocks nobody wants to stand in |
+| Butcher | 10, 35, 100 arms and legs | More limbs | Some faint |
 | Boogeyman | Five of the names above | Nobody argues, more double hits | Nobody answers a call after dark |
 
 The good side counts gangsters, muggers and people saved. Bystanders, cops and robberies cost points, and the city can take the name back.
@@ -240,7 +242,25 @@ When somebody wants you dead and you hold a loaded gun, a blue Focus button appe
 
 It costs you the rest of the street. The map, your health, the markers and most of the sound are gone, everything around the target turns dark, you stand still, and anybody you are not looking at hurts you half as much again. The bar lasts about five seconds, shots and pain drain it, and it fills slowly by itself or a little with every head.
 
+## Violence is a decision
+
+Fights are slower than they look in most shooters of this kind, and nobody has to die in them.
+
+- **Point first.** Your gun stays away until you use it. The first press on a stranger only points it at them, and that is an event of its own: hands up, a chase, a phone call, or a gun pointed back. Then you choose: threaten, rob, kneecap, let go, or press again to shoot. Enemies get shot straight away, and automatic aim never picks a stranger.
+- **Down is not dead.** Bullets make people stagger and drop. On the ground they can be robbed, spared or finished. Fists put people to sleep, and they wake up again. Getting an enemy out of the fight pays the same as killing them.
+- **Fists.** Your first punch at a stranger is a shove. What comes back depends on them. They wind up before they swing, so step back or dodge, then hit. A raised guard stops punches but not a kick. Two at most swing at the same time. Bare hands get bare hands back unless you pick a gun yourself.
+- **Guns** need reloading: twelve shots in the pistol, thirty in the SMG, six in the shotgun. The other side reloads too, looks for cover and comes around the side.
+- **Friends and heroes** step in, two at most. Now and then a bystander with a gun decides that they have seen enough.
+- **Witnesses** have to finish the call. You have five and a half seconds to talk them out of it, or be gone. A cop who sees it needs no phone, and by the third person you shoot in a row nobody does: a dozen is worth three stars. Bad driving is only bad driving.
+- **Police on foot come in waves.** Whoever goes down holds up the next car, so there is a moment to reload, talk or run.
+- **The street remembers.** Shots empty the block for a while. Somebody you robbed may come back with friends.
+
+`src/nerve.js` holds the tempers, `src/caution.js` the first press, `src/runin.js` the people who walk up to you.
+
 ## In pieces
+
+Bullets mostly leave people whole. Limbs are for shotguns up close, explosions, fast cars, Rampage and shots you aim in Focus.
+
 
 Losing a limb takes away what that limb did, and every combination has its own way of carrying on (`src/maim.js`):
 
@@ -293,6 +313,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/hostage.js`, `src/mug.js`, `src/deal.js` | Human shields and bargaining with the police; robbing and threatening |
 | `src/custom.js`, `src/carkit.js`, `src/guns3d.js`, `src/stage.js`, `src/workshop.js` | Parts and what they do, their shapes, the showroom and its screen |
 | `src/boost.js` | Car dealers, prices and wanted cars |
+| `src/nerve.js`, `src/caution.js`, `src/runin.js` | Tempers and how people fight back; pointing before shooting; people who come up to you |
 | `src/street.js` | Customers, undercover cops, stick-ups, orders, corners that sell |
 | `src/phone.js`, `src/hunch.js`, `src/headlines.js` | The phone, bets, shares and the news |
 | `src/homes.js`, `src/realtors.js`, `src/interior.js`, `src/estate.js` | Homes: what there is, who sells it, the rooms, the market |
@@ -334,7 +355,7 @@ The game notices a mouse or a keyboard by itself. Touch a touchscreen and the th
 |---|---|---|
 | W A S D or arrows | Move. Two keys together follow the street | Gas, brake and reverse, steer |
 | Mouse | Aim. What is under the pointer is what you hit | Aim out of the window |
-| Left click | Hit or shoot, hold to keep firing | The same |
+| Left click | Hit or shoot, hold to keep firing. On a stranger the first click only points | The same |
 | Right click | Focus: slow time and pick a body part | |
 | Wheel, 1 to 5 | Change gun | The same |
 | Shift | Sprint | Boost |

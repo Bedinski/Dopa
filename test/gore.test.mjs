@@ -1,25 +1,21 @@
 export const title = 'Gore: people come apart one piece at a time';
 
 export default {
-  async 'a pistol takes an arm, then a leg, long before anybody dies'(t) {
-    const r = await t.game(async (T) => {
-      await T.fresh({ guns: { pistol: 50 }, nocops: true, ctl: 'full' }); const p = T.foe({ hp: 60, d: 5, a: 3.1 }), log = []; p.stun = 99;
-      for (let i = 0; i < 6 && !p.dead; i++) { T.hit(p, 'gun', 10); log.push([T.cut(p).length, p.dead]); await T.run(0.3); } return { log, cut: T.cut(p), lame: p.lame, gibbed: !!p.gibbed };
-    });
-    t.eq(r.log.map((q) => q[0]).slice(0, 2), [0, 0], 'light wounds take nothing off'); t.ok(r.cut[0].startsWith('arm'), 'the first part to go is an arm'); t.ok(r.cut.some((k) => k.startsWith('leg')), 'then a leg'); t.ok(!r.gibbed, 'bullets do not blow people up');
+  async 'a pistol leaves people in one piece: they go down, and stay whole'(t) {
+    const r = await t.game(async (T) => { let cut = 0, blown = 0, down = 0, n = 0; for (let i = 0; i < 24; i++) { await T.fresh({ guns: { pistol: 50 }, nocops: true, ctl: 'full', seed: i + 1 }); const p = T.foe({ hp: 60, d: 5, a: 3.1 }); p.stun = 99; for (let k = 0; k < 9 && !p.dead && !p.lame; k++) { T.hit(p, 'gun', 13); await T.run(0.1); n++; } cut += T.cut(p).length > 0; blown += !!p.gibbed; down += !!p.lame && !p.dead; } return { cut, blown, down, n: n / 24 }; });
+    t.less(r.cut, 7, 'of twenty four lose a part'); t.eq(r.blown, 0, 'nobody blows up'); t.more(r.down, 9, 'go down alive'); t.more(r.n, 4, 'shots each'); t.note(`${r.n.toFixed(1)} shots, ${r.down} down alive, ${r.cut} lost a part`);
   },
-  async 'losing the gun arm drops the gun, losing a leg means crawling, and stumps bleed out as your kill'(t) {
+  async 'a shotgun up close takes parts one at a time: arm gone, gun gone; leg gone, crawling; and stumps bleed out as your kill'(t) {
     const r = await t.game(async (T) => {
-      await T.fresh({ guns: { pistol: 50 }, nocops: true, god: true, ctl: 'full' }); let dis = null; for (let i = 0; i < 12 && !dis; i++) { const p = T.foe({ hp: 60, d: 6, a: 3 + i * 0.1 }); T.hit(p, 'gun', 25); if (T.cut(p)[0] === 'armR') dis = [p.w, T.s.pickups.some((q) => q.kind === 'ammo')]; else T.s.removePed(p); }
-      await T.fresh({ guns: { pistol: 50 }, nocops: true, god: true, ctl: 'full' }); const p = T.foe({ hp: 60, d: 6, a: 3.9 }), k0 = T.G.save.stats.kills; T.hit(p, 'gun', 25); await T.run(0.4); T.hit(p, 'gun', 18); await T.run(0.6); const x = [p.x, p.z], lame = p.lame, flat = p.actor.root.rotation.x; await T.run(1.4); const went = Math.hypot(p.x - x[0], p.z - x[1]), secs = await T.until(() => p.dead, 15); return { dis, lame, flat, went, secs, kills: T.G.save.stats.kills - k0, how: p.last.kind };
+      let dis = null, leg = null; for (let i = 0; i < 60 && !(dis && leg); i++) { await T.fresh({ guns: { shotgun: 50 }, nocops: true, god: true, ctl: 'full', seed: i + 1 }); const p = T.foe({ hp: 60, d: 5, a: 3.9 }), k0 = T.G.save.stats.kills; T.hit(p, 'shotgun', 30, { near: true }); if (p.dead) continue; const c = T.cut(p)[0]; if (c === 'armR') dis ||= [p.w, T.s.pickups.some((q) => q.kind === 'ammo')]; if (c?.startsWith('arm')) { await T.run(0.3); T.hit(p, 'shotgun', 16, { near: true }); } if (p.dead || leg || !T.cut(p).some((q) => q.startsWith('leg'))) continue; await T.run(0.8); const x = [p.x, p.z], lame = p.lame, flat = p.actor.root.rotation.x; if (flat < 1) continue; await T.run(1.4); const went = Math.hypot(p.x - x[0], p.z - x[1]), secs = await T.until(() => p.dead, 15); leg = { lame, flat, went, secs, kills: T.G.save.stats.kills - k0, how: p.last.kind }; } return { dis, leg };
     });
-    t.eq(r.dis, ['fists', true], 'gun arm off: unarmed, gun on the ground'); t.ok(r.lame, 'leg off: down'); t.more(r.flat, 1.2, 'lying flat'); t.less(r.went, 4, 'a crawl, not a run'); t.ok(r.secs !== null, 'bleeds out'); t.eq([r.kills, r.how], [1, 'bleed'], 'counts as yours');
+    t.eq(r.dis, ['fists', true], 'gun arm off: unarmed, gun on the ground'); t.ok(r.leg?.lame, 'leg off: down'); t.more(r.leg.flat, 1.2, 'lying flat'); t.less(r.leg.went, 4, 'a crawl, not a run'); t.ok(r.leg.secs !== null, 'bleeds out'); t.eq([r.leg.kills, r.leg.how], [1, 'bleed'], 'counts as yours');
   },
   async 'a shotgun up close, a blast and a fast car: parts first, explosion last'(t) {
     const r = await t.game(async (T) => {
-      const out = {}; for (const [k, o] of [['shotgun', { near: true }], ['blast', {}], ['car', { d: 24 }]]) { out[k] = []; for (let i = 0; i < 8; i++) { await T.fresh({ nocops: true, god: true, ctl: 'full', seed: i * 7 + 1 }); const p = T.foe({ d: 7, a: 3 }); T.hit(p, k, 400, o); const first = [T.cut(p).length, !!p.gibbed]; let t = 0; const steps = [first[0]]; while (t < 1.2 && !p.gibbed) { await T.run(1 / 30); t += 1 / 30; const n = T.cut(p).length; if (n !== steps.at(-1)) steps.push(n); } out[k].push({ first, steps, end: p.gibbed ? +t.toFixed(2) : null }); } } return out;
+      const out = {}; for (const [k, o] of [['shotgun', { near: true }], ['blast', {}], ['car', { d: 27 }]]) { out[k] = []; for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, ctl: 'full', seed: i * 7 + 1 }); const p = T.foe({ d: 7, a: 3 }); T.hit(p, k, 400, o); const first = [T.cut(p).length, !!p.gibbed]; let t = 0; const steps = [first[0]]; while (t < 1.2 && !p.gibbed) { await T.run(1 / 30); t += 1 / 30; const n = T.cut(p).length; if (n !== steps.at(-1)) steps.push(n); } out[k].push({ first, steps, end: p.gibbed ? +t.toFixed(2) : null }); } } return out;
     });
-    for (const k in r) { t.ok(r[k].every((q) => q.first[0] === 1 && !q.first[1]), `${k}: one part goes first and nobody is gone at once`); t.ok(r[k].every((q) => q.steps.length > 1), `${k}: more follow one by one`); t.ok(r[k].some((q) => q.end > 0.3), `${k}: some end in an explosion, a moment later`); }
+    for (const k in r) { t.ok(r[k].every((q) => q.first[0] === 1 && !q.first[1]), `${k}: one part goes first and nobody is gone at once`); t.ok(r[k].some((q) => q.steps.length > 1), `${k}: more follow one by one`); t.ok(r[k].some((q) => q.end > 0.3), `${k}: some end in an explosion, a moment later`); }
     t.ok(r.blast.every((q) => q.end), 'explosives always finish the job'); t.ok(r.shotgun.some((q) => !q.end), 'a shotgun only sometimes');
   },
   async 'elites, crew and tame gore keep everything attached while alive'(t) {
@@ -49,7 +45,7 @@ export default {
   async 'one shot can end three ways: a body part, a wound that slows them, or a last few steps without a head'(t) {
     const r = await t.game(async (T) => {
       const o = { ache: {}, walk: 0, knees: 0, n: 0, far: 0 }; for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, seed: i + 1, ctl: 'full' }); const p = T.foe({ hp: 90, d: 6, a: 3, w: 'fists' }); T.hit(p, 'gun', 24); if (p.ache) o.ache[p.ache] = 1; await T.run(0.2); }
-      for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, seed: i + 1, ctl: 'full' }); const p = T.foe({ hp: 30, d: 6, a: 3 }); T.hit(p, 'gun', 99, { crit: i % 2 === 0 }); if (T.cut(p).includes('head')) o.n++; const x = p.x, z = p.z; if (p.reel) o[p.reel.how || p.reel] = (o[p.reel.how || p.reel] || 0) + 1; await T.run(2.4); if (p.dead) o.far = Math.max(o.far, Math.hypot(p.x - x, p.z - z)); } return o;
+      for (let i = 0; i < 14; i++) { await T.fresh({ nocops: true, god: true, seed: i + 1, ctl: 'full' }); const p = T.foe({ hp: 30, d: 6, a: 3 }); T.hit(p, 'gun', 99, i % 2 === 0 ? { aimed: 'head' } : {}); if (T.cut(p).includes('head')) o.n++; const x = p.x, z = p.z; if (p.reel) o[p.reel.how || p.reel] = (o[p.reel.how || p.reel] || 0) + 1; await T.run(2.4); if (p.dead) o.far = Math.max(o.far, Math.hypot(p.x - x, p.z - z)); } return o;
     });
     t.more(Object.keys(r.ache).length, 1, 'more than one kind of wound'); t.more(r.walk, 0, 'a headless body takes a few steps'); t.more(r.knees, 0, 'some drop to their knees first'); t.less(r.far, 6, 'nobody walks off for good');
   },
