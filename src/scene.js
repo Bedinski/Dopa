@@ -42,7 +42,7 @@ export class Scene {
   /* ---------- the set ---------- */
   light(k) { const L = LIGHT[k] || LIGHT.day; this.mood = L; this.key.color.set(L[0]); this.hemi.color.set(L[1]); this.hemi.groundColor.set(L[2]); this.rims[0].color.set(L[3]); this.rims[1].color.set(L[4]); this.key.intensity = k === 'day' ? 3.1 : k === 'night' || k === 'club' || k === 'wreck' ? 4.3 : 3.3; this.hemi.intensity = k === 'day' ? 1.1 : k === 'night' || k === 'club' ? 1.35 : 0.95; this.rims[0].intensity = k === 'day' ? 1.8 : 3; this.rims[1].intensity = k === 'day' ? 1.5 : 2.4; }
   /** put people on their marks: `you` faces +z, `me` faces back */
-  async star(slot, id) { if (this.stars[slot]?.id === id) return this.stars[slot]; const C = hasCast(id) || await Promise.race([getCast(id), wait(6000)]).catch(() => null); if (!C) return null; this.stars[slot]?.dispose(); const S = this.stars[slot] = new Star(C); S.root.rotation.y = slot === 'me' ? Math.PI : 0; S.root.position.z = slot === 'me' ? 1.2 : 0; S.root.visible = false; this.scene.add(S.root); return S; }
+  async star(slot, id, most = 6000) { if (this.stars[slot]?.id === id) return this.stars[slot]; const C = hasCast(id) || await Promise.race([getCast(id), wait(most)]).catch(() => null); if (!C) return null; this.stars[slot]?.dispose(); const S = this.stars[slot] = new Star(C); S.root.rotation.y = slot === 'me' ? Math.PI : 0; S.root.position.z = slot === 'me' ? 1.2 : 0; S.root.visible = false; this.scene.add(S.root); return S; }
   /** point the camera at someone */
   shot(slot, kind = 'close', pic) {
     const S = this.stars[slot]; if (!S) { this.on = false; return; } for (const k in this.stars) this.stars[k].root.visible = k === slot; const P = this.pics[pic || slot]; if (P?.map) { this.back.visible = true; this.back.material.map = P.map; this.back.material.color.setScalar(P.k); this.back.material.needsUpdate = true; this.pic = P; if (P.env) { this.scene.environment = P.env; this.scene.environmentIntensity = 0.5; } } else this.back.visible = false;
@@ -80,9 +80,15 @@ export class Talk {
   constructor(G) { this.G = G; this.S = G.scene; this.ui = G.ui; this.skip = false; this.kind = null; }
   /** o: {who: 'lou' or any cast id, name, npc, place: 'noodle'|'club'|'chop'|null, me} */
   async open(o) {
-    const G = this.G, S = this.S, P = G.sim.player; this.o = o; G.mode('cine'); G.ui.cine(true); G.audio.ui(); G.zoom = o.npc ? { x: (o.npc.x + P.x) / 2, z: (o.npc.z + P.z) / 2 } : null; const t0 = performance.now(); let ok = false; try { if (G.fast) throw 0; const [a, b] = await Promise.all([o.who ? S.star('you', o.who) : 1, S.star('me', 'hero')]); ok = !!(a && b); } catch { ok = false; }
-    if (!G.fast) await wait(Math.max(0, (o.npc ? 520 : 0) - (performance.now() - t0))); this.live = ok; if (ok) { if (o.tint) S.stars.you.tint(o.tint); S.stars.you.soft = o.soft; } if (ok) { this.set(o); { const W = G.threads.W, L = G.threads.look(); if (W.fit !== 'hero' || W.c.hero) S.stars.me.dye(W.fit === 'muscle' ? 0xf4f0e6 : L.top, L.pants); } S.stars.me.blood(P.actor.bld.value > 0.15 ? clamp(P.actor.bld.value * 1.2, 0.3, 1) : 0); } return this;
+    const G = this.G, S = this.S, P = G.sim.player; this.o = o; G.mode('cine'); G.ui.cine(true); G.audio.ui(); G.zoom = o.npc ? { x: (o.npc.x + P.x) / 2, z: (o.npc.z + P.z) / 2 } : null; const t0 = performance.now(); let ok = false; try { if (G.fast) throw 0; const [a, b] = await Promise.all([o.who ? S.star('you', o.who, 2600) : 1, S.star('me', 'hero', 2600)]); ok = !!(a && b); } catch { ok = false; }
+    if (!G.fast) await wait(Math.max(0, (o.npc ? 520 : 0) - (performance.now() - t0))); this.live = false; if (ok) this.light(o); return this;
   }
+  /** both of them are there: from here on it is a close-up */
+  light(o) {
+    const G = this.G, S = this.S, P = G.sim.player; this.live = true; this.last = null; if (S.stars.you && o.who) { if (o.tint) S.stars.you.tint(o.tint); S.stars.you.soft = o.soft; } this.set(o); { const W = G.threads.W, L = G.threads.look(); if (W.fit !== 'hero' || W.c.hero) S.stars.me.dye(W.fit === 'muscle' ? 0xf4f0e6 : L.top, L.pants); } S.stars.me.blood(P.actor.bld.value > 0.15 ? clamp(P.actor.bld.value * 1.2, 0.3, 1) : 0);
+  }
+  /** a slow connection: the picture arrives in the middle of the talk and takes over */
+  async late() { const o = this.o; if (this.live || this.G.fast || !o.who || !hasCast(o.who) || !hasCast('hero')) return; const [a, b] = await Promise.all([this.S.star('you', o.who), this.S.star('me', 'hero')]).catch(() => []); if (a && b && this.G.m === 'cine') this.light(o); }
   /** the Skip button: jump to the next decision, or the end */
   hurry() { this.skip = true; this.ui.say1?.(true); }
   /** photograph both directions of the conversation */
@@ -92,7 +98,7 @@ export class Talk {
   }
   /** say a line. who: 'you' | 'me'. o: {mood, pose, shot} */
   async say(who, text, o = {}) {
-    if (this.skip) { if (who === 'you') this.missed = text; return; } this.missed = null; const S = this.S, st = S.stars[who], name = who === 'me' ? 'You' : this.o.name; S.ask = false; if (this.live && st) { st.mood = o.mood || 'flat'; st.pose = o.pose || (o.keep ? st.pose : 'stand'); const k = o.shot || (this.last === who ? rnd.pick(['close', 'mid']) : 'mid'); if (!o.still && (this.last !== who || o.shot || this.n > 1)) { S.shot(who, k, o.pic); this.n = 0; } this.n = (this.n || 0) + 1; this.last = who; st.speak(0.35 + text.length * 0.042); } await this.ui.line(name, text, who === 'me' ? '#f5bd2b' : this.o.c || '#fff', this.live ? null : this.o.face || this.ui.faces[this.o.who]); if (st) st.talkT = 0;
+    if (this.skip) { if (who === 'you') this.missed = text; return; } this.missed = null; if (!this.live) await this.late(); const S = this.S, st = S.stars[who], name = who === 'me' ? 'You' : this.o.name; S.ask = false; if (this.live && st) { st.mood = o.mood || 'flat'; st.pose = o.pose || (o.keep ? st.pose : 'stand'); const k = o.shot || (this.last === who ? rnd.pick(['close', 'mid']) : 'mid'); if (!o.still && (this.last !== who || o.shot || this.n > 1)) { S.shot(who, k, o.pic); this.n = 0; } this.n = (this.n || 0) + 1; this.last = who; st.speak(0.35 + text.length * 0.042); } await this.ui.line(name, text, who === 'me' ? '#f5bd2b' : this.o.c || '#fff', this.live ? null : this.o.face || this.ui.faces[this.o.who]); if (st) st.talkT = 0;
   }
   /** opts: [{t, tag, no, go}] go returns nothing, or 'again' to ask once more */
   async ask(opts, o = {}) {
