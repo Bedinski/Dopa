@@ -25,6 +25,7 @@ An isometric open-world crime game for phones and computers. Plain ES modules an
 - **Hostages:** grab anybody, cops included. They stop bullets, they have pockets, and the police will bargain: cash, a car, drugs or a way out. Free somebody to look reasonable, hurt somebody to raise the price.
 - **Robbing people:** a warning shot, a kneecap, or the end of the conversation. Each changes what they give up and who hears about it.
 - **People fight back:** everybody has a temper. Some freeze, some run, some hide, some call the police, some swing first and a few have a gun of their own. See [Violence is a decision](#violence-is-a-decision).
+- **Dating:** eight women with a story of their own and everybody else in the city. Flirting, numbers, texts, eight kinds of dates, presents, a girlfriend who rides along, and trouble if you want two. See [Dating](#dating).
 - **People come to you:** a toll on the sidewalk, a jealous boyfriend, a watch that may be real, a bet on a fist fight, a job scaring somebody. Always a line, two or three answers, and something that follows.
 - **Drugs:** seven of them, each with an upside, a downside and a comedown. Take them, or throw them at people and watch. They come cut, street, clean or pure, and at the mixing table in the loft they turn into something else. See [Chemistry](#chemistry).
 - **Daily contracts:** three a day, with something rare for doing them all.
@@ -170,6 +171,21 @@ The good side counts gangsters, muggers and people saved. Bystanders, cops and r
 The police only change how they work after three chases. Then a yellow **Boo!** next to a cop sends him running, Detective Sloan may walk up for a talk, and a records clerk can lose your file for money. Muggings happen around you for anybody to stop, and somebody out there copies your act.
 
 `src/fame.js` has the names and numbers, `src/infamy.js` plays them out.
+
+## Dating
+
+There are a lot of women in this city and any of them can like you. Everybody is an adult with a job and a temper of her own.
+
+- **Meeting somebody:** eight women have a story and a favourite place, from a getaway driver at the docks to a singer at the club. Your phone shows where they are, and when things are quiet one of them walks up to you. Any woman on the street can be flirted with too: pick a line, read her mood, get the number or get laughed at. Or swipe on **Smolder**.
+- **Texts:** they write to you. Three answers, one tap.
+- **Dates:** dinner, dancing, a night drive, the beach, the casino, target practice, robbing a store together, or a movie at your place. Each is a talk with a small one-thumb game in the middle, and everybody likes something else. Presents work if you remember what she said.
+- **Getting closer:** just met, flirting, dating, girlfriend, ride or die. Every step asks for something: a kiss, the question, a favor. The favor is a job of its own.
+- **What it does for you:** each one is good at something, and closer is stronger. Faster cars, cheaper doctors, less heat, better loot. Your girlfriend counts in full, whoever you see besides her a little.
+- **Out together:** she walks with you, rides along, talks back, and fights if she is the type. She never dies: she goes down, and you help her up. Do ugly things in front of the wrong one and she goes home.
+- **Home:** a night at your place ends at the bedroom door and picks up over coffee. You wake up healed and stronger for ten minutes. Ride or die can move in, leave you money, and get you out of jail once in a while.
+- **Trouble:** see two at once and it may get out. Own up, lie, or ask for something open, and hope she is the type. Exes come back for something they love.
+
+`src/women.js` is who they are, `src/lovetalk.js` what a temper sounds like, `src/love.js` runs it, `src/dates.js` plays the scenes, `src/favors.js` holds the favors and `src/smolder.js` is the app.
 
 ## Homes
 
@@ -318,6 +334,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/phone.js`, `src/hunch.js`, `src/headlines.js` | The phone, bets, shares and the news |
 | `src/homes.js`, `src/realtors.js`, `src/interior.js`, `src/estate.js` | Homes: what there is, who sells it, the rooms, the market |
 | `src/clothes.js`, `src/threads.js`, `src/motors.js`, `src/firms.js`, `src/biz.js`, `src/hall.js` | Clothes, new cars, businesses, and the rooms they are in |
+| `src/women.js`, `src/lovetalk.js`, `src/love.js`, `src/dates.js`, `src/favors.js`, `src/smolder.js` | The women, their lines, dating, the dates, their favors, the app |
 | `src/goods.js`, `src/lab.js` | Grades, effects, reactions and prices; the mixing table |
 | `src/drugs.js` | What each drug does, to you and to them |
 | `src/trip.js` | Seven other cities: colors, faces, plants, gold, the toad |

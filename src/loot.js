@@ -6,6 +6,7 @@ import { wearing } from './clothes.js';
 import { FRONTS } from './firms.js';
 import { creed } from './respect.js';
 import { perks } from './fame.js';
+import { perks as loved } from './women.js';
 
 export * from './gear.js';
 
@@ -43,7 +44,7 @@ const GUN = { dmg: 0, rate: 0, crit: 0, heal: 0, pop: 0, burn: 0, zap: 0, limb: 
 /** everything worn and learned, folded into the numbers the simulation reads. u: the legends you have on */
 export function build(save, temp) {
   const B = { dmg: 0, rate: 0, crit: 0, eye: 0, hp: 0, heal: 0, fist: 0, speed: 0, roll: 0, magnet: 0, luck: 0, cash: 0, nitro: 0, ram: 0, boom: 0, evade: 0, crew: 0, ammo: 0, armor: 0, xp: 0, shy: 0, deal: 0, rep: 0, rob: 0, turf: 0, biz: 0, regen: 0, thorns: 0, redmist: 0, executioner: 0, getaway: 0, warlord: 0, wrecker: 0, dread: 0, frenzy: 0, fury: 0, gut: 0, trophy: 0, chop: 0, gun: {}, trick: {}, u: {} };
-  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; { const C = creed(save); for (const k in C) B[k] += C[k]; const N = perks(save); for (const k in N) B[k] += N[k]; const W = wearing(save); for (const k in W) B[k] += W[k]; for (const f in save.fronts || {}) for (const k in FRONTS[f]?.b || {}) B[k] += FRONTS[f].b[k]; } B.hp += Math.min(20, save.biz?.gain || 0);
+  for (const k in save.skills) B[k] += save.skills[k]; for (const k in temp || {}) B[k] += temp[k]; { const C = creed(save); for (const k in C) B[k] += C[k]; const N = perks(save); for (const k in N) B[k] += N[k]; const H = loved(save); for (const k in H) B[k] += H[k]; const W = wearing(save); for (const k in W) B[k] += W[k]; for (const f in save.fronts || {}) for (const k in FRONTS[f]?.b || {}) B[k] += FRONTS[f].b[k]; } B.hp += Math.min(20, save.biz?.gain || 0);
   for (const s in save.gear) { const i = save.gear[s]; if (!i || !SLOTS[s]) continue; const m = mods(i); if (legend(i)) B.u[i.u] = true; if (SLOTS[s].gun) B.gun[s] = { ...GUN, ...m }; else for (const q in m) B[q] += m[q]; }
   for (const k in save.mods || {}) { const m = gunMods(k, save.mods[k]), g = B.gun[k] ||= { ...GUN }; for (const q in m) g[q] += m[q]; }
   if (B.chop) for (const k in TRICKS) (B.gun[k] ||= { ...GUN }).limb += B.chop * (k === 'pistol' ? 1 : 0.5);

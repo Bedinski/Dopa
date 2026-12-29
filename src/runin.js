@@ -23,6 +23,7 @@ export const MEET = {
   payback: { who: () => false, n: 1, gate: (G) => !!G.runin.grudge && G.sim.t > G.runin.grudge.t, opts: [['give', 'Pay back', 'rob'], ['fight', 'Fight', 'fists', 'ex'], ['scare', 'Scare', 'threat']] },
   chat: { talk: true, opts: [['ask', 'Ask around', 'threat'], ['nice', 'Be nice', 'ok'], ['insult', 'Insult', 'no', 'ex']] },
 };
+ARC.chat_flirt = ['Flirt', 'mercy', 'fl']; ARCKEY.chat_flirt = KEY[1];
 for (const id in MEET) MEET[id].opts.forEach(([o, label, icon, cls], i) => { ARC[`${id}_${o}`] = [label, icon, cls || 'th']; ARCKEY[`${id}_${o}`] = KEY[i]; });
 
 export class Runin {
@@ -50,12 +51,12 @@ export class Runin {
   /** talk to anybody on the street: the yellow button starts it */
   talk(p) { const P = this.G.sim.player; if (this.cur || !this.can(p)) return false; const E = this.start('chat', p); if (!E) return false; P.h = Math.atan2(p.x - P.x, p.z - P.z); E.on = true; E.opts = this.answers(E); p.wx = undefined; p.talked = this.G.life.t + 25; p.actor.play('wave'); p.waveT = 0.8; return true; }
   can(p) { return !!p && p.role === 'ped' && ['walk', 'idle', 'chat'].includes(p.state) && !p.deal && !p.robbed && !p.angry && !p.stirred && !p.high && !p.shop && !p.keep && !p.buy && !(p.talked > this.G.life.t) && !['beat', 'thug', 'jogger'].includes(p.kind); }
-  answers(E) { return E.D.opts.map(([o]) => `${E.id}_${o}`); }
+  answers(E) { const L = E.D.opts.map(([o]) => `${E.id}_${o}`); if (E.id === 'chat' && this.G.love.lady(E.p)) L[1] = 'chat_flirt'; return L; }
 
   /* ---------- the buttons ---------- */
   arc() { const E = this.cur; return E?.on ? E.opts : null; }
   act(k) {
-    const E = this.cur, G = this.G; if (!E?.on || !E.opts.includes(k)) return false; const o = k.slice(E.id.length + 1), p = E.p, P = G.sim.player; E.on = false; E.opts = []; E.t = 0; E.done = true; P.h = Math.atan2(p.x - P.x, p.z - P.z); this.me(RUNIN[E.id].me[o]); G.audio.click();
+    const E = this.cur, G = this.G; if (!E?.on || !E.opts.includes(k)) return false; const o = k.slice(E.id.length + 1), p = E.p; if (o === 'flirt') { G.audio.click(); this.end(); G.love.dates.flirt(p); return true; } const P = G.sim.player; E.on = false; E.opts = []; E.t = 0; E.done = true; P.h = Math.atan2(p.x - P.x, p.z - P.z); this.me(RUNIN[E.id].me[o]); G.audio.click();
     G.life.after(o === 'shove' ? 0.25 : 1.05, () => { if (this.cur === E && !p.dead && !p.gone && p.state === 'meet') this[`${E.id}_${o}`](p, E, RUNIN[E.id]); }); return true;
   }
   /** let everybody go back to what they were doing */

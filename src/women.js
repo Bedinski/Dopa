@@ -36,7 +36,7 @@ export const WOMEN = {
   },
   imani: {
     n: 'Imani Cole', s: 'Imani', age: 38, job: 'ER doctor', bio: 'Night shift. Has probably had her hands in somebody you shot.', c: '#4fd6c4', type: 'sharp', jeal: 1, need: 1, hair: 'bun', w: null,
-    look: { skin: 0x70452c, hair: 0x17100d, dress: 0x1f6a72, sea: 0xf4f0e6 }, at: { s: 'pharma', dx: 5, dz: 2 }, hrs: [0, 24], love: ['eat', 'beach'], hate: 'shoot', gift: 'whiskey', nogift: 'knife',
+    look: { skin: 0x70452c, hair: 0x17100d, dress: 0x1f6a72, sea: 0xf4f0e6 }, at: { s: 'pharm', dx: 5, dz: 2 }, hrs: [0, 24], love: ['eat', 'beach'], hate: 'shoot', gift: 'whiskey', nogift: 'knife',
     perk: { n: 'House calls', sub: 'More health, and you heal faster', b: { hp: 7, heal: 0.6 } },
     meet: ['cold: You are bleeding on my break.', 'me: It is not all mine.', 'tired: It never is. Sit. I am a doctor, I cannot help it.', [['Do you do this for everybody?', 4, 'smirk: Only the ones who ruin my shoes.'], ['Marry me.', 3, 'laugh: Buy me a sandwich first. I have been awake since Tuesday.'], ['I do not need a doctor.', 0, 'cold: That is what they all say. Then they fall over.']], 'think: I sewed up nine men this week who all "walked into a door". Is that you? Are you the door?', 'smirk: Imani. Call me before you get shot next time. It saves us both an hour.'],
     tales: [
@@ -185,6 +185,6 @@ export function wears(W, where) { const k = W.look.skin, d = where === 'sea' ? W
 
 /** what the women in your life do for you: a little while dating, more when she is yours, most when she would die for you */
 export function perks(save) {
-  const o = {}, S = save.love; if (!S?.w) return o; for (const id in S.w) { const w = S.w[id], W = woman(id); if (!W || w.x || w.t < 2 || w.m < 30) continue; const k = w.t >= 4 ? 3 : S.gf === id ? 2 : 1; for (const q in W.perk.b) o[q] = Math.round(((o[q] || 0) + W.perk.b[q] * k) * 1000) / 1000; } for (const q in o) o[q] = Math.min(o[q], CAP[q] ?? 0.3); return o;
+  const o = {}, S = save.love; if (!S?.w) return o; for (const id in S.w) { const w = S.w[id], W = woman(id); if (!W || w.x || w.t < 2 || w.m < 30) continue; const k = w.t >= 4 ? 3 : S.gf === id ? 2 : 1; for (const q in W.perk.b) o[q] = Math.round(((o[q] || 0) + W.perk.b[q] * k) * 1000) / 1000; } if (S.rest) { o.hp = (o.hp || 0) + 12; o.heal = (o.heal || 0) + 0.8; } for (const q in o) o[q] = Math.min(o[q], CAP[q] ?? 0.3); return o;
 }
 const CAP = { hp: 30, heal: 2.4, evade: 0.2, shy: 0.2, nitro: 0.3, luck: 0.2, cash: 0.15, armor: 0.1, speed: 0.1 };

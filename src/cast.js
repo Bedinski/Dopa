@@ -75,7 +75,7 @@ export class Star {
   }
   speak(secs) { this.talkT = secs; this.gesT = 0; }
   update(dt) {
-    const f = this.f, B = this.bones, t = (this.t += dt), M = FACE[this.mood] || FACE.flat, talk = this.talkT > 0; this.talkT -= dt; const W = { ...M };
+    const f = this.f, B = this.bones, t = (this.t += dt), M = (this.soft && SOFT[this.mood]) || FACE[this.mood] || FACE.flat, talk = this.talkT > 0; this.talkT -= dt; const W = { ...M };
     if (talk) { const s = Math.sin(t * 17) * 0.5 + Math.sin(t * 11.3 + 1) * 0.35 + Math.sin(t * 29) * 0.2, v = clamp(s * 0.55 + 0.32, 0, 1); W.open = (W.open || 0) + v * 0.42; W.oo = (W.oo || 0) + clamp(Math.sin(t * 7.1) - 0.45, 0, 1) * 0.7; W.ee = (W.ee || 0) + clamp(Math.sin(t * 5.3 + 2) - 0.4, 0, 1) * 0.5; W.browUp = (W.browUp || 0) + clamp(Math.sin(t * 1.9) - 0.6, 0, 1) * 0.9; }
     this.blink -= dt; let bl = 0; if (this.blink < 0) { bl = 1; if (this.blink < -0.11) this.blink = rnd.range(1.6, 5); }
     for (const k in f) f[k] = damp(f[k], k === 'blink' ? 0 : clamp(W[k] || 0, 0, 1.2), k === 'open' || k === 'oo' || k === 'ee' ? 24 : 7, dt); f.blink = damp(this.bl || 0, Math.max(bl, W.blink || 0), 38, dt); this.bl = f.blink;
@@ -93,8 +93,10 @@ export class Star {
 // [upper arm x y z, forearm x y z, shoulder lift, hand x y z] in the shared upright frame
 const POSE = { stand: [[0.03, 0, 0.02, -0.22, 0, 0], [0.03, 0, 0.02, -0.22, 0, 0]], hips: [[0.25, 0, 0.55, -0.35, 0.3, -1.25], [0.25, 0, 0.55, -0.35, 0.3, -1.25]], hip: [[0.25, 0, 0.55, -0.35, 0.3, -1.25], [0.03, 0, 0.02, -0.3, 0, 0]], cross: [[-0.5, 0, 0.1, -1.25, -0.95, 0], [-0.42, 0, 0.1, -1.35, -0.95, 0]], up: [[-1.2, 0, 0.75, -1.35, 0, 0.1, 0.1], [-1.2, 0, 0.75, -1.35, 0, 0.1, 0.1]],
   // his hands at her waist, her arms round his neck
-  waist: [[-0.75, 0, 0.3, -0.7, -1.25, 0], [-0.68, 0, 0.3, -0.8, -1.3, 0]], neck: [[-1.62, 0, 0.2, 0.02, -0.72, 0, 0.16], [-1.66, 0, 0.2, 0, -0.78, 0, 0.16]] };
+  waist: [[-0.75, 0, 0.3, -0.7, -1.25, 0], [-0.68, 0, 0.3, -0.8, -1.3, 0]], neck: [[-1.5, -0.6, 0.3, -1, -0.7, 0, 0.16], [-1.54, -0.6, 0.3, -0.96, -0.76, 0, 0.16]] };
 const GES = [null, [[-0.35, 0, 0.12, -1.15, 0.25, 0, 0, 0, 0, 0], null], [null, [-0.35, 0, 0.12, -1.2, 0.2, 0, 0, 0, 0, 0]], [[-0.3, 0, 0.2, -1.0, 0.45, 0.1], [-0.3, 0, 0.2, -1.0, 0.45, 0.1]], [null, [-0.5, 0, 0.06, -1.45, -0.1, 0]]];
+/** the same feelings on somebody who likes you: real smiles, open eyes */
+const SOFT = { warm: { smile: 0.88, browUp: 0.3, squint: 0.05 }, laugh: { smile: 1, open: 0.2, browUp: 0.4, squint: 0.22, head: [-0.1, 0, 0.05] }, flirt: { smile: 0.72, cock: 0.4, blink: 0.12, browUp: 0.05, head: [0.05, 0, 0.13] }, smirk: { smile: 0.58, cock: 0.5, squint: 0.08, head: [0.03, 0, 0.09] }, think: { smile: 0.16, cock: 0.4, squint: 0.12, head: [-0.05, 0.12, 0.05] }, dreamy: { blink: 0.3, smile: 0.62, browUp: 0.1 }, melt: { blink: 1, smile: 0.6 }, tired: { blink: 0.26, smile: 0.2, worry: 0.25, head: [0.07, 0, 0.03] } };
 /** resting faces. head: tilt down, turn, tip */
 export const FACE = {
   flat: {}, warm: { smile: 0.42, squint: 0.15, browUp: 0.1 }, laugh: { smile: 0.62, open: 0.2, squint: 0.5, browUp: 0.3, head: [-0.12, 0, 0.05] }, smirk: { smile: 0.32, cock: 0.55, squint: 0.2, head: [0.03, 0, 0.09] }, cold: { browDown: 0.45, squint: 0.4, frown: 0.12, head: [0.07, 0, 0] }, angry: { browDown: 1, squint: 0.45, snarl: 0.45, frown: 0.25, lean: 0.06, head: [0.1, 0, 0] },
