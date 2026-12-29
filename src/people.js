@@ -57,10 +57,15 @@ export function streetStyle(kind, night) { const k = night && 'BMD'.includes(kin
 export const PED_OUTFITS = ['tee', 'tee', 'cap', 'beanie', 'hoodie', 'jacket', 'elder', 'bob', 'bob', 'dress', 'dress', 'bun'];
 
 /* extras in metres, bind pose: head joint at (0,1.59,-.03), face towards +z, crown at 1.85 */
+// a night out and a day at the beach, once for every way of wearing your hair. These are only built when somebody first puts one on
+export const HAIRS = ['long', 'pony', 'bun', 'bobcut', 'crop', 'afro', 'braid'], LATE = {};
+for (const h of HAIRS) { const b = [A + 'Head~', A + 'Body', A + 'Legs', A + 'Feet']; LATE['gown_' + h] = [b, [h, 'gown', 'drops']]; LATE['wrap_' + h] = [b, [h, 'bikini', 'sarong', 'shades']]; }
 function extra(name, low) {
   const g = [], add = (geo, ch, bone, x, y, z, rx = 0, rz = 0) => { geo = geo.index ? geo.toNonIndexed() : geo; if (rx) geo.rotateX(rx); if (rz) geo.rotateZ(rz); geo.translate(x, y, z); g.push([geo, CH[ch], bone]); };
   const S = (r, a = 0, b = Math.PI) => new THREE.SphereGeometry(r, low ? 7 : 12, low ? 4 : 8, 0, Math.PI * 2, a, b), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const dome = (r, h, ch, y) => { const s = S(r, 0, Math.PI * 0.52); s.scale(0.92, h / r, 1.12); add(s, ch, 'Head', 0, y, -0.035); };
+  /* cloth from rows of [height, from angle, to angle, half width, half depth, how much the far edge is lifted] */
+  const sheet = (rows, n, flip) => { const p = [], v = (r, k) => { const [y, a0, a1, rx, rz, up = 0] = r, a = a0 + (a1 - a0) * k; return [Math.sin(a) * rx, y + up * k * k * k, Math.cos(a) * rz]; }; for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < n; k++) { const a = v(rows[i], k / n), b = v(rows[i], (k + 1) / n), c = v(rows[i + 1], (k + 1) / n), d = v(rows[i + 1], k / n); p.push(...a, ...(flip ? c : b), ...(flip ? b : c), ...a, ...(flip ? d : c), ...(flip ? c : d)); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.computeVertexNormals(); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); return q; }, n = low ? 5 : 9;
   switch (name) {
     case 'cap': dome(0.142, 0.15, 'hat', 1.735); { const c = new THREE.CylinderGeometry(0.12, 0.13, 0.018, 14, 1, false, -Math.PI / 2, Math.PI); c.scale(0.95, 1, 1.1); add(c, 'hat', 'Head', 0, 1.742, 0.1, 0.12); } break;
     case 'beanie': dome(0.145, 0.16, 'hat', 1.725); { const t = new THREE.TorusGeometry(0.133, 0.022, 6, 18); t.rotateX(Math.PI / 2); t.scale(0.95, 1.2, 1.15); add(t, 'hat', 'Head', 0, 1.735, -0.035); } break;
@@ -70,6 +75,18 @@ function extra(name, low) {
     case 'shades': add(B(0.165, 0.042, 0.03), 'eye', 'Head', 0, 1.715, 0.095); break;
     case 'long': { const b = S(0.14); b.scale(1.0, 1.45, 0.85); add(b, 'hair', 'Head', 0, 1.655, -0.085); const t = S(0.135, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.1); add(t, 'hair', 'Head', 0, 1.745, -0.035); } break;
     case 'bun': add(S(0.075), 'hair', 'Head', 0, 1.9, -0.09); { const t = S(0.137, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); } break;
+    case 'pony': { const t = S(0.137, 0, Math.PI * 0.55); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); add(S(0.04), 'hair', 'Head', 0, 1.8, -0.19); for (let i = 0; i < 5; i++) { const s = S(0.056 - i * 0.004); s.scale(0.9, 1.35, 0.8); add(s, 'hair', 'Head', 0, 1.74 - i * 0.085, -0.225 + i * 0.012); } } break;
+    case 'bobcut': { const b = S(0.148); b.scale(1, 1.08, 0.92); add(b, 'hair', 'Head', 0, 1.69, -0.075); const t = S(0.138, 0, Math.PI * 0.5); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.745, -0.03); add(B(0.19, 0.05, 0.03), 'hair', 'Head', 0, 1.782, 0.1); } break;
+    case 'crop': { const t = S(0.136, 0, Math.PI * 0.56); t.scale(0.96, 1, 1.1); add(t, 'hair', 'Head', 0, 1.742, -0.04); } break;
+    case 'afro': add(S(0.185), 'hair', 'Head', 0, 1.8, -0.075); break;
+    case 'braid': { const t = S(0.137, 0, Math.PI * 0.55); t.scale(1, 0.95, 1.12); add(t, 'hair', 'Head', 0, 1.74, -0.04); for (let i = 0; i < 6; i++) add(S(0.046 - i * 0.003), 'hair', 'Head', 0.05 + i * 0.012, 1.64 - i * 0.062, -0.13 + i * 0.022); } break;
+    case 'drops': for (const x of [-0.112, 0.112]) { add(new THREE.OctahedronGeometry(0.014), 'metal', 'Head', x, 1.63, 0.005); add(new THREE.OctahedronGeometry(0.02), 'metal', 'Head', x, 1.59, 0.005); } break;
+    // a halter gown: fitted, open at the front down to the ribs, tied behind the neck, with a slit in the skirt
+    case 'gown':
+      for (const s of [1, -1]) for (const f of [0, 1]) add(sheet([[1.6, s * 0.75, s * 1.15, 0.075, 0.085], [1.52, s * 0.52, s * 0.95, 0.135, 0.128], [1.43, s * 0.4, s * 1.25, 0.166, 0.148], [1.34, s * 0.2, s * 1.55, 0.178, 0.156], [1.25, 0, s * Math.PI, 0.166, 0.138], [1.13, 0, s * Math.PI, 0.156, 0.124], [1.04, 0, s * Math.PI, 0.18, 0.15]], n, (s > 0) === !f), 'acc', 'Torso', 0, 0, 0);
+      for (const f of [0, 1]) add(sheet([[1.06, 0.75, 6.75, 0.181, 0.152], [0.95, 0.75, 6.75, 0.2, 0.17], [0.84, 0.8, 6.7, 0.208, 0.176], [0.72, 0.84, 6.64, 0.208, 0.176], [0.6, 0.9, 6.58, 0.206, 0.176], [0.46, 1, 6.5, 0.206, 0.182]], n * 2, !!f), 'acc', 'Skirt', 0, 0, 0); break;
+    // a cloth tied on one hip over a bikini
+    case 'sarong': for (const f of [0, 1]) add(sheet([[1.05, 0.62, 6.88, 0.186, 0.158], [0.95, 0.66, 6.82, 0.203, 0.174, 0.02], [0.82, 0.74, 6.72, 0.211, 0.182, 0.07], [0.68, 0.84, 6.6, 0.212, 0.184, 0.13], [0.54, 0.94, 6.48, 0.214, 0.188, 0.19]], n * 2, !!f), 'acc', 'Skirt', 0, 0, 0); { const k = S(0.034); k.scale(0.8, 1, 0.8); add(k, 'acc', 'Hips', 0.108, 1.045, 0.128); for (const [r, x] of [[0.35, 0.128], [-0.12, 0.1]]) { const t = new THREE.ConeGeometry(0.026, 0.17, 5); add(t, 'acc', 'Hips', x, 0.955, 0.158, -0.1, r); } } break;
     case 'skirt': { const c = new THREE.CylinderGeometry(0.17, 0.3, 0.48, 14, 1, true); add(c, 'top', 'Hips', 0, 0.86, 0); const d = new THREE.CylinderGeometry(0.165, 0.295, 0.48, 14, 1, true); d.scale(-1, 1, 1); add(d, 'top2', 'Hips', 0, 0.86, 0); } break;
     case 'vest': add(B(0.36, 0.4, 0.27), 'acc', 'Torso', 0, 1.27, -0.01); add(B(0.365, 0.05, 0.275), 'metal', 'Torso', 0, 1.2, -0.01); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', -0.09, 1.16, 0.14); add(B(0.1, 0.12, 0.05), 'acc', 'Torso', 0.09, 1.16, 0.14); break;
     case 'belt': { const c = new THREE.CylinderGeometry(0.175, 0.175, 0.055, 14, 1, true); c.scale(1, 1, 0.75); add(c, 'eye', 'Hips', 0, 1.02, 0); add(B(0.06, 0.12, 0.08), 'eye', 'Hips', -0.18, 0.96, 0); add(B(0.05, 0.05, 0.02), 'metal', 'Torso', 0.08, 1.36, 0.125); } break;
@@ -135,9 +152,12 @@ export class People {
     for (const a of g.animations) for (const t of a.tracks) if (/^Root\.position/.test(t.name)) for (let i = 0; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 2] = t.values[2]; }
     this.pieces = {}; let skel; g.scene.traverse((o) => { if (o.isSkinnedMesh) { this.pieces[o.name] = o; skel ||= o.skeleton; } });
     this.names = skel.bones.map((b) => b.name); const first = Object.values(this.pieces)[0]; for (const o of Object.values(this.pieces)) if (o !== first) o.removeFromParent(); this.rig = g.scene; first.name = 'body';
-    this.outfits = {}; this.shapes = {}; for (const k in OUTFITS) { this.outfits[k] = this.build('mid', ...OUTFITS[k]); this.shapes[k] = this.build('low', ...OUTFITS[k]); } return this;
+    this.outfits = {}; this.shapes = {}; for (const k in OUTFITS) { this.outfits[k] = this.build('mid', ...OUTFITS[k]); this.shapes[k] = this.build('low', ...OUTFITS[k]); }
+    for (const k in LATE) for (const [o, l] of [[this.outfits, 'mid'], [this.shapes, 'low']]) Object.defineProperty(o, k, { configurable: true, enumerable: true, get: () => { const v = this.build(l, ...LATE[k]); Object.defineProperty(o, k, { value: v, enumerable: true }); return v; } }); return this;
   }
   /** splash three colours over the cloth, one facet at a time: camouflage, or a very loud shirt */
+  /** a skirt hangs from the hips and moves with the legs further down, so knees never poke through */
+  drape(g, a, w) { const p = g.attributes.position, [H, L, R] = ['Hips', 'UpperLegL', 'UpperLegR'].map((b) => this.names.indexOf(b)), ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; for (let i = 0; i < p.count; i++) { const t = ease((1.02 - p.getY(i)) / 0.3) * 0.92, s = ease((p.getX(i) + 0.13) / 0.26); a.set([H, L, R, H], i * 4); w.set([1 - t, t * s, t * (1 - s), 0], i * 4); } }
   splash(g, sets) { const p = g.attributes.position, c = g.attributes.aCh; for (const set of sets) { if (!set) continue; const ids = set.map((k) => CH[k]), hit = [ids[0], ids[1]]; for (let i = 0; i < c.count; i += 3) { if (!hit.includes(c.getX(i))) continue; const f = 900, x = p.getX(i) * f, y = p.getY(i) * f, z = p.getZ(i) * f, n = Math.sin(x * 1.1 + Math.sin(y * 0.9) * 2) + Math.sin(y * 1.3 + z * 1.2) + Math.sin(z * 0.9 - x * 0.7), v = ids[n < -0.55 ? 1 : n > 0.75 ? 2 : 0]; for (let q = 0; q < 3; q++) c.setX(i + q, v); } } return g; }
   /** 'mid' is what the street camera draws, 'low' is for shadows and the outline of somebody hidden */
   build(level, list, extras, ...sets) {
@@ -146,7 +166,7 @@ export class People {
       const g = new THREE.BufferGeometry(), ch = new Float32Array(slot.count); for (let i = 0; i < ch.length; i++) { ch[i] = CH[map[slot.getX(i)]] ?? 0; }
       const sw = src.attributes.skinWeight, wf = new Float32Array(sw.count * 4), si = src.attributes.skinIndex, sf = new Uint16Array(si.count * 4); for (let i = 0; i < sw.count; i++) { wf.set([sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], i * 4); sf.set([si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], i * 4); }
       g.setAttribute('position', src.attributes.position); g.setAttribute('skinIndex', new THREE.BufferAttribute(sf, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wf, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(ch, 1)); g.setIndex(keep); const out = g.toNonIndexed(); out.computeVertexNormals(); return sets.length ? this.splash(out, sets) : out; });
-    for (const e of extras) for (const [g, ch, bone] of extra(e, low)) { const n = g.attributes.position.count, bi = this.names.indexOf(bone), a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = bi; w[i * 4] = 1; } g.scale(0.01, 0.01, 0.01); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(n).fill(ch), 1)); geos.push(g); }
+    for (const e of extras) for (const [g, ch, bone] of extra(e, low)) { const n = g.attributes.position.count, bi = this.names.indexOf(bone), a = new Uint16Array(n * 4), w = new Float32Array(n * 4); if (bone === 'Skirt') this.drape(g, a, w); else for (let i = 0; i < n; i++) { a[i * 4] = bi; w[i * 4] = 1; } g.scale(0.01, 0.01, 0.01); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(n).fill(ch), 1)); geos.push(g); }
     let all = mergeGeometries(geos); if (low) { all.deleteAttribute('normal'); all = mergeVertices(all, 1e-6); all.computeVertexNormals(); } all.computeBoundingSphere(); return all;
   }
   /** a loose limb: same material as people, not attached to anyone */

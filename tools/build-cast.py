@@ -90,6 +90,16 @@ def tex(f, size, crop=None, dye=None, alpha=False, q=80, fx=None):
         A = np.asarray(im).astype(float) / 255; rgb = A[..., :3]; L = rgb @ [.3, .59, .11]; m = L[A[..., 3] > .5].mean() if alpha and (A[..., 3] > .5).any() else L.mean(); c = np.array([int(dye[i:i + 2], 16) for i in (1, 3, 5)]) / 255; k = np.clip(L / max(m, .02), 0, 3)[..., None] ** .8; A = A.copy(); A[..., :3] = np.clip(c * k, 0, 1); im = Image.fromarray((A * 255).astype(np.uint8), im.mode)
     b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=4, exact=False); return b.getvalue()
 def by(cat, i): return next(x for x in CAT[cat] if x['id'] == i)
+def line(p, a, n=26, out=.05):
+    # a lining: cloth spans the small bumps of a body, it does not cling to every one of them. Seams and edges stay where they are.
+    tv, _ = tris(a['faceSizes'], a['faceVerts'], a['faceUVs']); e = np.concatenate([tv[:, [0, 1]], tv[:, [1, 2]], tv[:, [2, 0]]]); s = np.sort(e, 1); u, cnt = np.unique(s, axis=0, return_counts=True)
+    edge = np.zeros(len(p), bool); edge[u[cnt == 1].ravel()] = True; i, j = np.concatenate([u[:, 0], u[:, 1]]), np.concatenate([u[:, 1], u[:, 0]]); deg = np.maximum(np.bincount(i, minlength=len(p)), 1)[:, None]
+    k = np.where(edge, 0., 1.); near = k.copy()
+    for _ in range(3): near = np.minimum(near, np.bincount(i, weights=near[j], minlength=len(p)) / deg[:, 0])
+    k = (k * near)[:, None]; q = p.astype(float).copy(); lap = lambda q: np.stack([np.bincount(i, weights=q[j, d], minlength=len(p)) for d in range(3)], 1) / deg - q
+    for _ in range(n): q += .5 * k * lap(q); q -= .47 * k * lap(q)
+    fn = np.cross(q[tv[:, 1]] - q[tv[:, 0]], q[tv[:, 2]] - q[tv[:, 0]]); vn = np.stack([sum(np.bincount(tv[:, c], weights=fn[:, d], minlength=len(p)) for c in range(3)) for d in range(3)], 1); vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
+    return q + vn * k * out
 def build(cid, c):
     v = shape(c); P, J, TR = pose(v, c); hy = P[:BODY, 1].max(); parts = []; dead = np.zeros(NV, bool)
     turn = lambda d: np.einsum('vij,vj->vi', TR, d)
@@ -101,6 +111,7 @@ def build(cid, c):
         if kind in ('outfit',):
             # clothes are fitted in the rest pose, then follow the body
             Tp = np.einsum('vk,vkij->vij', w, TR[r]); q = np.einsum('vk,vki->vi', w, P[r]); base = np.einsum('vk,vki->vi', w, v[r]); p = q + np.einsum('vij,vj->vi', Tp, p - base)
+            if c.get('sex') == 'female': p = line(p, a)
         wk = np.einsum('vk,vkj->vj', np.clip(w, 0, None), WK[r]); wk /= np.maximum(wk.sum(1, keepdims=True), 1e-9)
         md = {k: np.einsum('vk,vki->vi', w, d[r]) for k, d in mor.items()}
         if kind == 'eyes': wk[:] = 0; wk[p[:, 0] > 0, RT.index('eyeL')] = 1; wk[p[:, 0] <= 0, RT.index('eyeR')] = 1; md = {}
@@ -199,7 +210,7 @@ def recolor(rules):
     return go
 def write(cid, c, parts, J, crop):
     # everything in metres, feet-to-head axis up, quantised to 16 bit
-    blob = bytearray(); hdr = dict(id=cid, ear=c['_ear'], props=c.get('props', []), bones=RT, parents=KP, joints=[[round(float(x) / 10, 5) for x in J[k]] for k in KEEP], morphs=list(MORPH), crop=crop, parts=[])
+    blob = bytearray(); hdr = dict(id=cid, ear=c['_ear'], props=c.get('props', []), **{k: c[k] for k in ('tips', 'glit') if k in c}, bones=RT, parents=KP, joints=[[round(float(x) / 10, 5) for x in J[k]] for k in KEEP], morphs=list(MORPH), crop=crop, parts=[])
     def put(a):
         while len(blob) % 4: blob.append(0)
         o = len(blob); blob.extend(a.tobytes() if hasattr(a, 'tobytes') else a); return [o, len(blob) - o]
