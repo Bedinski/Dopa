@@ -11,6 +11,8 @@ const off = (s, p, w = 0.4) => { const F = s.focus(); return flat(p.x - F.x, p.z
 /** move along a heading without having to face that way */
 const slide = (p, a, v) => { p.vx = sin(a) * v; p.vz = cos(a) * v; p.moving = v; };
 const armed = (p) => p.w !== 'fists';
+/** they trip: forwards at v metres a second, or backwards, and then it is up to the ground */
+const drop = (s, p, v) => { p.vx = sin(p.h) * v; p.vz = cos(p.h) * v; p.moving = 0; s.knockdown(p, { pow: 0, vx: p.vx, vz: p.vz, firm: 0.1 }); };
 /** from the ground with a gun: mostly they crawl, now and then they turn round for a slow, bad shot. True while they do */
 function snipe(s, p, dt, D, slow = 1) {
   const P = s.player; if (p.role === 'ped' || !armed(p) || P.dead || (slow >= 1 && (s.t + p.born * 3) % 4.6 > 1.7) || s.t - (p.downT ?? -9) < 2.4 || D > 18 || !s.isFoe(p) || !s.inView(p.x, p.z, -0.4)) return false; p.h = dampA(p.h, flat(P.x - p.x, P.z - p.z), 4 / slow, dt); p.aim = 0.3;
@@ -27,11 +29,11 @@ export const WAYS = {
     go(s, p, dt) { if (p.role !== 'ped' && !p.rout && !armed(p)) { if ((p.spare = (p.spare ?? 2.4) - dt) > 0) { s.walkTo(p, p.x + sin(off(s, p)) * 5, p.z + cos(off(s, p)) * 5, 2.6, dt); return true; } p.w = 'pistol'; p.cd = 0.8; p.actor.gun('pistol', true); s.ev('spare', p); return false; } if (p.role !== 'ped' && !p.rout) return false; s.walkTo(p, p.x + sin(off(s, p, 0.2)) * 5, p.z + cos(off(s, p, 0.2)) * 5, 4.8, dt); return true; },
     pose(p, a, t, k) { const w = sin(t * 7 + p.born); chest(a, -0.2, 1, 0.42, k); if (armed(p)) arm(a, 1, [0.05, 0.02 + w * 0.05, 1], [-0.12, 0.04 - w * 0.06, 1], k); else { arm(a, 1, [-0.35, -0.42, 0.8], [-1, 0.5, -0.12], k); head(a, -0.4, 1, 0.35, k * 0.8); } } },
   3: { id: 'chicken', // no arms: round and round at full speed until they trip
-    go(s, p, dt) { p.trip = (p.trip ?? rnd.range(1.6, 2.8)) - dt; if (p.trip < 0) { if (p.trip < -1.5) p.trip = rnd.range(2, 3.4); p.fell = true; return true; } p.fell = false; p.turnA = (p.turnA ??= p.h) + dt * (p.born % 2 < 1 ? 1.7 : -1.7); s.walkTo(p, p.x + sin(p.turnA) * 4, p.z + cos(p.turnA) * 4, 5.8, dt); return true; },
-    lie: (p) => (p.fell ? 1 : 0), pose(p, a, t, k, o) { const w = sin(t * 13 + p.born); lay(p, o.l, 1.4, 0, w * 0.2 * o.l, STILL); chest(a, w * 0.12, 1, 0.75 * (1 - o.l), k); head(a, w * 0.6, 1, 0.25, k * 0.9); } },
+    go(s, p, dt) { p.trip = (p.trip ?? rnd.range(1.6, 2.8)) - dt; if (p.trip < 0) { p.trip = rnd.range(2.6, 4.2); drop(s, p, 4.4); return true; } p.turnA = (p.turnA ??= p.h) + dt * (p.born % 2 < 1 ? 1.7 : -1.7); s.walkTo(p, p.x + sin(p.turnA) * 4, p.z + cos(p.turnA) * 4, 5.8, dt); return true; },
+    pose(p, a, t, k) { const w = sin(t * 13 + p.born); chest(a, w * 0.12, 1, 0.75, k); head(a, w * 0.6, 1, 0.25, k * 0.9); } },
   4: { id: 'hop', // the left leg is gone: hop for it, arms going like a windmill, fall over, try again
-    go(s, p, dt, D) { if (snipe(s, p, dt, D)) { p.fell = s.t - (p.kick || -9) < 1; return true; } p.trip = (p.trip ?? rnd.range(2.2, 3.4)) - dt; p.fell = p.trip < 0; const a = off(s, p); if (p.fell) { if (p.trip < -1.7) p.trip = rnd.range(1.8, 3); p.h = dampA(p.h, a, 4, dt); slide(p, p.h, 0.45); return true; } p.h = dampA(p.h, a, 6, dt); slide(p, p.h, 2.9 * max(0, sin(s.t * 7.4 + p.born))); return true; },
-    lie: (p) => (p.fell ? 1 : 0), pose(p, a, t, k, o) { const c = sin(t * 7.4 + p.born), up = max(0, c), w = t * 9 + p.born, q = 1 - o.l; lay(p, o.l, 1.42, 0, 0, STILL); a.root.position.y += up * 0.36 * q * k; a.root.rotation.z = (-0.1 + c * 0.05) * q * k; chest(a, -0.12 * q, 1, 0.2 * q - 0.3 * o.l, k); leg(a, 1, [0.12, -0.6, 0.75 * q], [0, -1, 0], k); leg(a, -1, [0.02, -1, (0.35 - up * 0.3) * q], [0, -1, (-0.45 + up * 0.35) * q], k); if (armed(p) && p.aim > 0) arm(a, 1, [1, 0.3 + sin(w) * 0.5, 0.1], [0.8, 0.6, 0.1], k); else for (const s of [1, -1]) arm(a, s, o.l > 0.5 ? [0.3, 0.9, 0.2] : [0.9, sin(w) * 0.8, cos(w) * 0.8 * s], o.l > 0.5 ? [0.1, 1, 0.1] : [0.7, sin(w + 0.7) * 0.9, cos(w + 0.7) * s], k); } },
+    hop: 1, go(s, p, dt, D) { if (snipe(s, p, dt, D)) { if (p.kick === s.t) drop(s, p, -1.6); return true; } p.trip = (p.trip ?? rnd.range(2.2, 3.4)) - dt; const a = off(s, p); if (p.trip < 0) { p.trip = rnd.range(2.6, 4.4); drop(s, p, 2.4); return true; } p.h = dampA(p.h, a, 6, dt); slide(p, p.h, 2.9 * max(0, sin(s.t * 7.4 + p.born))); return true; },
+    pose(p, a, t, k) { const c = sin(t * 7.4 + p.born), up = max(0, c), w = t * 9 + p.born; a.root.position.y += up * 0.3 * k; a.root.rotation.z = (-0.1 + c * 0.05) * k; chest(a, -0.12, 1, 0.2, k); leg(a, 1, [0.12, -0.6, 0.75], [0, -1, 0], k); leg(a, -1, [0.02, -1, 0.35 - up * 0.3], [0, -1, -0.45 + up * 0.35], k); if (armed(p) && p.aim > 0) arm(a, 1, [1, 0.3 + sin(w) * 0.5, 0.1], [0.8, 0.6, 0.1], k); else for (const s of [1, -1]) arm(a, s, [0.9, sin(w) * 0.8, cos(w) * 0.8 * s], [0.7, sin(w + 0.7) * 0.9, cos(w + 0.7) * s], k); } },
   8: { id: 'scoot', // the right leg is gone: sit up, back away on the seat of the pants, throw you the wallet and beg
     down: 1, go(s, p, dt, D) { const F = s.focus(); p.h = dampA(p.h, flat(F.x - p.x, F.z - p.z), 5, dt); const sh = snipe(s, p, dt, D, 0.8); if (p.role === 'ped' && !p.robbed && D < 7) { p.robbed = true; s.ev('wallet', p); } if (p.state === 'held') return true; slide(p, p.h + PI, (sh ? 0.7 : 1.15) * max(0, sin(s.t * 5 + p.born))); return true; },
     pose(p, a, t, k, o) { const c = sin(t * 5 + p.born), b = 0.5 - c * 0.5, w = sin(t * 8 + p.born); lay(p, o.l, -0.28 - o.dead * 1.22, 0, 0, 0.2); leg(a, 1, [0.2, 0.15 + b * 0.75, 0.9], [0.05, -0.1 - b * 1.1, 1 - b * 0.55], k); leg(a, -1, [0.2, 0.12 + c * 0.05, 1], [0, 0, 1], k); chest(a, 0, 1, 0.22, k); arm(a, 1, [0.5, -0.8, -0.5], [0.15, -1, -0.15], k); if (armed(p)) arm(a, -1, [0.05, 0.05, 1], [0, 0.08, 1], k); else arm(a, -1, [0.25, 0.1 + w * 0.12, 1], [-0.1, 0.8, 0.55 + w * 0.2], k); } },
@@ -71,7 +73,7 @@ export const WAYS = {
 /** which of them this is, or null for somebody still in one piece */
 export const wayOf = (p) => (p.mask || p.lame ? WAYS[p.mask || 0] : null);
 /** which clip runs underneath: people who run still run, everybody else is shaped by hand */
-export const still = (p) => { const w = p.role === 'host' ? null : wayOf(p); return !!w && (!!w.down || !!w.lie && (p.lame || p.fell)); };
+export const still = (p) => { const w = p.role === 'host' ? null : wayOf(p); return !!w && (!!w.down || !!w.hop); };
 /** nobody worth shooting any more: down, or no hands, and nothing to shoot back with */
 export const harmless = (p) => (p.lame && !armed(p)) || (p.mask & 3) === 3;
 
@@ -82,8 +84,8 @@ export function limp(s, p, dt, D) { const w = wayOf(p); if (!w) return false; p.
 export function maimed(p, t, dt) {
   const w = p.role === 'host' || p.out || p.fly ? null : wayOf(p), a = p.actor; if (!w) return false; let dead = 0;
   // a body without a head goes on for a moment, faster, before it notices
-  if (p.dead) { if (p.lame) p.fell = true; else if (!p.fell) return false; const n = t - p.deadT; dead = clamp((n - (a.cut.head ? 0.9 : 0)) * 2.6, 0, 1); t = p.deadT + (a.cut.head ? Math.min(n, 1.3) * 2.4 : Math.min(n, 0.2)); }
-  p.lie = clamp((p.lie || 0) + dt * ((w.lie ? w.lie(p) : w.down) ? 3.4 : -2.6), 0, 1); a.mk = Math.min(1, (a.mk || 0) + dt * 6); const l = p.lie * p.lie * (3 - 2 * p.lie); a.root.rotation.z = 0; w.pose(p, a, t, a.mk, { l, dead }); return true;
+  if (p.dead) { if (!w.down) return false; const n = t - p.deadT; dead = clamp((n - (a.cut.head ? 0.9 : 0)) * 2.6, 0, 1); t = p.deadT + (a.cut.head ? Math.min(n, 1.3) * 2.4 : Math.min(n, 0.2)); }
+  p.lie = clamp((p.lie || 0) + dt * (w.down ? 3.4 : -2.6), 0, 1); a.mk = Math.min(1, (a.mk || 0) + dt * 6); const l = p.lie * p.lie * (3 - 2 * p.lie); a.root.rotation.z = 0; w.pose(p, a, t, a.mk, { l, dead }); return true;
 }
 
 /** the blood they leave behind lies the way they moved */
@@ -99,7 +101,7 @@ export function reeling(s, p, dt) {
   const R = p.reel, a = p.actor; R.t += dt; if (R.t < R.end) { p.h += R.turn * dt; p.vx = sin(p.h) * 2.1; p.vz = cos(p.h) * 2.1; s.moveFoot(p, dt); if (R.shots && R.t > R.end * 0.3 * (3 - R.shots)) { R.shots--; const x = p.x + sin(p.h + 0.5) * 0.7, z = p.z + cos(p.h + 0.5) * 0.7; s.audio?.shot('pistol', x, z); s.fx.muzzle(x, p.y + 2.1, z); } } return a;
 }
 export function reelPose(p, dt) {
-  const R = p.reel, a = p.actor, k = Math.min(1, R.t * 7), fall = R.t - R.end, kn = clamp(fall / 0.22, 0, 1), dn = clamp((fall - 0.5) / 0.32, 0, 1), w = sin(R.t * 16); a.play(fall < 0 ? 'walk' : 'idle', { speed: 1.25 }); void dt;
+  const R = p.reel, a = p.actor, k = Math.min(1, R.t * 7), fall = R.t - R.end, kn = clamp(fall / 0.22, 0, 1), dn = clamp((fall - 0.5) / 0.32, 0, 1), w = sin(R.t * 16); a.play(fall < 0 ? 'drunk' : 'idle', { speed: 1.5 }); void dt;
   const h = 0.88 * a.root.scale.y, H = h + (0.5 - h) * kn + (STILL - 0.5) * dn * dn; lay(p, 1, 1.45 * dn * dn, 0, 0, H); chest(a, w * 0.08 * (1 - kn), 1, 0.15 * kn, k);
   for (const s of [1, -1]) { if (R.gun !== 'fists' && s < 0 && fall < 0) arm(a, -1, [0.3, 0.9 + w * 0.1, 0.2], [0.05, 1, 0.1], k); else arm(a, s, a.cut.head && kn < 1 ? [0.55, 0.45 + w * 0.12 * s, 0.35] : [0.35, -0.9 + dn * 1.3, 0.15], a.cut.head && kn < 1 ? [-0.55, 0.9, -0.05] : [0.1, -1 + dn * 1.6, 0.15], k); }
   if (kn > 0) for (const s of [1, -1]) { const q = kn * (1 - dn); leg(a, s, [0.12, -1, 0.25 * q], [0.02, -1 + q * 0.95, -q], kn); }

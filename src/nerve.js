@@ -104,7 +104,7 @@ export function asleep(s, p) {
 /** somebody who fights you: they keep their distance, cover up, wind up where you can see it, and swing. Two at a time at most */
 export function brawl(s, p, dt, D) {
   const P = s.player; if (P.car || P.dead || p.t <= 0 || D > 20) { p.state = p.role === 'ped' ? 'walk' : p.state; p.tgt = null; p.guard = p.windup = 0; p.doing = null; return; } if (p.role === 'ped' && enough(s, p)) return; const a = Math.atan2(P.x - p.x, P.z - p.z);
-  if (p.windup > 0) { p.h = dampA(p.h, a, 16, dt); p.windup -= dt; if (p.windup > 0) return; p.windup = 0; p.cd = rnd.range(0.9, 1.7); p.swing = 0.5; const k = p.heavy; p.actor.play(k ? 'kick' : rnd() < 0.5 ? 'punchL' : 'punchR', { once: true, force: true, speed: 1.6, fade: 0.05 }); if (D < 2 && !(P.roll > 0)) { s.hurtPed(P, (k ? 14 : 8) * (p.hard || 1), p); P.vx += Math.sin(p.h) * (k ? 9 : 4); P.vz += Math.cos(p.h) * (k ? 9 : 4); s.audio?.punch(P.x, P.z); } else s.audio?.swish?.(); return; }
+  if (p.windup > 0) { p.h = dampA(p.h, a, 16, dt); p.windup -= dt; if (p.windup > 0) return; p.windup = 0; p.cd = rnd.range(0.9, 1.7); p.swing = 0.5; const k = p.heavy; p.actor.play(k ? 'kick' : rnd() < 0.5 ? 'punchL' : 'punchR', { force: true, speed: 1.7, fade: 0.06 }); if (D < 2 && !(P.roll > 0)) { s.hurtPed(P, (k ? 14 : 8) * (p.hard || 1), p); P.vx += Math.sin(p.h) * (k ? 9 : 4); P.vz += Math.cos(p.h) * (k ? 9 : 4); s.audio?.punch(P.x, P.z); } else s.audio?.swish?.(); return; }
   p.cd -= dt; if (D > 3.2) { p.guard = 0; s.walkTo(p, P.x, P.z, 5.4, dt); return; } p.h = dampA(p.h, a, 12, dt); let n = 0; for (const q of s.peds) if (q !== p && !q.dead && (q.windup > 0 || q.swing > 0)) n++;
   if (p.cd <= 0 && n < 2) { if (D > 1.45) { s.walkTo(p, P.x, P.z, 4.6, dt); return; } p.heavy = rnd() < 0.25; p.windup = p.heavy ? 0.5 : 0.32; p.guard = 0; if (!s.toldBox) { s.toldBox = true; s.ev('box'); } return; }
   // waiting for an opening: round you, hands up now and then
@@ -136,7 +136,7 @@ export function crouch(p, dt) {
 }
 /** fists up: covering the face, or pulled back for a swing you can see coming */
 export function stance(p, t, dt) {
-  const on = p.state === 'fight' && p.w === 'fists' && !p.dead && !p.fly && !(p.swing > 0) && !(p.stun > 0) && !p.mask; p.fk = clamp((p.fk || 0) + dt * (on ? 7 : -7), 0, 1); if (!p.fk) return false; const a = p.actor, k = p.fk, w = Math.sin(t * 7 + p.born) * 0.06, up = p.guard > t ? 0.3 : 0, back = p.windup > 0 ? 1 : 0;
+  const on = p.state === 'fight' && p.w === 'fists' && !p.dead && !p.fly && !(p.swing > 0) && !(p.stun > 0) && !p.mask && (p.windup > 0 || p.guard > t); p.fk = clamp((p.fk || 0) + dt * (on ? 7 : -7), 0, 1); if (!p.fk) return false; const a = p.actor, k = p.fk, w = Math.sin(t * 7 + p.born) * 0.06, up = p.guard > t ? 0.3 : 0, back = p.windup > 0 ? 1 : 0;
   chest(a, back * 0.35, 1, 0.22 - back * 0.3, k); arm(a, 1, [0.25, -0.5 + up, 0.75], [-0.35, 1, 0.45 + w - up], k); if (back) arm(a, -1, p.heavy ? [0.95, 0.35, -0.55] : [0.7, 0, -0.75], p.heavy ? [0.1, 0.9, 0.4] : [-0.2, 0.5, 0.8], k); else arm(a, -1, [0.25, -0.5 + up, 0.7], [-0.3, 1, 0.4 - w - up], k); return true;
 }
 /** how close your aim is to somebody: 0 dead on */

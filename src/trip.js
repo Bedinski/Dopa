@@ -134,7 +134,7 @@ export class Trip {
       for (const k of W.grow || []) { const L = this.spots.filter((q) => q.k === k); for (const q of L) if (d2(q.x, q.z, F.x, F.z) > V * V) this.spots.splice(this.spots.indexOf(q), 1); for (let i = L.length; i < CAP[k] && i < L.length + 6; i++) { const q = this.free(2.6, 0.7, TALL.includes(k) && rnd() < 0.7); if (q && !this.spots.some((o) => d2(o.x, o.z, q.x, q.z) < (k === 'crater' && o.k === k ? 14 : 5))) this.spots.push({ ...q, k, a: rnd() * TAU, s: rnd.range(0.7, 1.2) * (q.y < 0.1 && TALL.includes(k) ? 0.7 : 1), c: HUES[k] ? rnd.pick(HUES[k]) : 0xffffff, t: this.t, o: rnd() * 6 }); } }
       if (W.walls) { const near = []; for (const f of this.faces()) { const d = d2(f[0], f[2], F.x, F.z); if (d < 700) near.push([d, f]); } near.sort((a, b) => a[0] - b[0]); const old = new Map(this.wall.map((q) => [q.f, q])); this.wall = near.slice(0, CAP.wall).map(([, f]) => old.get(f) || { f, s: 0.55 + (Math.abs(Math.sin(f[0] * 7 + f[2] * 3 + f[1])) * 0.6), t: this.t, b: rnd.range(1, 6) }); }
     }
-    if (W.bubbles && rnd() < dt * 7) { const F = s.focus(); s.fx.smoke.add({ x: F.x + rnd.range(-11, 11), y: 0.3, z: F.z + rnd.range(-11, 11), vy: rnd.range(0.8, 1.9), life: rnd.range(1.6, 3), s0: 0.16, s1: 0.34, a: 0.75, r: 0.9, gr: 1.2, b: 1.3 }); }
+    if (W.bubbles && rnd() < dt * 7) { const F = s.focus(); s.fx.bubble(F.x + rnd.range(-11, 11), 0.3, F.z + rnd.range(-11, 11)); }
     if (W.lift && s.tick !== this.lt) { for (const p of s.peds) if (!p.high && !p.dead && !p.fly && !p.lame && !p.out && p.role !== 'host' && p.actor.root.visible) { p.lift = W.lift * (0.6 + 0.4 * Math.sin(s.t * 1.7 + (p.born || 0))) * clamp((this.r - dist(p.x, p.z, P.x, P.z)) / 3, 0, 1) || 0; this.raised.add(p); } }
     this.voices(dt); this.lead(dt);
   }

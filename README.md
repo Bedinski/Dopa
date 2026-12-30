@@ -332,7 +332,11 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/scene.js` | The close-up stage: lights, shots, background, dialogue flow |
 | `src/cast.js`, `src/faces.js` | Close-up people and their expressions; small portraits for phone calls |
 | `src/city.js`, `src/rooms.js`, `src/cars.js` | Procedural city, interiors and vehicles |
-| `src/textures.js`, `src/gfx.js`, `src/fx.js` | Materials (scanned surfaces from `assets/surf-*.webp`, painted markings and facades on top), lighting and post, particles |
+| `src/indoor.js`, `src/furnish.js` | What rooms are made of: wood, cloth, plaster, metal, stone and carpet, up to eight lamps and the shadows on the floor; sofas, beds, bars, shelves, plants, signs |
+| `src/drops.js` | What lies on the ground to be picked up |
+| `src/textures.js`, `src/gfx.js` | Materials (scanned surfaces from `assets/surf-*.webp`, house fronts from `assets/wall-*.webp`, painted markings on top), lighting and post |
+| `src/moves.js`, `src/gait.js`, `src/bones.js`, `src/fall.js` | Recorded movement: playing and blending it; walking with planted feet and a gun that points where you aim; the skeleton; bodies that fall |
+| `src/fx.js`, `src/flip.js` | What an explosion, a shot or a wound is made of; and the two lists that draw it: everything in the air, everything left on the ground and the walls |
 | `src/toss.js`, `src/dog.js`, `src/turf.js`, `src/trade.js` | Throwables, the dog, corners and raids, buying and selling |
 | `src/shops.js`, `src/heist.js` | The four shops; suspicion, alarms, staff, safes, cases, raids and getaways |
 | `src/casino.js`, `src/gator.js`, `src/art.js` | The casino building, the alligator, and the drawings on cards and reels |
@@ -365,11 +369,12 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 ## Credits
 
-- Skeleton and animation: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs` and `tools/trim-people.mjs`
+- Skeleton: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs` and `tools/trim-people.mjs`
+- Movement: the [Carnegie Mellon University Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), free to use, in the form fitted for dm_control, cut and put on the skeleton by `tools/build-moves.py`. The database was created with funding from NSF EIA-0196217
 - People, on the street and close up: [MakeHuman](http://www.makehumancommunity.org) base mesh, skins, clothes and hair, CC0, via the `ara3d-data` npm package, baked by `tools/build-crowd.py` (street) and `tools/build-cast.py` (close-ups). Community clothes and hair by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed and mindfront, CC0
 - Sunset and night lighting: Poly Haven HDRIs, CC0, via `@pmndrs/assets`
 - Asphalt, concrete, brick, grass, sand, planks, roofing, dirt and bark: scans from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0, via npm packages, baked by `tools/build-surf.py`
-- Leaf sprays: [ez-tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE`)
+- House fronts, shop fronts, street furniture, trash, leaves and palm fronds: modeled, painted and lit in [Blender](https://www.blender.org) by the scripts in `tools/`, nothing borrowed but the brick scan
 - [three.js](https://threejs.org), MIT (`vendor/three.LICENSE`); its bundled fflate, MIT
 - Anton and Barlow Condensed fonts, SIL Open Font License 1.1
 
@@ -377,7 +382,21 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 `tools/build-crowd.py` makes everybody on the street (`assets/crowd.bin.js`): bodies, heads, clothes, hair and hats as separate pieces, full and light versions, and the one picture they share. What there is to wear is listed in `tools/crowd.py`, who wears what in `src/people.js`. It needs Python with numpy and Pillow, `npm i meshoptimizer`, and about two minutes; it only runs when the wardrobe changes.
 
-The city, vehicles, props, painted textures, music and sound are all made in code.
+The street is built in Blender, by scripts, so anything can be changed and baked again. They all need `pip install bpy` and take a folder to write to; copy what comes out to `assets/` and run `node tools/pack.mjs`.
+
+| Script | Makes |
+|---|---|
+| `tools/build-props.py` | 27 pieces of street furniture (`props.bin`) and the two pictures they share. Their shapes are in `tools/props_shapes.py`. About twenty minutes; `SHAPES_ONLY=1` redoes the shapes in seconds |
+| `tools/build-walls.py` | Six kinds of house front and sixteen shop fronts (`wall-*.webp`): color, relief, and what is glass, what gets painted and what lights up at night. About a minute each |
+| `tools/build-leaves.py` | Twigs and palm fronds (`surf-leaf.webp`, `surf-palm.webp`) |
+| `tools/build-room.py` | Boards, cloth, plaster, metal, stone and carpet for the rooms (`surf-rooma.webp`, `surf-roomb.webp`), one per color channel |
+| `tools/build-litter.py` | Drains, stains, skid marks, newspapers, dry leaves and trash (`surf-litter.webp`) |
+
+`tools/blend.py` holds what they share: the materials, and the ways to make a shape.
+
+`tools/build-fx.py` makes the pictures for fire, smoke, explosions, blood, water, bullet holes and stains (`assets/fx-*.webp`). It simulates and lights them itself, so nothing is borrowed. It needs Python with numpy and Pillow and about twenty minutes for everything; name a book (`boom`, `billow`, `marks`, ...) to redo only that one. `BOOK` and `MARK` in `src/flip.js` list what is in there, in the same order.
+
+The city's layout, the vehicles, the signs, the music and the sound are all made in code.
 
 ### On a computer
 
@@ -409,6 +428,7 @@ The interface keeps the same share of the screen on a laptop and on a 4K monitor
 - **Draw calls:** each prop shape is one instanced mesh for the whole city, holding only what is on screen (`Field` in `src/city.js`). Building shadows are a single merged mesh.
 - **People:** about 3,700 triangles each on screen and 740 in shadows and outlines, one draw call and one shared picture. Strangers reuse bodies nobody around is wearing. Anyone off screen or fully behind a building is not animated or drawn.
 - **Simulation:** people and cars are kept sorted by position (`chart()` in `src/sim.js`), so each check only looks at close neighbours.
+- **Effects:** everything in the air is one draw call, everything on the ground and the walls another, chips and skid marks two or three more. A puff is written once, at birth; the graphics chip works out where it is from then on. The lists have a fixed length, the oldest makes room, and with nothing going on nothing is updated or drawn. Phones load the pictures at half size.
 - **Resolution:** `adapt()` in `src/gfx.js` lowers it when a device falls behind and raises it again when that did not help or is no longer needed. A 4K screen starts a little lower and climbs within seconds if the graphics card keeps up.
 
 **Battery.** The game draws only what is worth drawing: at least 60 pictures a second in action (on a 120 Hz screen, exactly 60 instead of 120), 30 when you stand still with nobody after you or watch a scene, and none while a menu is open. Settings has Balanced, Smooth (as fast as the screen goes) and Saver (30, softer image, smaller crowds). Balanced switches to Saver under 20% battery on browsers that report the charge. A phone that cannot keep up at its lowest resolution gets a steady 30 for a while. A computer on mains power goes up to 144 pictures a second, and its limit stays at 60 or more except in menus.

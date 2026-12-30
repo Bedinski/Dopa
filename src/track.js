@@ -13,7 +13,7 @@ import { HOODS } from './trade.js';
 import { DATES } from './women.js';
 import { dist, money } from './util.js';
 
-const GOLD = '#f5bd2b', RED = '#ff6a55', PINK = '#ff7ad0', GREEN = '#8fd077', AT = { lou: 'at the noodle bar', vin: 'at the chop shop', dice: 'at Club Velvet' };
+const GOLD = '#d9b872', RED = '#ff6a55', PINK = '#ff7ad0', GREEN = '#8fd077', AT = { lou: 'at the noodle bar', vin: 'at the chop shop', dice: 'at Club Velvet' };
 export const clock = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const plain = (t) => t.replace(/<[^>]*>/g, '');
 
@@ -50,7 +50,7 @@ export class Track {
   /** the line under the map */
   line() { const q = this.tick(); return q ? `${q.t}${q.left > 0 && q.left < 600 ? ` <b>${clock(q.left)}</b>` : ''}` : ''; }
   /** and the small one below it: whatever cannot wait, or how much else there is */
-  also() { const G = this.G, q = this.L?.find((o) => o.c === RED && o !== this.cur && o.left > 0); return q ? `<i class="hot">${plain(q.t)} ${clock(q.left)}</i>` : this.more ? `<i>${this.more} more</i>` : ''; }
+  also() { const q = this.L?.find((o) => o.c === RED && o !== this.cur && o.left > 0); return q ? `<i class="hot">${plain(q.t)} ${clock(q.left)}</i>` : this.more ? `<i>${this.more} more</i>` : ''; }
   sheet() {
     const G = this.G, ui = G.ui; G.mode('pause'); G.audio.ui(); ui.sheet('What to do', (b) => { this.open(b); this.slow(b); }, () => { if (G.m === 'pause') G.mode('play'); });
   }

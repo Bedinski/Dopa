@@ -6,7 +6,7 @@ import { SKILLS, draft, cardValue, elite } from './loot.js';
 import { beaten } from './nerve.js';
 import { randomLook, LOOKS } from './people.js';
 import { clamp, dist, rnd, money } from './util.js';
-const { cellC, roadC, spots, N } = City;
+const { cellC, roadC, spots } = City;
 export const WHO = { lou: { id: 'lou', name: 'Lou', c: '#ff8f6b' }, vin: { id: 'vin', name: 'Vin', c: '#ffa53a' }, dice: { id: 'dice', name: 'Dice', c: '#4fd6c4' }, baron: { id: 'baron', name: 'The Baron', c: '#e9e2d4' } };
 export const at = (i, j, dx = 0, dz = 20.8) => ({ x: cellC(i) + dx, z: cellC(j) + dz }), lane = (i, j, d, f = 14) => { const [dx, dz] = DIR[d]; return { x: roadC(i) - dx * f - dz * 2.4, z: roadC(j) - dz * f + dx * 2.4, h: Math.atan2(dx, dz) }; };
 const S = (id) => ({ x: spots[id][0], z: spots[id][1] });
@@ -20,7 +20,7 @@ class Run {
   ped(o) { this.sim.freeActor(); const p = this.sim.addPed({ keep: true, ...o }); if (p) this.own.push(p); return p; }
   crew(n, x, z, r, o) { const l = []; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.4, p = this.ped(gang({ x: x + Math.cos(a) * r * rnd.range(0.6, 1), z: z + Math.sin(a) * r * rnd.range(0.6, 1), mark: true, ...(typeof o === 'function' ? o(i) : o) })); if (p) { const h = this.sim.hitStatic(p.x, p.z, 0.6); if (h) { p.x += h.nx * h.pen; p.z += h.nz * h.pen; } l.push(p); } } return l; }
   obj(t) { this.ui.objective(t); }
-  target(T, o = {}) { this.mark?.removeFromParent(); this.mark = null; this.T = T; if (T && o.beam !== false) { this.mark = this.G.fx.marker(o.color || 0xf5bd2b, o.r || 2.6, 4); this.mark.position.set(T.x, City.groundY(T.x, T.z), T.z); } }
+  target(T, o = {}) { this.mark?.removeFromParent(); this.mark = null; this.T = T; if (T && o.beam !== false) { this.mark = this.G.fx.marker(o.color || 0xd9b872, o.r || 2.6, 4); this.mark.position.set(T.x, City.groundY(T.x, T.z), T.z); } }
   need(fn, why) { const g = { fn, why }; this.guards.push(g); return g; }
   *wait(s) { while ((s -= this.dt) > 0) yield; }
   *until(f) { while (!f()) yield; }
@@ -34,7 +34,7 @@ class Run {
     for (;;) { const F = this.sim.focus(), P = this.sim.player; if (car && P.car !== car) { this.obj('Get back in the car'); this.T = car; if (this.mark) this.mark.visible = false; } else { if (this.mark) this.mark.visible = true; this.T = T; if (clean && this.sim.stars) this.obj('Lose the cops first'); else { if (text) this.obj(text); if (dist(F.x, F.z, T.x, T.z) < r && !(foot && P.car) && !(slow && P.car && P.car.speed > slow)) break; } } yield; }
     this.target(null);
   }
-  *steal(c, text) { this.obj(text); this.target(c, { beam: false }); c.mark = '#f5bd2b'; while (this.sim.player.car !== c) yield; c.mark = null; this.target(null); }
+  *steal(c, text) { this.obj(text); this.target(c, { beam: false }); c.mark = '#d9b872'; while (this.sim.player.car !== c) yield; c.mark = null; this.target(null); }
   *kill(list, text) { const n = list.length; for (;;) { const l = list.filter((p) => !beaten(p)); if (!l.length) break; this.obj(`${text} <em>${n - l.length}/${n}</em>`); const F = this.sim.focus(); this.T = l.reduce((a, b) => (dist(a.x, a.z, F.x, F.z) < dist(b.x, b.z, F.x, F.z) ? a : b)); yield; } this.T = null; }
   /** between waves: three boosts for this fight only, or walk away with the money */
   *deal(w, pot) {
@@ -93,7 +93,7 @@ function* race(J, lvl, ride) {
   J.need(() => me.dead, 'You wrecked.'); const loops = [[[6, 1], [4, 1], [4, 3], [2, 3], [2, 5], [6, 5]], [[6, 2], [3, 2], [3, 0], [1, 0], [1, 5], [6, 5]], [[6, 4], [4, 4], [4, 2], [6, 2], [6, 0], [2, 0], [2, 5], [6, 5]]], pts = loops[(lvl - 1) % loops.length].map(([i, j]) => ({ x: roadC(i), z: roadC(j) }));
   const foes = [['sport', 0xc9281f, 2.4, 0], ['muscle', 0xd8701e, -2.4, 9], ['sport', 0x6b2fa0, 2.4, 9]].map(([id, color, dx, dz], n) => { const c = J.car(id, roadC(6) + (dx > 0 ? 2.4 : -2.4), S0.z + dz + 0.01 + (dx < 0 ? 8 : 0), S0.h, { color, mode: 'ai', sim: J.sim, driver: { role: 'racer' }, lights: true, mark: '#c9a6ff', cp: 0, god: true }); nodeRoute(c, (q) => { if (!J.go1) return null; const T = pts[q.cp]; if (!T) return null; if (dist(q.x, q.z, T.x, T.z) < 13) q.cp++; const lead = q.cp - J.cp + (dist(me.x, me.z, (pts[J.cp] || T).x, (pts[J.cp] || T).z) - dist(q.x, q.z, T.x, T.z)) / 120; const e = lead * (lead < 0 ? 0.2 : 0.3); q.accK = clamp(0.82 + Math.min(lvl, 9) * 0.02 - n * 0.05 - e, 0.5, 1.4); q.topK = clamp(0.6 - J.sim.assist * 0.3 + Math.min(lvl, 9) * 0.02 - n * 0.03 - e, 0.45, 1.1); return { x: T.x, z: T.z, o: { noHB: true } }; }); return c; });
   J.cp = 0; J.sim.locked = true; J.sim.nitro = 1; J.obj('Win the race'); for (const n of ['3', '2', '1']) { G.pop(n, null, 'hot'); G.audio.tick(); yield* J.wait(0.75); } G.pop('Go', null, 'hot'); G.audio.tick(true); J.sim.locked = false; J.go1 = true; G.call('race');
-  while (J.cp < pts.length) { const T = pts[J.cp]; if (J.T !== T) J.target(T, { r: 6, color: J.cp === pts.length - 1 ? 0x8fd077 : 0xf5bd2b }); const place = 1 + foes.filter((f) => f.cp > J.cp || (f.cp === J.cp && dist(f.x, f.z, T.x, T.z) < dist(me.x, me.z, T.x, T.z))).length; J.obj(`Place <em>${place}/4</em> &nbsp; Gate <em>${J.cp + 1}/${pts.length}</em>`); if (dist(me.x, me.z, T.x, T.z) < 12) { J.cp++; G.audio.cash(); if (J.cp === pts.length && place > 1) return J.fail(`You came ${['', '', '2nd', '3rd', 'last'][place]}.`); } if (foes.some((f) => f.cp >= pts.length)) return J.fail('Beaten to the line.'); yield; } J.target(null); J.obj('');
+  while (J.cp < pts.length) { const T = pts[J.cp]; if (J.T !== T) J.target(T, { r: 6, color: J.cp === pts.length - 1 ? 0x8fd077 : 0xd9b872 }); const place = 1 + foes.filter((f) => f.cp > J.cp || (f.cp === J.cp && dist(f.x, f.z, T.x, T.z) < dist(me.x, me.z, T.x, T.z))).length; J.obj(`Place <em>${place}/4</em> &nbsp; Gate <em>${J.cp + 1}/${pts.length}</em>`); if (dist(me.x, me.z, T.x, T.z) < 12) { J.cp++; G.audio.cash(); if (J.cp === pts.length && place > 1) return J.fail(`You came ${['', '', '2nd', '3rd', 'last'][place]}.`); } if (foes.some((f) => f.cp >= pts.length)) return J.fail('Beaten to the line.'); yield; } J.target(null); J.obj('');
 }
 const corners = () => at(rnd.int(0, 6), rnd.int(0, 6), rnd.pick([-1, 1]) * 21, rnd.pick([-1, 1]) * 21);
 export const GIGS = {

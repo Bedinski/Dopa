@@ -1,4 +1,6 @@
 // Your businesses: walk in, run them, hire somebody to do it for you, sell something worse out of the back. They ring you when it goes wrong.
+import * as THREE from 'three';
+import { CarRenderer, MODELS } from './cars.js';
 import * as City from './city.js';
 import { BOSSES, EVENTS, FRONTS, JUNK, LEVEL, MOLES, RAID, ROOM, SIDE, THUGS, seeded } from './firms.js';
 import { address, Hall } from './hall.js';
@@ -40,7 +42,8 @@ export class Biz extends Hall {
   exit() { const p = this.spot(this.id); return { x: p.x + p.out[0], z: p.z + p.out[1] }; }
 
   /* ---------- inside ---------- */
-  build() { const k = this.id, L = this.lvl(k), Q = ROOM[k]; return this.put(Q.w, Q.d, (kit) => { Q.draw(kit, L, seeded(k)); return {}; }, Q.light(L)); }
+  build() { const k = this.id, L = this.lvl(k), Q = ROOM[k]; return this.put(Q.w, Q.d, (kit) => { Q.draw(kit, L, seeded(k)); return {}; }, Q.light(L), (R) => { this.shown = Q.cars ? Q.cars(L).map(([m, x, z, h, color], i) => ({ model: MODELS[m], color, look: 0, up: 0, own: 'biz' + i, x: R.x + x, y: 0, z: R.z + z, h, pitch: 0, roll: 0, spin: 0.3, steerVis: 0.2, susp: 0, gy: 0, air: 0, burnt: 0, vis: true, lights: true })) : null; if (!this.shown) return; if (!this.hold) { this.hold = new THREE.Group(); this.cr = new CarRenderer(this.hold, 8); } R.group.add(this.hold); this.fresh = 3; }); }
+  strike() { this.hold?.removeFromParent(); super.strike(); }
   arrive() { this.staff(); this.said = 2; const H = this.of(this.id); if (H.hit) { delete H.hit; this.brawl(2 + this.lvl(this.id), 'thugs', { at: ROOM[this.id].do, say: ['This your place? It was nicer before us.', "You didn't pay for protection. This is why.", 'Oh good, the owner. We were getting bored.'], w: 'pistol' }); } }
   staff() {
     const k = this.id, Q = ROOM[k], B = this.boss(k), L = this.lvl(k), n = Math.min(Q.crowd.length, L + 1 + (this.of(k).boost > 0 ? 1 : 0)); this.clerk = B ? this.npc(...Q.bossAt, B.outfit, { ...randomLook(), ...(B.outfit === 'suit' ? {} : { top: 0x2f5fb8 }) }, { boss: true }) : null; if (this.of(k).shut > 0) return;
@@ -109,6 +112,7 @@ export class Biz extends Hall {
   }
   ring(k, text, quiet) { this.fresh++; this.G.badge(); if (!quiet) this.G.ring(FRONTS[k].name, text); }
   update(dt) {
+    if (this.fresh > 0 && this.shown && this.R) { this.fresh--; this.cr.sync(this.shown, this.G.gfx.camera, 0.1, this.G.sim.t); this.G.gfx.sun.shadow.needsUpdate = true; }
     const G = this.G; if ((this.t += dt) > 1) { this.beat(this.t); this.t = 0; } if (!this.R || G.sim.room !== this.R) return; if (this.won) { const k = this.id; this.peace('Still yours', 'And now they know it'); G.respect(10); const n = this.inc(k, true) * 3; G.earn(n); G.pop('Their wallets', n, 'hot'); this.of(k).boost = (this.of(k).boost || 0) + 2; G.store(); }
     if (this.R.brawl || (this.said -= dt) > 0 || G.ui.talking()) return; this.said = rnd.range(7, 12); const E = this.boss(this.id), f = this.men.filter((p) => p.fan); if (this.clerk && rnd() < 0.55) G.ui.say(this.clerk, rnd.pick(E.say), 3); else if (f.length) G.ui.say(rnd.pick(f), rnd.pick(CHAT[this.id]), 3);
   }

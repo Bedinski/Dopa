@@ -31,15 +31,15 @@ export class Mug {
   /** square up and pull the trigger once. Returns the heading */
   fire(p, up) {
     const s = this.G.sim, P = s.player, a = Math.atan2(p.x - P.x, p.z - P.z); P.h = a; P.prey = p; P.preyT = 2; P.aimT = 0.6; P.shot = 0.25; if (P.guns[P.w] !== undefined && P.guns[P.w] > 0) P.guns[P.w]--; const x = P.x + Math.sin(a) * 0.75, z = P.z + Math.cos(a) * 0.75;
-    s.audio?.shot(P.w === 'shotgun' ? 'shotgun' : P.w === 'smg' ? 'smg' : 'pistol', x, z); s.fx.muzzle(x, P.y + (up ? 2.2 : 1.45), z, P.w === 'shotgun'); s.fx.shake = Math.max(s.fx.shake, 0.22); this.G.buzz(25); return a;
+    s.audio?.shot(P.w === 'shotgun' ? 'shotgun' : P.w === 'smg' ? 'smg' : 'pistol', x, z); s.fx.muzzle(x, P.y + (up ? 2.2 : 1.45), z, false, a, P.w); s.fx.shake = Math.max(s.fx.shake, 0.22); this.G.buzz(25); return a;
   }
-  hit(p) { const s = this.G.sim, P = s.player, a = Math.atan2(p.x - P.x, p.z - P.z); P.h = a; P.swing = 0.34; P.actor.play(rnd() < 0.5 ? 'punchL' : 'punchR', { once: true, force: true, speed: 2.1, fade: 0.05 }); s.audio?.punch(p.x, p.z); this.G.buzz(20); return a; }
+  hit(p) { const s = this.G.sim, P = s.player, a = Math.atan2(p.x - P.x, p.z - P.z); P.h = a; P.swing = 0.34; P.actor.play(rnd() < 0.5 ? 'punchL' : 'punchR', { force: true, speed: 2.1, fade: 0.05 }); s.audio?.punch(p.x, p.z); this.G.buzz(20); return a; }
   /** everybody else on the street hears it */
   noise(p, R) { const G = this.G, s = G.sim; for (const q of s.peds) if (q !== p && q.role === 'ped' && !q.dead && !q.shop && q.state !== 'held' && dist(q.x, q.z, p.x, p.z) < R) { q.state = 'flee'; q.t = rnd.range(5, 9); q.fx = p.x; q.fz = p.z; q.doing = null; q.pin = false; } }
 
   /** a shot past the ear: they rarely argue with that, and a few suddenly remember the other wallet */
   warn(p, gun) {
-    const G = this.G, L = G.life, s = G.sim, paid = p.deal === 2; p.warned = true; if (gun) { this.fire(p, true); this.noise(p, 15); s.crime(3); G.daily('warn'); } else { const a = this.hit(p); G.gore.hit(p.x, p.y + 1.6, p.z, Math.sin(a), Math.cos(a), 0.5); s.crime(1); } if (!p.shop) L.me(gun ? 'warn' : 'push'); G.heist?.scared(p, 0.5); p.mouthy = false; L.stop(p); p.actor.play('hit', { once: true, force: true, fade: 0.05, speed: 1.6 }); if (p.shop && G.heist.squeeze(p)) return;
+    const G = this.G, L = G.life, s = G.sim, paid = p.deal === 2; p.warned = true; if (gun) { this.fire(p, true); this.noise(p, 15); s.crime(3); G.daily('warn'); } else { const a = this.hit(p); G.gore.hit(p.x, p.y + 1.6, p.z, Math.sin(a), Math.cos(a), 0.5); s.crime(1); } if (!p.shop) L.me(gun ? 'warn' : 'push'); G.heist?.scared(p, 0.5); p.mouthy = false; L.stop(p); p.actor.play('hit', { force: true, fade: 0.05, speed: 1.6 }); if (p.shop && G.heist.squeeze(p)) return;
     if (!paid) { p.deal = 1; p.turnK = 0.5; L.after(0.8, () => L.answer(p, L.tough(p) * (gun ? 0.12 : 0.35), gun ? 1.7 : 1.35)); return; }
     this.hold(p, 3.6); L.after(0.75, () => {
       if (L.gone(p)) return; const u = rnd(); if (u < 0.6) { G.ui.say(p, speak(this.G, MUG.stash), 2.4); L.pay(p, 0.9, true); G.kit.spoils(p.x, p.z, 'street', 0.25); } else if (u < 0.85 && L.stash(p)) G.ui.say(p, speak(this.G, MUG.map), 2.6); else G.ui.say(p, speak(this.G, MUG.empty), 2.4);

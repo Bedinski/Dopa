@@ -29,9 +29,9 @@ export async function picture(name) { const b = await createImageBitmap(new Blob
 export const view = { s: 1, get w() { return innerWidth / this.s; }, get h() { return innerHeight / this.s; }, box(e) { const r = e.getBoundingClientRect(), s = this.s; return { left: r.left / s, right: r.right / s, top: r.top / s, bottom: r.bottom / s, width: r.width / s, height: r.height / s }; } };
 export const S2 = Math.SQRT1_2;
 /** how steeply the camera looks down, and how much of a metre on the ground is left of it on the way up the screen */
-export const TILT = 0.86, UP = Math.sin(TILT);
+export const TILT = 0.77, UP = Math.sin(TILT);
 /** the lens, in degrees from top to bottom, and half of that as a slope. Wide enough that the far end of the street is still in the picture when you fill a good part of it */
-export const FOV = 34, LENS = Math.tan(FOV * Math.PI / 360), FLAT = Math.cos(TILT);
+export const FOV = 40, LENS = Math.tan(FOV * Math.PI / 360), FLAT = Math.cos(TILT);
 /** metres of street above and below the middle of the picture, when `h` metres fit into it from top to bottom. The far side is longer */
 export const reach = (h, k = 1) => [h * k / 2 / (UP - FLAT * LENS * k), h * k / 2 / (UP + FLAT * LENS * k)];
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');

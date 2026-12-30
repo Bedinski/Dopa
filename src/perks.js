@@ -14,7 +14,7 @@ export function lop(s, p, dx, dz, by) { if (p.dead || p.elite || p.boss || p.sho
 /** sparks from one person to the next */
 function jump(s, from, n, dmg, by) {
   const seen = [from]; let a = from; for (let i = 0; i < n; i++) { let b = null, bd = 7.5; for (const p of s.peds) if (!seen.includes(p) && !bad(s, p) && (s.isFoe(p) || p.role === from.role)) { const d = dist(p.x, p.z, a.x, a.z); if (d < bd && s.los(a.x, a.z, p.x, p.z)) { bd = d; b = p; } } if (!b) return; const x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1;
-    for (let q = 0; q <= 7; q++) { const f = q / 7; s.fx.fire.add({ x: a.x + x * f + rnd.range(-0.25, 0.25), y: 1.4 + (a.y || 0) + rnd.range(-0.3, 0.3), z: a.z + z * f + rnd.range(-0.25, 0.25), life: 0.22, s0: 0.5, s1: 0.1, r: 1.5, gr: 3, b: 7 }); } s.audio?.ping(b.x, b.z); b.last = { t: s.t, kind: 'gun', dx: x / l, dz: z / l, near: false }; b.stun = Math.max(b.stun || 0, 0.25); s.hurtPed(b, dmg, by); seen.push(b); a = b; }
+    s.fx.zap(a.x, 1.4 + (a.y || 0), a.z, a.x + x, 1.4 + (b.y || 0), a.z + z); s.audio?.ping(b.x, b.z); b.last = { t: s.t, kind: 'gun', dx: x / l, dz: z / l, near: false }; b.stun = Math.max(b.stun || 0, 0.25); s.hurtPed(b, dmg, by); seen.push(b); a = b; }
 }
 /** after a bullet has landed */
 export function hit(s, p, w, dmg, dx, dz, L, by) {
@@ -25,7 +25,7 @@ export function hit(s, p, w, dmg, dx, dz, L, by) {
 export function spice(s, p, dmg, by) { const M = s.dope; if (M.zap && rnd() < M.zap) jump(s, p, 2, dmg * 0.6, by); if (M.fire && !bad(s, p) && rnd() < M.fire) p.burn = Math.max(p.burn || 0, s.t + 2.6); }
 /** dragon breath: everybody in front of your mouth */
 export function flame(s, P) {
-  if (P.car || s.t < (P.flameT || 0)) return; P.flameT = s.t + 0.3; const a = P.aimT > 0 ? P.aimA ?? P.h : P.h, y = 1.6 + P.y; for (let i = 0; i < 16; i++) { const q = a + rnd.range(-0.28, 0.28), v = rnd.range(8, 15); s.fx.fire.add({ x: P.x + Math.sin(a) * 0.5, y, z: P.z + Math.cos(a) * 0.5, vx: Math.sin(q) * v, vz: Math.cos(q) * v, vy: rnd.range(-0.6, 1.2), life: rnd.range(0.28, 0.5), s0: 0.4, s1: 1.7, r: 4.6, gr: 1.6, b: 0.25 }); } s.audio?.whoosh();
+  if (P.car || s.t < (P.flameT || 0)) return; P.flameT = s.t + 0.3; const a = P.aimT > 0 ? P.aimA ?? P.h : P.h, y = 1.6 + P.y; s.fx.breath(P.x + Math.sin(a) * 0.5, y, P.z + Math.cos(a) * 0.5, a); s.audio?.whoosh();
   for (const p of s.peds) if (!bad(s, p) && !p.room === !s.room) { const d = dist(p.x, p.z, P.x, P.z); if (d < 5.6 && Math.abs(wrapA(Math.atan2(p.x - P.x, p.z - P.z) - a)) < 0.42) { p.last = { t: s.t, kind: 'fire', dx: Math.sin(a), dz: Math.cos(a) }; p.burn = Math.max(p.burn || 0, s.t + 3); s.hurtPed(p, 9, P); } }
 }
 /** something hit you. True when it was not the end after all */

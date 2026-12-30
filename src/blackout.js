@@ -6,7 +6,7 @@ import { STOCK } from './motors.js';
 import { HOMES } from './homes.js';
 import { LOOKS, randomLook } from './people.js';
 import { hoodOf } from './trade.js';
-import { clamp, damp, dist, money, rnd, TILT } from './util.js';
+import { clamp, dist, money, rnd, TILT } from './util.js';
 
 /** the clues: what it says on the button, then what you think when you look */
 export const BLACK = {
@@ -96,7 +96,7 @@ export class Blackout {
   /** a memory: the city goes the colour of an old photograph */
   flash(k) { const u = this.G.gfx.mFinal.uniforms; if (this.G.drugs.trip.on) return; if (k) { ['uW0', 'uW1', 'uW2'].forEach((q, i) => u[q].value.setHex(SEPIA[i])); u.uWf.value.set(0.5, 0.5, 3); u.uWk.value.set(0.9, 0, 0, 0); } else if (this.lit) u.uWk.value.set(0, 0, 0, 0); this.lit = !!k; }
   hurry() { this.skip = true; const ui = this.G.ui; if (ui.choose) { const f = ui.choose; f(ui.opts.length - 1); if (ui.choose) setTimeout(() => ui.choose?.(ui.opts.length - 1), 240); } else ui.say1?.(true); }
-  async say(name, t, c = '#f5bd2b') { if (!this.skip) await this.G.ui.line(name, t, c, null); }
+  async say(name, t, c = '#d9b872') { if (!this.skip) await this.G.ui.line(name, t, c, null); }
   async wake(id) {
     const G = this.G, ui = G.ui, P = G.sim.player, N = NIGHTS[id], S = this.S; G.film = this; G.mode('cine'); ui.cine(true); this.look(P, 0.46); G.snap(); ui.fade(false); await this.say('You', rnd.pick(WAKE)); let left = this.C.slice(), seen = 0, guess = null;
     // look at something, or say what you think it was
@@ -111,10 +111,10 @@ export class Blackout {
   told(t) { return t.replace(/^I /, 'You ').replace(/\bmy own\b/, 'your own').replace(/\bmy\b/, 'your'); }
   /** three answers, one of them true */
   async guess(id) { const L = [id, ...IDS.filter((q) => q !== id).sort(() => rnd() - 0.5).slice(0, 2)].sort(() => rnd() - 0.5), i = await this.G.ui.pick(L.map((q) => ({ t: NIGHTS[q].t }))); return this.skip ? null : L[i]; }
-  async rise() { const G = this.G; this.up = true; if (!G.fast) await new Promise((r) => setTimeout(r, 620)); this.up = false; this.lie = 0; this.pose(0); }
+  async rise() { const G = this.G; this.up = true; if (!G.fast) await new Promise((r) => setTimeout(r, 1500)); this.up = false; this.lie = 0; this.pose(0); }
   after(id) { const G = this.G, p = this.pal; if (p && !p.dead) { p.pin = false; p.talked = 0; } this.pal = null; if (id === 'party') G.drugs.trip.scan = 0; G.tip('black', 'Whatever you did that night is real. Look around before you leave.', 6); }
   /** flat on your back while the scene runs, and up again at the end */
-  pose(dt) { if (!this.on && !this.lie) return; this.G.halo.visible = false; const P = this.G.sim.player, a = P.actor; if (this.up) this.lie = damp(this.lie, 0, 7, dt); const k = clamp(this.lie, 0, 1), e = k * k * (3 - 2 * k); a.root.rotation.x = -1.5 * e; a.root.position.set(P.x, P.y + 0.2 * e, P.z); a.root.rotation.y = P.h; }
+  pose(dt) { if (!this.on && !this.lie) return; this.G.halo.visible = false; const P = this.G.sim.player, a = P.actor; void dt; if (this.lie && a.cur !== 'upback') a.play('upback', { fade: 0, speed: 0, force: true }); if (this.up) a.move.speed = 2.6; a.root.rotation.x = 0; a.root.position.set(P.x, P.y, P.z); a.root.rotation.y = P.h; }
   /** later that day */
   update(dt) { if (this.wedT && (this.wedT -= dt) <= 0) { this.wedT = 0; const G = this.G; if (G.sim.stars || G.jobs.cur) { this.wedT = 20; return; } G.ring('Your spouse', rnd.pick(SPOUSE)); } }
   /** your bags say how the last ones ended */

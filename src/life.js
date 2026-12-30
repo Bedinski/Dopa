@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { rnd, dist, clamp, dampA } from './util.js';
 import { regular } from './folk.js';
 import { DOPE } from './drugs.js';
-import { aim, arm } from './bones.js';
+import { arm } from './bones.js';
 import { MOODS, SAY, REACT, ME, CHATS, ROWS, WORK } from './talk.js';
 import { LOOKS, randomLook } from './people.js';
 import { U } from './gfx.js';
+import { ringMat, ringGeo } from './fx.js';
 import * as City from './city.js';
 import { moment, pick, fill, speak } from './moment.js';
 import { stand, draw } from './nerve.js';
@@ -49,7 +50,7 @@ export const FACE = {
 };
 
 export class Life {
-  constructor(G) { this.G = G; this.mark = null; this.t = 0; this.next = 3; this.quiet = 0; this.todo = []; const g = new THREE.RingGeometry(0.52, 0.68, 28); g.rotateX(-Math.PI / 2); this.ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf5bd2b, transparent: true, opacity: 0.85, depthWrite: false })); this.ring.renderOrder = 3; this.ring.visible = false; G.gfx.scene.add(this.ring); }
+  constructor(G) { this.G = G; this.mark = null; this.t = 0; this.next = 3; this.quiet = 0; this.todo = []; this.ring = new THREE.Mesh(ringGeo(0.6), ringMat('halo', 0xf0ece2, 0.8)); this.ring.renderOrder = 3; this.ring.visible = false; this.ring.material.opacity = 0.7 - U.uNight.value * 0.42; G.gfx.scene.add(this.ring); }
   /** the simulation wants another person on the street: decide who it is */
   cast(o) {
     const s = this.G.sim, night = U.uNight.value > 0.35, C = CAST[HOOD(o.x > 212 ? 'B' : City.kindAt(o.x, o.z))]; let u = rnd(), kind = null; for (const k in C) { if (k === 'corner' && !night) continue; if ((u -= C[k]) < 0) { kind = k; break; } } if (!kind || s.peds.filter((p) => p.kind === kind && !p.dead).length >= Math.ceil((MANY[kind] || 1) * 1.5)) return null; if (kind === 'corner') { const c = [Math.floor((o.x + 210) / 60), Math.floor((o.z + 210) / 60)].map((i) => City.cellC(Math.max(0, Math.min(6, i)))), sx = Math.sign(o.x - c[0]) || 1, sz = Math.sign(o.z - c[1]) || 1, x = c[0] + sx * 20.3, z = c[1] + sz * 20.3; if (!s.hitStatic(x, z, 0.6) && !s.onScreen(x, z, 0.5)) { o = { ...o, x, z }; if (rnd() < 0.6) { const m = s.addPed(this.make('corner', { x: x - sx * 1.5, z: z + sz * 0.3 })); if (m) m.h = Math.atan2(sx, sz) + 0.5; } } } const q = this.make(kind, o);
@@ -121,7 +122,7 @@ export class Life {
   /** things the simulation tells us about */
   /** your bumper is against somebody's legs. They step aside and say so, and the hard ones bang on the hood */
   tapped(p) {
-    const s = this.G.sim, c = s.player.car; if (!c || p.role !== 'ped' || p.dead || p.state === 'flee') return; this.say(p, 'tap', 1); const hard = p.mood === 'rude' || p.mood === 'tough'; p.h = Math.atan2(c.x - p.x, c.z - p.z); if (hard) { p.actor.play('punchR', { once: true, force: true, fade: 0.08, speed: 1.1 }); s.audio?.thud?.(p.x, p.z); }
+    const s = this.G.sim, c = s.player.car; if (!c || p.role !== 'ped' || p.dead || p.state === 'flee') return; this.say(p, 'tap', 1); const hard = p.mood === 'rude' || p.mood === 'tough'; p.h = Math.atan2(c.x - p.x, c.z - p.z); if (hard) { p.actor.play('punchR', { force: true, fade: 0.08, speed: 1.1 }); s.audio?.thud?.(p.x, p.z); }
     if (p.pin || p.state === 'held') return; p.state = 'idle'; p.t = p.kept = hard ? 2.6 : 1.4; p.doing = hard ? 'finger' : 'hands';
   }
   hurt(p) { if (p.role === 'ped') this.G.folk.wronged(p); if (p.role === 'ped' && !p.dead && p.kind === 'thug') return this.turn(p); if (p.role === 'ped' && !p.dead && p.kind === 'beat') return this.arrest(p); if (p.role !== 'ped' || p.dead || this.t < (p.ouch || 0)) return; p.ouch = this.t + 3; this.say(p, { gun: 'hitgun', shotgun: 'hitgun', bleed: 'hitgun', car: p.last?.d < 9 ? 'knock' : 'hitcar', bite: 'hitbite', fire: 'hitfire' }[p.last?.kind] || (p.state === 'fight' ? 'fight' : 'hit'), 1); }
@@ -153,7 +154,7 @@ export class Life {
   chat(a, b, L, row) {
     const G = this.G, s = G.sim, on = () => a.state === 'chat' && b.state === 'chat' && !a.dead && !b.dead && !s.stars, near = (r) => { const F = s.focus(); return dist(a.x, a.z, F.x, F.z) < r && s.inView(a.x, a.z, -1); }, stop = () => { for (const q of [a, b]) { if (q.state === 'chat') this.resume(q); if (q.pal === a || q.pal === b) q.pal = null; } if (this.ear === a) this.ear = null; }; let left = 26, T = null, tip = null;
     const step = (i) => { if (!on()) return stop(); if (i < T.length) { G.ui.say(i % 2 ? b : a, T[i], 2.4); this.gab = Math.max(this.gab || 0, this.t + 3.2); this.after(1.5 + T[i].length * 0.028, () => step(i + 1)); return; }
-      if (tip) { const q = tip; tip = null; if (near(12)) this.after(1.2, () => G.jobs.cur || G.folk.learn(q)); } if (!row) { this.after(rnd.range(1, 4), stop); if (this.ear === a) this.ear = null; return; } a.h = Math.atan2(b.x - a.x, b.z - a.z); a.swing = 0.5; a.actor.play('punchR', { once: true, force: true, speed: 1.4 }); G.audio.punch(b.x, b.z); b.stun = 0.8; b.actor.play('hit', { once: true, force: true }); G.gore.hit(b.x, b.y + 1.6, b.z, Math.sin(a.h), Math.cos(a.h), 0.7); this.say(a, 'swing', 1); stop(); b.state = 'flee'; b.t = 5; b.fx = a.x; b.fz = a.z; b.doing = null; };
+      if (tip) { const q = tip; tip = null; if (near(12)) this.after(1.2, () => G.jobs.cur || G.folk.learn(q)); } if (!row) { this.after(rnd.range(1, 4), stop); if (this.ear === a) this.ear = null; return; } a.h = Math.atan2(b.x - a.x, b.z - a.z); a.swing = 0.5; a.actor.play('punchR', { force: true, speed: 1.4 }); G.audio.punch(b.x, b.z); b.stun = 0.8; b.actor.play('hit', { force: true }); G.gore.hit(b.x, b.y + 1.6, b.z, Math.sin(a.h), Math.cos(a.h), 0.7); this.say(a, 'swing', 1); stop(); b.state = 'flee'; b.t = 5; b.fx = a.x; b.fz = a.z; b.doing = null; };
     const wait = () => { if (!on() || (left -= 0.5) < 0) return stop(); if (this.ear?.state === 'chat' || G.ui.talking() || this.t < (this.earT || 0) || !near(8.5)) return this.after(0.5, wait); this.ear = a; this.earT = this.t + 22; const M = moment(G), H = !row && !G.jobs.cur && s.t > (this.leakT || 0) && rnd() < 0.5 ? G.folk.overhear() : null; if (H) { this.leakT = s.t + 120; tip = H.q; T = H.T; return step(0); } const c = pick(L, M, (o) => o[0]); if (!c) return stop(); T = c.map((t) => fill(t, M)); step(0); };
     this.after(1.2, wait);
   }
@@ -167,21 +168,20 @@ export class Life {
   }
 }
 
-/* ---------- body language: arms and heads posed on top of whatever clip is playing ---------- */
+/* ---------- body language: arms and heads posed on top of whatever take is playing ---------- */
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 /** the player with somebody in front of them: one arm round the neck, the gun past their ear */
-export const clutch = (a, t) => { aim(a, 'UpperArmL', 'LowerArmL', 0.25, -0.12, 1, 1); aim(a, 'LowerArmL', 'WristL', -0.95, 0.12 + Math.sin(t * 3) * 0.03, 0.35, 1); aim(a, 'UpperArmR', 'LowerArmR', -0.55, -0.05, 0.85, 1); aim(a, 'LowerArmR', 'WristR', -0.05, 0.08, 1, 1); };
+export const clutch = (a, t) => { arm(a, 1, [0.25, -0.12, 1], [-0.95, 0.12 + Math.sin(t * 3) * 0.03, 0.35], 1); arm(a, -1, [0.55, -0.05, 0.85], [0.05, 0.08, 1], 1); };
 export function pose(p, t, dt, F) {
-  if (p.kind === 'corner' && !p.dead) p.actor.self.value = 0.06 + U.uNight.value * 0.55;
+  if (p.kind === 'corner' && !p.dead) p.actor.self.value = 0.02 + U.uNight.value * 0.2;
   const a = p.actor, act = p.dead || p.stun > 0 || p.swing > 0 || p.waveT > 0 ? null : p.mask || p.lame ? null : p.doing; a.pk = act ? Math.min(1, (a.pk || 0) + dt * 6) : 0; const k = a.pk, w = Math.sin(t * 5 + p.born), j = Math.sin(t * 9 + p.born); a.root.rotation.z = 0;
   if (act) {
     if (act === 'hands') { arm(a, 1, [0.9, 0.25, 0.15], [0.1 + w * 0.05, 1, 0.1], k); arm(a, -1, [0.9, 0.25, 0.15], [0.1 - w * 0.05, 1, 0.1], k); } else if (act === 'give') { arm(a, -1, [0.15, -0.25, 1], [0, 0.1, 1], k); arm(a, 1, [0.9, 0.25, 0.15], [0.1, 1, 0.1], k); }
     else if (act === 'choke') { arm(a, 1, [0.4, -0.55, 0.55], [-0.55, 0.85, 0.15 + w * 0.06], k); arm(a, -1, [0.4, -0.55, 0.55], [-0.5, 0.85, 0.2 - w * 0.06], k); a.root.rotation.z = Math.sin(t * 3 + p.born) * 0.03; } else if (act === 'down') { arm(a, 1, [0.5, 0.6, 0.4], [-0.6, 0.6, 0.1], k); arm(a, -1, [0.5, 0.6, 0.4], [-0.6, 0.6, 0.1], k); } else if (act === 'drop') { arm(a, 1, [0.35, -0.9, 0.1], [0.1, -1, 0.1], k); arm(a, -1, [0.35, -0.9, 0.1], [0.1, -1, 0.1], k); }
     else if (act === 'phone') arm(a, -1, [0.55, -0.55, 0.45], [-0.2, 1, 0.05], k); else if (act === 'film') { arm(a, -1, [0.1, 0.1, 1], [-0.15, 0.7, 0.6], k); arm(a, 1, [0.1, 0.1, 1], [-0.15, 0.7, 0.6], k); }
     else if (act === 'cross') { arm(a, 1, [0.35, -0.9, 0.3], [-0.9, 0.2, 0.5], k); arm(a, -1, [0.35, -0.9, 0.35], [-0.9, 0.1, 0.55], k); } else if (act === 'finger') { arm(a, -1, [0.5, 0.05, 0.7], [0.05, 1, 0.1 + w * 0.12], k); }
-    else if (act === 'hip') { const call = (t * 0.7 + p.born) % 5 < 1.6; arm(a, 1, [0.8, -0.6, -0.1], [-0.85, -0.4, 0.3], k); arm(a, -1, call ? [0.3, -0.35, 0.85] : [0.3, -0.95, 0.05], call ? [0, 1, 0.35 + j * 0.4] : [0.15, -0.95, 0.2], 0.85 * k); a.root.rotation.z = 0.04; } else if (act === 'smoke') { const puff = (t + p.born) % 4 < 1.1; arm(a, -1, puff ? [0.35, -0.5, 0.7] : [0.3, -0.95, 0.1], puff ? [-0.35, 0.9, 0.2] : [0.1, -0.8, 0.5], 0.75 * k); } else if (act === 'talk') arm(a, p.born % 2 < 1 ? 1 : -1, [0.35, -0.85, 0.35], [0.2 + w * 0.3, 0.15 + w * 0.25, 0.9], k * 0.9);
-    else if (act === 'argue') { arm(a, -1, [0.3, -0.35, 0.8], [0.1, 0.25 + j * 0.35, 1], k); arm(a, 1, [0.5, -0.6, 0.5], [0.4, 0.3 - j * 0.4, 0.8], k); } else if (act === 'flex') { const m = Math.floor((t * 0.45 + p.born) % 3), u = j * 0.03; if (m === 0) { arm(a, 1, [1, 0.12 + u, 0.1], [-0.45, 1, 0.1], k); arm(a, -1, [1, 0.12 + u, 0.1], [-0.45, 1, 0.1], k); } else if (m === 1) { arm(a, 1, [0.75, -0.6, 0.45], [-0.8, -0.2 + u, 0.6], k); arm(a, -1, [0.75, -0.6, 0.45], [-0.8, -0.2 + u, 0.6], k); } else { arm(a, 1, [1, 0.35, 0.1], [0.5, 1, 0.1], k); arm(a, -1, [0.8, -0.35, 0.3], [-0.9, 0.6, 0.3], k); } a.root.rotation.z = Math.sin(t * 0.9 + p.born) * 0.04; } else if (act === 'dance') { arm(a, 1, [0.6, 0.35 + j * 0.3, 0.3], [0.1, 1, 0.3], k); arm(a, -1, [0.6, 0.35 - j * 0.3, 0.3], [0.1, 1, 0.3], k); a.root.rotation.z = j * 0.09; a.root.position.y += Math.abs(j) * 0.07; } else if (act === 'work') { const u = Math.max(0, Math.sin(t * 6 + p.born)); arm(a, -1, [0.25, -0.35 + u * 0.7, 0.9], [0, 0.2 + u, 1 - u * 0.5], k); arm(a, 1, [0.25, -0.6, 0.7], [-0.3, -0.1, 1], k); } else if (act === 'beg') arm(a, -1, [0.15, -0.35, 0.9], [0, 0.05 + w * 0.06, 1], k); else if (act === 'sell') { arm(a, -1, [0.55, -0.1, 0.6], [0.2 + w * 0.35, 1, 0.3], k * 0.9); arm(a, 1, [0.3, -0.8, 0.4], [0, 0, 1], k); }
-    else if (act === 'sway') a.root.rotation.z = Math.sin(t * 1.7 + p.born) * 0.13;
+    else if (act === 'hip') { const call = (t * 0.7 + p.born) % 5 < 1.6; arm(a, 1, [0.8, -0.6, -0.1], [-0.85, -0.4, 0.3], k); arm(a, -1, call ? [0.3, -0.35, 0.85] : [0.3, -0.95, 0.05], call ? [0, 1, 0.35 + j * 0.4] : [0.15, -0.95, 0.2], 0.85 * k); a.root.rotation.z = 0.04; } else if (act === 'smoke') { const puff = (t + p.born) % 4 < 1.1; arm(a, -1, puff ? [0.35, -0.5, 0.7] : [0.3, -0.95, 0.1], puff ? [-0.35, 0.9, 0.2] : [0.1, -0.8, 0.5], 0.75 * k); }
+    else if (act === 'work') { const u = Math.max(0, Math.sin(t * 6 + p.born)); arm(a, -1, [0.25, -0.35 + u * 0.7, 0.9], [0, 0.2 + u, 1 - u * 0.5], k); arm(a, 1, [0.25, -0.6, 0.7], [-0.3, -0.1, 1], k); } else if (act === 'beg') arm(a, -1, [0.15, -0.35, 0.9], [0, 0.05 + w * 0.06, 1], k); else if (act === 'sell') { arm(a, -1, [0.55, -0.1, 0.6], [0.2 + w * 0.35, 1, 0.3], k * 0.9); arm(a, 1, [0.3, -0.8, 0.4], [0, 0, 1], k); }
   }
   // heads follow you as you pass
   a.lk = a.lk || 0; const want = p.eye && !p.dead && !(p.stun > 0) ? clamp(Math.atan2(Math.sin(Math.atan2(F.x - p.x, F.z - p.z) - p.h), Math.cos(Math.atan2(F.x - p.x, F.z - p.z) - p.h)), -1.15, 1.15) : 0; a.lk += (want - a.lk) * Math.min(1, dt * 5); if (Math.abs(a.lk) > 0.03 && !a.cut.head) { const b = a.bones.Head; b.parent.getWorldQuaternion(_q); _r.setFromAxisAngle(UP, a.lk); b.quaternion.premultiply(_q).premultiply(_r).premultiply(_q.invert()); }

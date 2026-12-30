@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { CarRenderer, MODELS } from './cars.js';
 import { LOOK, LOOKS0, carBars } from './custom.js';
+import { cupboard, fern, sign, sofa } from './furnish.js';
 import { address, Hall } from './hall.js';
 import { randomLook } from './people.js';
-import { dist, money, rnd } from './util.js';
+import { dist, makeRng, money, rnd } from './util.js';
 
 const SPIN = 75, MONTHS = 10, DOWN = 0.3, INTEREST = 1.3, CARS = 8;
 export const SHOP = address({ n: 'Pico Motors', at: [5, 4, 'S', -12] });
@@ -33,9 +34,9 @@ export class Motors extends Hall {
   build() {
     const spots = [[-4.6, -1.8], [0.6, -2.2], [5.2, -0.6]];
     return this.put(16, 11, (k) => {
-      k.shell({ floor: 0xd8dce2, alt: 0xc4cad2, tile: 1, wall: 0xf0ece4, wall2: 0x2f5fb8, skirt: 0x17181a, trim: 0xd8412f }).window(-5, 'z', 2.4).window(5, 'z', 2.4).window(-2, 'x', 2.4); k.box(5, 0.7, 0.08, 0x17181a, 0, 2.2, -5.45).box(4.6, 0.42, 0.1, 0xff4a3a, 0, 2.34, -5.42, 1.7); for (const [x, z] of spots) k.cyl(2.65, 0.12, 0x2a2c34, x, 0, z).cyl(2.7, 0.04, 0xffc61c, x, 0, z, 2.7, 1.1).solid(4.4, 2.6, x, z, 1.1);
-      k.block(2.4, 1, 1, 0x2f3a52, -5.6, 3.6).box(2.5, 0.07, 1.1, 0xf4f0e6, -5.6, 1, 3.6).box(0.6, 0.4, 0.06, 0x17181a, -5.2, 1.07, 3.5).cyl(0.09, 0.16, 0xd8412f, -6.3, 1.07, 3.6); for (const z of [2.6, 3.8]) k.box(0.8, 0.45, 0.8, 0xd8412f, 5.8, 0, z).box(0.2, 0.5, 0.8, 0xd8412f, 6.2, 0.4, z).solid(0.9, 0.9, 5.8, z, 0.6); k.cyl(0.3, 0.7, 0xf4f0e6, 6.8, 0, 1.6).cyl(0.26, 0.3, 0x8fd8ff, 6.8, 0.7, 1.6, 0.26); for (let i = 0; i < 12; i++) k.box(0.3, 0.2, 0.02, [0xd8412f, 0xf4f0e6, 0x2f5fb8][i % 3], -7.5 + i * 1.36, 3 - Math.abs((i % 4) - 1.5) * 0.12, -5.3); return {};
-    }, { key: 0xfff4e4, power: 3.4, sky: 0xc8d8f0, ground: 0x6a6460, fill: 1.2, exp: 1.02, bg: 0x0c0e14 }, (R) => {
+      k.shell({ floor: 0xa8a6a0, alt: 0x9e9c96, tile: 1.4, wall: 0xb8b2a6, wall2: 0x34404e, skirt: 0x17181a, trim: 0x3a3c40 }).window(-5, 'z', 2.4, 0).window(5, 'z', 2.4, 0).window(-2, 'x', 2.4, 0); sign(k, 0, 2.2, 4.8, 0.7, 0xf0603a); for (const [x, z] of spots) { k.as('metal').put(new THREE.CylinderGeometry(2.6, 2.65, 0.12, 48), 0x33363a, x, 0.06, z).as().put(new THREE.TorusGeometry(2.62, 0.014, 6, 64).rotateX(Math.PI / 2), 0xffe0b0, x, 0.1, z, 1.2).solid(4.4, 2.6, x, z, 1.1); k.stand.push([x, z, 3.4, 1.6, 0.4]); k.lamps.push({ c: 0xfff0d8, k: 0.8, x: k.x + x, y: 3.2, z: k.z + z, w: 2, h: 0.1, d: 0.5 }); k.as('metal').box(2.4, 0.05, 0.3, 0x8a8e92, x, 3.3, z).as(); }
+      cupboard(k, -5.6, 3.6, 2.4, 1, 1, 2, 0x2c3238, 4, 1); k.as('stone').box(2.5, 0.05, 1.1, 0x9a968c, -5.6, 1, 3.6).as('plain').box(0.6, 0.38, 0.03, 0x17181a, -5.2, 1.09, 3.5).box(0.2, 0.04, 0.15, 0x17181a, -5.2, 1.05, 3.5).as('stone').cyl(0.04, 0.09, 0x7a2a24, -6.3, 1.05, 3.6).as(); for (const z of [2.5, 3.6]) sofa(k, 5.9, z, 1.0, 1, 0x5a2a26); k.as('plain').cyl(0.16, 0.95, 0xb8b4ac, 6.9, 0, 1.6).as('stone').cyl(0.13, 0.34, 0x8ab0c0, 6.9, 0.95, 1.6, 0.14).as(); k.stand.push([6.9, 1.6, 0.4, 0.4, 0.5]); const r = makeRng(33); fern(k, 7.3, -4.7, r, 1.5, 0x2a2624); fern(k, -7.3, -4.7, r, 1.5, 0x2a2624); for (const [x, c] of [[-1.9, 0x6a3a2e], [2.0, 0x34465a]]) k.as('wood').box(1.1, 1.3, 0.04, 0x1c1816, x, 0.7, -5.47).as('wall').box(1.0, 1.2, 0.01, c, x, 0.75, -5.44).box(0.7, 0.16, 0.01, 0xc8c0ae, x, 1.65, -5.43).box(0.8, 0.4, 0.01, 0x8a8478, x, 1.0, -5.43).as(); return {};
+    }, { key: 0xfff4e4, power: 2.5, sky: 0xc8d0dc, ground: 0x6a6460, fill: 1.0, exp: 1.08, bg: 0x0b0c0e }, (R) => {
       if (!this.hold) { this.hold = new THREE.Group(); this.cr = new CarRenderer(this.hold, 24); } R.group.add(this.hold); const L = [this.deal, ...Object.keys(STOCK).filter((k) => k !== this.deal && !this.gone(k)).sort(() => rnd() - 0.5)].slice(0, 3);
       this.shown = L.map((k, i) => { const e = this.entry(k), M = MODELS[e.m]; return { k, model: M, color: e.c, look: e.look, up: e.up, own: 'show' + i, x: R.x + spots[i][0], y: 0.12, z: R.z + spots[i][1], h: [1.1, 0.75, 2.1][i], pitch: 0, roll: 0, spin: 0.3, steerVis: 0.35, susp: 0, gy: 0.12, air: 0, burnt: 0, vis: true, lights: true, k2: i }; }); this.fresh = 3;
     });

@@ -1,6 +1,6 @@
 """Bakes the ground, dirt and wall textures from CC0 scans (Poly Haven, ambientCG) into assets/surf-*.webp.
-   python3 -I tools/build-surf.py <folder with PolyHaven/ and ambientCG/> assets [preview folder] [ez-tree's assets folder] [bark_brown_02 picture]
-The two leaf sprays come from ez-tree (MIT); without the last two arguments leaves and bark are left as they are.
+   python3 -I tools/build-surf.py <folder with PolyHaven/ and ambientCG/> assets [preview folder] [bark_brown_02 picture]
+Without the last argument the bark is left as it is. Leaves come from build-leaves.py.
 Colour maps are sRGB. Detail maps are packed: red and green the slope of the surface, blue how bright it is there.
 The dirt map: red stains, green cracks, blue fine grain."""
 import sys, os
@@ -138,21 +138,10 @@ def brick(n=512):
     a = scan('ambientCG/Bricks051/Bricks051_1K-JPG_Color.jpg', n); red = np.clip((a[..., 0] - a[..., 2]) * 3.2, 0, 1); l = unit(flat(luma(a), 60)); v = .58 + red * .2 + l * .13 + unit(flat(a[..., 0], 3)) * .05; save('brick', np.stack([v, v * .985, v * .965], -1), 72)
 
 
-def leaf(n=512):
-    """two photographed sprays side by side, an oak's and an ash's, stalks down. Colour on top, the cut-out below it"""
-    C, A = [], []
-    for k in ('oak', 'ash'):
-        im = Image.open(os.path.join(TREES, 'leaves', k + '_color.png')).convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox()); s = (n - 24) / max(im.size); im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
-        o = Image.new('RGBA', (n, n)); o.paste(im, ((n - im.width) // 2, n - 8 - im.height)); q = np.asarray(o, np.float32) / 255; a = q[..., 3:]; c = q[..., :3] * a; w = a.copy(); fill = np.zeros_like(c); have = np.zeros_like(a)
-        for r in (0, 2, 5, 12, 30, 80): b = np.stack([blur(c[..., i], r) for i in range(3)], -1) if r else c; v = blur(w[..., 0], r)[..., None] if r else w; m = np.clip(v * 40, 0, 1) * (1 - have); fill += b / np.maximum(v, 1e-4) * m; have += m
-        l = fill.mean(-1, keepdims=True); C.append((l + (fill - l) * .72) * np.array([.95, .9, .9])); A.append(np.repeat(np.clip(a * 1.5, 0, 1), 3, -1))
-    save('leaf', np.concatenate([np.concatenate(C, 1), np.concatenate(A, 1)], 0), 80)
-
-
 def bark(n=256):
     """bark in grey: one turn of the trunk across, a metre and a bit up"""
     a = np.asarray(Image.open(BARK).convert('RGB').resize((n, n * 2), Image.LANCZOS), np.float32) / 255; l = a.mean(-1); l = (l - l.mean()) / l.std(); v = np.clip(.68 + l * .16, .15, 1); save('bark', np.stack([v, v * .975, v * .94], -1), 74)
 
 
-TREES, BARK = (sys.argv + [''] * 6)[4:6]
-for f in (road, pave, grime, grass, sand, wood, roof, brick) + ((leaf, bark) if TREES and BARK else ()): f()
+BARK = (sys.argv + [''] * 5)[4]
+for f in (road, pave, grime, grass, sand, wood, roof, brick) + ((bark,) if BARK else ()): f()

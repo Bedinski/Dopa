@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { EXRLoader } from '../vendor/addons/loaders/EXRLoader.js';
 import { asset, clamp, lerp, damp, FOV } from './util.js';
 
-export const WORLD = 512; // metres covered by the baked city-light map
+export const WORLD = 512, LAMP = 2.6; // metres covered by the baked map of lamp light (rgb, square roots) and open sky (a), and what full brightness stands for
 
 const px = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 
@@ -18,7 +18,9 @@ varying vec3 vWPos; varying float vVDepth;
 uniform float uNight, uWet, uTime, uFocusD, uCut, uResY, uCloud, uLit; uniform vec2 uFocusS; uniform sampler2D uCity, uNoise, uGrime;
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
-vec3 cityLight(vec2 xz){ return texture2D(uCity, xz/${WORLD.toFixed(1)}+.5).rgb; }
+vec4 cityMap(vec2 xz){ return texture2D(uCity, xz/${WORLD.toFixed(1)}+.5); }
+vec3 cityLight(vec2 xz){ vec3 c=cityMap(xz).rgb; return c*c*${LAMP.toFixed(1)}; }
+float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
 `;
 const CUT = /* glsl */`
   if(uCut>.01 && vVDepth<uFocusD-2.2 && vWPos.y>1.3){
@@ -26,12 +28,16 @@ const CUT = /* glsl */`
     if(smoothstep(.7,1.,cr/(.3*uCut))<ign(gl_FragCoord.xy)+.001) discard;
   }
 `;
-// Baked street-lamp / neon light plus drifting cloud shadows: cheap light on everything, no extra lights.
+// Three things every surface knows without an extra light: how much sky it sees between the houses, clouds drifting over the sun, and
+// at night the lamps and signs round it. Which way a lamp stands is read from the slope of the light on the ground, so people are lit from one side.
 const LIT = (h) => /* glsl */`
   if(uCloud>.01){ float cs=1.-smoothstep(.42,.68,texture2D(uNoise,vWPos.xz*.0032+uTime*.0016).r)*uCloud; reflectedLight.directDiffuse*=cs; reflectedLight.directSpecular*=cs; }
-  if(uNight>.004){ vec3 lm=cityLight(vWPos.xz); lm*=lm*4.4*uNight; lm/=1.+.42*max(lm.r,max(lm.g,lm.b)); lm=mix(vec3(dot(lm,vec3(.3,.59,.11))),lm,.82); float hf=exp(-max(vWPos.y-.5,0.)*${h});
-    reflectedLight.indirectDiffuse+=lm*hf*diffuseColor.rgb*(.55+.45*abs(normalize(vNormal).y));
-    reflectedLight.indirectSpecular+=lm*hf*.04*(1.-material.roughness); }
+  { vec4 cm=cityMap(vWPos.xz); float sky=mix(1.,mix(.2,.45,uNight)+mix(.8,.55,uNight)*cm.a,exp(-max(vWPos.y-.4,0.)*.16)); reflectedLight.indirectDiffuse*=sky; reflectedLight.indirectSpecular*=.35+.65*sky;
+  if(uNight>.004){ vec3 lm=cm.rgb*cm.rgb*${LAMP.toFixed(1)}*uNight; float l0=lum(lm)+.02, hf=exp(-max(vWPos.y-.5,0.)*${h});
+    vec2 gr=vec2(lum(cityLight(vWPos.xz+vec2(1.6,0.))),lum(cityLight(vWPos.xz+vec2(0.,1.6))))*uNight+.02; gr=clamp((gr-l0)/l0,-1.,1.);
+    vec3 Lw=normalize(vec3(gr.x*3.4,1.,gr.y*3.4)), Lv=(viewMatrix*vec4(Lw,0.)).xyz, Hv=normalize(Lv+geometryViewDir); float nl=max(dot(geometryNormal,Lv),0.), sh=2./(material.roughness*material.roughness*material.roughness*material.roughness+.004)-2.;
+    reflectedLight.directDiffuse+=lm*hf*diffuseColor.rgb*(.16+.84*nl)*(1.-metalnessFactor*.8);
+    reflectedLight.directSpecular+=lm*hf*material.specularColor*nl*pow(max(dot(geometryNormal,Hv),0.),min(sh,400.))*(min(sh,400.)+8.)*.04; } }
 `;
 
 /** Patch a standard/physical material. opts: cut, height, frag:[[marker,code]], vert:[[marker,code]], head, vhead, uniforms */
@@ -60,16 +66,16 @@ export function patch(mat, o = {}) {
 const C = (h) => new THREE.Color(h);
 // hour, sun colour, sun power, elevation, sky, ground, hemi power, env power, exposure, grade tint, night
 const KEYS = [
-  [0, C(0x8fb0ff), 1.15, 0.95, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.3, C(0xbcc8f4), 1],
-  [4.8, C(0x8fb0ff), 1.1, 0.9, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.28, C(0xbcc8f4), 1],
-  [6.2, C(0xffab78), 1.9, 0.42, C(0x8c98b8), C(0x5e5250), 0.58, 0.48, 1.08, C(0xffe2d2), 0.55],
-  [8, C(0xffdfb8), 3.6, 0.7, C(0xb6c8dc), C(0x857a6c), 0.56, 0.56, 0.98, C(0xfff6ea), 0],
-  [13, C(0xfff3e2), 4.5, 1.02, C(0xc0d2e6), C(0x8f8674), 0.55, 0.55, 0.9, C(0xffffff), 0],
-  [16.5, C(0xffd9a6), 4.6, 0.72, C(0xb4c6dc), C(0x8c7a66), 0.5, 0.56, 0.94, C(0xfff4e4), 0],
-  [18.4, C(0xffae70), 4.0, 0.44, C(0x9aa6c4), C(0x7c6052), 0.52, 0.56, 1.0, C(0xffe8d0), 0.22],
-  [19.6, C(0xff7a56), 1.6, 0.36, C(0x6a739c), C(0x4c4048), 0.66, 0.48, 1.12, C(0xf2dcd8), 0.72],
-  [20.8, C(0x8fa6ff), 1.1, 0.8, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.28, C(0xc2caf4), 1],
-  [24, C(0x8fb0ff), 1.15, 0.95, C(0x5a7098), C(0x4a4450), 1.5, 0.55, 1.3, C(0xbcc8f4), 1],
+  [0, C(0x9cb0d8), 0.5, 0.95, C(0x4a5870), C(0x36353a), 1.35, 0.4, 1.5, C(0xf2f0f4), 1],
+  [4.8, C(0x9cb0d8), 0.5, 0.9, C(0x4a5870), C(0x36353a), 1.35, 0.4, 1.5, C(0xf2f0f4), 1],
+  [6.2, C(0xffa56e), 2.2, 0.36, C(0x7e92bc), C(0x4e443e), 0.6, 0.42, 1.2, C(0xffeadc), 0.5],
+  [8, C(0xffd9ac), 5, 0.62, C(0x9dbbe2), C(0x8a7c68), 0.66, 0.5, 1.16, C(0xfff8ee), 0],
+  [13, C(0xfff0da), 6.6, 1.0, C(0xa4c2ea), C(0x968a74), 0.66, 0.5, 1.04, C(0xffffff), 0],
+  [16.5, C(0xffd298), 6.4, 0.66, C(0x9cb8e2), C(0x907c62), 0.66, 0.5, 1.1, C(0xfff8ec), 0],
+  [18.4, C(0xffa05c), 5.2, 0.38, C(0x8a9ecc), C(0x745844), 0.66, 0.46, 1.14, C(0xffeede), 0.2],
+  [19.6, C(0xff6e48), 1.8, 0.32, C(0x5e6ea2), C(0x40363c), 1.0, 0.44, 1.3, C(0xf8e8e4), 0.7],
+  [20.8, C(0x96a8d8), 0.5, 0.8, C(0x4c5a78), C(0x36353a), 1.3, 0.4, 1.48, C(0xf0eef6), 1],
+  [24, C(0x9cb0d8), 0.5, 0.95, C(0x4a5870), C(0x36353a), 1.35, 0.4, 1.5, C(0xf2f0f4), 1],
 ];
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -141,9 +147,10 @@ export class Gfx {
         c+=texture2D(t,vUv+p).rgb+texture2D(t,vUv-p).rgb+texture2D(t,vUv+vec2(p.x,-p.y)).rgb+texture2D(t,vUv+vec2(-p.x,p.y)).rgb;
         gl_FragColor=vec4(c/16.*uK,1.); }`, { t: T(), uPx: V2(), uK: { value: 1 } }, { blending: THREE.AdditiveBlending });
     this.mFinal = mk(/* glsl */`
-      varying vec2 vUv; uniform sampler2D tC,tB,tA,tS; uniform vec2 uPx,uPxA; uniform float uExp,uAO,uTilt,uTime,uDmg,uSlow,uBloom; uniform vec3 uTint,uTrip,uEye,uW0,uW1,uW2,uWf; uniform vec4 uWk;
-      vec3 aces(vec3 v){ const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777); const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
-        v=a*v; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(b*v,0.,1.); }
+      varying vec2 vUv; uniform sampler2D tC,tB,tA,tS; uniform vec2 uPx,uPxA; uniform float uExp,uAO,uTilt,uTime,uDmg,uSlow,uBloom; uniform vec2 uLook; uniform vec3 uTint,uTrip,uEye,uW0,uW1,uW2,uWf; uniform vec4 uWk;
+      // AgX (Troy Sobotka, fitted by Benjamin Wrensch): bright colours go pale the way they do on film, instead of turning into poster paint
+      vec3 film(vec3 v){ const mat3 a=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143); const mat3 b=mat3(1.196879,-.0528969,-.0529716,-.0980209,1.1519031,-.0980435,-.0990297,-.0989612,1.1510737);
+        v=clamp((log2(max(a*v,1e-7))+12.47393)/16.5,0.,1.); vec3 q=v*v, w=q*q; v=15.5*w*q-40.14*w*v+31.96*w-6.868*q*v+.4298*q+.1191*v-.00232; v=pow(max(v,0.),vec3(uLook.x)); float l=dot(v,vec3(.2126,.7152,.0722)); v=b*(vec3(l)+(v-l)*uLook.y); return pow(clamp(v,0.,1.),vec3(2.2)); }
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       void main(){
         vec2 c=vUv-.5, uv=vUv;
@@ -152,15 +159,15 @@ export class Gfx {
         if(uTrip.z>0.){ vec2 q=c*uTrip.z*.014; col.r=texture2D(tC,uv+q).r; col.b=texture2D(tC,uv-q).b; }
         // light unsharp keeps the asphalt and brick crisp
         vec3 nb=(texture2D(tC,uv+vec2(uPx.x,0.)).rgb+texture2D(tC,uv-vec2(uPx.x,0.)).rgb+texture2D(tC,uv+vec2(0.,uPx.y)).rgb+texture2D(tC,uv-vec2(0.,uPx.y)).rgb)*.25;
-        col=max(col+clamp(col-nb,-.25,.25)*.35,0.);
+        col=max(col+clamp(col-nb,-.25,.25)*.22,0.);
         if(uAO>0.){ float a=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture2D(tA,vUv+vec2(float(x),float(y))*uPxA*1.3).r; col*=mix(1.,a/9.,uAO); }
         // tilt-shift: miniature depth of field at the top and bottom of frame
         float ts=smoothstep(.34,.7,abs(c.y+.02))*uTilt*.7; if(ts>.004){ vec3 sf=(texture2D(tS,vUv+uPx*vec2(3.,1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,3.)).rgb+texture2D(tS,vUv+uPx*vec2(-3.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(1.,-3.)).rgb)*.25; col=mix(col,sf,ts); }
         col+=texture2D(tB,vUv).rgb*uBloom;
-        col*=uExp*mix(vec3(1.),uTint,.75); col*=1.-dot(c,c)*.62;
-        col=aces(col*1.12);
-        float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.06-uSlow*.45);
-        col=mix(col,col*col*(3.-2.*col),.24); col+=(1.-col)*vec3(.009,.0095,.012)*(1.-l);
+        col*=uExp*mix(vec3(1.),uTint,.75); col*=1.-dot(c,c)*.7;
+        col=film(col);
+        // shadows lean to blue-green, highlights to straw, and black is never quite black
+        float l=dot(col,vec3(.2126,.7152,.0722)), s0=sqrt(l); col=mix(vec3(l),col,1.-uSlow*.45); col*=mix(vec3(.9,1.,1.1),vec3(1.035,1.,.94),smoothstep(.05,.75,s0)); col+=vec3(.0016,.0022,.003)*(1.-s0);
         if(uTrip.x>0.){ float a=uTrip.x*1.25*sin(uTime*.8+vUv.x*3.+vUv.y*2.); const vec3 k=vec3(.57735); col=max(col*cos(a)+cross(k,col)*sin(a)+k*dot(k,col)*(1.-cos(a)),0.); }
         if(uTrip.y>0.) col*=1.-uTrip.y*smoothstep(.12,.6,length(c))*(.93+.07*sin(uTime*1.4));
         // a trip: inside the ring the city wears three other colours, and a comic book has ink and flat paint
@@ -179,7 +186,7 @@ export class Gfx {
         col=mix(col*12.92,1.055*pow(max(col,1e-5),vec3(1./2.4))-.055,step(.0031308,col));
         col+=(h(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.022;
         gl_FragColor=vec4(col,1.);
-      }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uTint: { value: this.tint }, uTrip: { value: new THREE.Vector3() }, uW0: { value: new THREE.Color() }, uW1: { value: new THREE.Color() }, uW2: { value: new THREE.Color() }, uWf: { value: new THREE.Vector3(0.5, 0.5, 0) }, uWk: { value: new THREE.Vector4() }, uEye: { value: this.eye = new THREE.Vector3(0.5, 0.5, 0) } });
+      }`, { tC: T(), tB: T(), tA: T(), tS: T(), uPx: V2(), uPxA: V2(), uExp: { value: 1 }, uAO: { value: 1 }, uTilt: { value: 1 }, uTime: U.uTime, uDmg: { value: 0 }, uSlow: { value: 0 }, uBloom: { value: 0.12 }, uLook: { value: new THREE.Vector2(1.32, 1.12) }, uTint: { value: this.tint }, uTrip: { value: new THREE.Vector3() }, uW0: { value: new THREE.Color() }, uW1: { value: new THREE.Color() }, uW2: { value: new THREE.Color() }, uWf: { value: new THREE.Vector3(0.5, 0.5, 0) }, uWk: { value: new THREE.Vector4() }, uEye: { value: this.eye = new THREE.Vector3(0.5, 0.5, 0) } });
   }
 
   /** 32 bits a pixel instead of 64 where the GPU can draw to it: half the memory traffic, and the final grain hides the difference */

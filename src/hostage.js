@@ -46,7 +46,7 @@ export class Hostage {
   /** three times is all anybody can take */
   hurt() {
     const G = this.G, s = G.sim, P = s.player, p = this.p, S = this.siege; if (!p || p.dead || p.hurtN > 2) return; const n = ++p.hurtN, a = P.h, dx = Math.sin(a), dz = Math.cos(a), gun = G.mug.armed; p.calm = 60; P.shot = 0.2; G.buzz(30); s.fx.shake = Math.max(s.fx.shake, 0.25);
-    if (n === 1) { G.audio.punch(p.x, p.z); G.gore.hit(p.x, p.y + 1.7, p.z, dx, dz, 0.9); p.actor.bld.value = Math.max(p.actor.bld.value, 0.28); } else { if (gun) { if (P.guns[P.w] > 0) P.guns[P.w]--; s.audio?.shot(P.w === 'smg' ? 'smg' : 'pistol', p.x, p.z); s.fx.muzzle(p.x, p.y + 1.1, p.z); } G.audio.gib(p.x, p.z); G.gore.spray(p.x, p.y + 1.1, p.z, 30, dx, dz, 5, 5, 0.3); G.gore.streaks(p.x, p.z, 3, dx, dz, 4); p.actor.bld.value = Math.max(p.actor.bld.value, 0.3 * n); if (n === 2) { G.gore.sever(p, 'armL', dx, dz, 5); p.bleed = 0.3; } else { p.hp = Math.min(p.hp, 50); p.bleed = 2; } p.killer = P; }
+    if (n === 1) { G.audio.punch(p.x, p.z); G.gore.hit(p.x, p.y + 1.7, p.z, dx, dz, 0.9); p.actor.bld.value = Math.max(p.actor.bld.value, 0.28); } else { if (gun) { if (P.guns[P.w] > 0) P.guns[P.w]--; s.audio?.shot(P.w === 'smg' ? 'smg' : 'pistol', p.x, p.z); s.fx.muzzle(p.x, p.y + 1.1, p.z, false, a, P.w); } G.audio.gib(p.x, p.z); G.gore.spray(p.x, p.y + 1.1, p.z, 30, dx, dz, 5, 5, 0.3); G.gore.streaks(p.x, p.z, 3, dx, dz, 4); p.actor.bld.value = Math.max(p.actor.bld.value, 0.3 * n); if (n === 2) { G.gore.sever(p, 'armL', dx, dz, 5); p.bleed = 0.3; } else { p.hp = Math.min(p.hp, 50); p.bleed = 2; } p.killer = P; }
     G.audio.scream(p.x, p.z); G.ui.say(p, speak(this.G, SAY['hurt' + n]), 2.6); s.crime(S ? 2 : 5); G.heist?.scared(p, 0.5); if (S) { S.hurt = n; S.pat = Math.max(0, S.pat - 9); if (n === 3) G.ui.tip("They're bleeding out. Close the deal or let them go.", 4); }
   }
   exec() {
@@ -112,7 +112,7 @@ export class Hostage {
     if (S.got.includes('arms')) { G.gun(P.guns.smg === undefined ? 'smg' : P.guns.shotgun === undefined ? 'shotgun' : 'smg', 90); P.armor = 100; G.pop('Guns and a vest', null, 'hot'); } if (S.got.includes('car')) { if (room) this.wheels = true; else this.cruiser(...put(8)); }
     S.deal = { t: 20 }; G.audio.cash(true); G.ui.tip('Take it, then let them go.', 4);
   }
-  cruiser(x, z) { const s = this.G.sim, c = s.addCar('police', x, z, Math.abs(((x + 210) % 60) - 30) > 21 ? 0 : Math.PI / 2, { role: 'left', lights: true }); c.crew = 0; c.mark = '#f5bd2b'; c.leftT = s.t; this.G.pop('Squad car delivered', null, 'hot'); return c; }
+  cruiser(x, z) { const s = this.G.sim, c = s.addCar('police', x, z, Math.abs(((x + 210) % 60) - 30) > 21 ? 0 : Math.PI / 2, { role: 'left', lights: true }); c.crew = 0; c.mark = '#d9b872'; c.leftT = s.t; this.G.pop('Squad car delivered', null, 'hot'); return c; }
 
   /* ---------- selling somebody back ---------- */
   ransom(dt) {

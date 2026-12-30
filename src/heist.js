@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp, dist, rnd, wrapA, dampA, money } from './util.js';
 import { news, speak } from './moment.js';
+import { ringMat, ringGeo } from './fx.js';
 import { SHOPS } from './shops.js';
 import { DOPE } from './drugs.js';
 import { HEIST as SAY } from './talk.js';
@@ -14,8 +15,8 @@ export class Heist {
   constructor(G, cones = 3) {
     this.G = G; this.H = null; G.sim.mind = (p, dt, D) => G.heist.mind(p, dt, D); this.maps = {}; const S = G.gfx.scene;
     // what each pair of eyes can see, drawn on the floor
-    this.fans = Array.from({ length: cones }, () => { const g = new THREE.BufferGeometry(), n = 15; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3), 3)); const ix = []; for (let i = 1; i < n; i++) ix.push(0, i, i + 1); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; S.add(m); return m; });
-    this.dots = Array.from({ length: 5 }, () => { const g = new THREE.RingGeometry(0.32, 0.44, 24); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, opacity: 0.85, depthWrite: false })); m.visible = false; m.renderOrder = 5; S.add(m); return m; });
+    this.fans = Array.from({ length: cones }, () => { const g = new THREE.BufferGeometry(), n = 15; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3), 3)); const ix = []; for (let i = 1; i < n; i++) ix.push(0, i, i + 1); g.setIndex(ix); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: (n + 1) * 4 }, (_, i) => (i % 4 < 3 ? 1 : i < 4 ? 0.34 : 0.07)), 4)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffdf9e, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; S.add(m); return m; });
+    this.dots = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(ringGeo(0.38), ringMat('halo', 0xffc83a, 0.95)); m.visible = false; m.renderOrder = 5; S.add(m); return m; });
   }
   get on() { return !!this.H; }
   get loud() { return !!this.H?.loud; }
@@ -137,7 +138,7 @@ export class Heist {
   take(kind, n, x, z) { const G = this.G, H = this.H; if (!H) return; n = Math.round(n); if (kind === 'cash') { H.bag += n; G.sim.fx.cash(x, 1, z, Math.min(18, 5 + n / 60)); G.audio.cash(n > 300); G.pop('Cash', n); } else if (kind === 'ice') { H.ice += n; G.audio.cash(true); G.pop('Jewelry', n); } else { H.pills[kind] = (H.pills[kind] || 0) + n; G.audio.cash(); } G.buzz(25); }
   /** what one glass case holds */
   loot(i) { const H = this.H, K = H.K, c = H.L.cases[i], X = H.R.x + c.x, Z = H.R.z + c.z, k = this.scale(H.n); H.cases[i] = 1; c.loot.visible = false; if (K.ice) this.take('ice', K.ice * k * rnd.range(0.85, 1.2), X, Z); else if (K.pills) { for (let q = 0; q < K.pills; q++) this.take(rnd.pick(Object.keys(DOPE)), rnd.int(1, 2), X, Z); this.G.pop('Pills', null, 'hot'); } else this.take('cash', K.smokes * k * rnd.range(0.85, 1.2), X, Z); if (H.id === 'pawn' && rnd() < 0.35) this.G.loot(this.G.find(1)); }
-  smash(i) { const G = this.G, H = this.H, c = H.L.cases[i], X = H.R.x + c.x, Z = H.R.z + c.z, P = G.sim.player; P.h = Math.atan2(X - P.x, Z - P.z); P.swing = 0.34; P.actor.play('punchR', { once: true, force: true, speed: 2.1, fade: 0.05 }); c.glass.visible = false; G.audio.glass(X, Z); G.sim.fx.debris(X, c.y, Z, 26, [0xcfeaf4, 0xe8f8ff, 0x9fd0e0], 0.13, 4); G.sim.fx.shake = Math.max(G.sim.fx.shake, 0.25); G.life.after(0.18, () => this.H === H && this.loot(i)); if (!H.loud) this.start('caught'); this.alarm(); }
+  smash(i) { const G = this.G, H = this.H, c = H.L.cases[i], X = H.R.x + c.x, Z = H.R.z + c.z, P = G.sim.player; P.h = Math.atan2(X - P.x, Z - P.z); P.swing = 0.34; P.actor.play('punchR', { force: true, speed: 2.1, fade: 0.05 }); c.glass.visible = false; G.audio.glass(X, Z); G.sim.fx.glass(X, c.y, Z, 26); G.sim.fx.shake = Math.max(G.sim.fx.shake, 0.25); G.life.after(0.18, () => this.H === H && this.loot(i)); if (!H.loud) this.start('caught'); this.alarm(); }
   /** something that takes a moment. Walking off stops it */
   work(label, T, fn, bad = true, x, z) { const P = this.G.sim.player; if (x !== undefined) P.h = Math.atan2(x - P.x, z - P.z); this.H.job = { label, t: 0, T: T * (this.G.sim.dope?.world ? 0.7 : 1), fn, bad, x: P.x, z: P.z }; this.G.audio.click(); }
   toil(dt) { const G = this.G, H = this.H, J = H.job, P = G.sim.player; if (!J) return; if (dist(P.x, P.z, J.x, J.z) > 0.55 || P.fly || P.dead) { H.job = null; return; } P.swing = Math.max(P.swing, 0.05); if ((J.t += dt) >= J.T) { H.job = null; J.fn(); } }

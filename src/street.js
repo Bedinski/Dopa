@@ -21,7 +21,7 @@ export const REG = {
   abby: { n: 'Mrs. Abernathy', h: 'centre', g: 'jelly', q: 2, fx: ['glow', 'tiny'], at: 2, o: 'elder', c: '#c98bff' },
   tooth: { n: 'Dr. Goodnight', h: 'mid', g: 'knock', q: 2, fx: ['ghost', 'fresh'], at: 3, o: 'suit', c: '#9ad8ff' },
   marlowe: { n: 'Widow Marlowe', h: 'old', g: 'eye', q: 2, fx: ['dragon', 'spicy'], at: 3, o: 'bob', c: '#b8a0b0' },
-  reyes: { n: 'The Councilman', h: 'centre', g: 'snow', q: 3, fx: ['fresh', 'halo'], at: 4, o: 'suit', c: '#f5bd2b' },
+  reyes: { n: 'The Councilman', h: 'centre', g: 'snow', q: 3, fx: ['fresh', 'halo'], at: 4, o: 'suit', c: '#d9b872' },
 };
 export const WAIT = 420, LOVE = 5;
 const BUYS = (p) => p.role === 'ped' && !p.dead && !p.gone && !p.room && !p.fly && !p.pin && !p.shop && !p.pal && !p.deal && !p.robbed && !p.mask && !p.lame && !p.high && !p.star && !(p.served > 0) && (p.state === 'walk' || p.state === 'idle') && !['beat', 'vendor', 'jogger', 'dealer', 'corner', 'beggar', 'busker', 'thug'].includes(p.kind);

@@ -5,6 +5,7 @@ import { cellC, groundY } from './city.js';
 import { elite } from './loot.js';
 import { LOOKS, randomLook } from './people.js';
 import { patch } from './gfx.js';
+import { ringMat, ringGeo } from './fx.js';
 import { dist, rnd, money, clamp } from './util.js';
 import { news } from './moment.js';
 import { beaten } from './nerve.js';
@@ -26,7 +27,7 @@ export class Turf {
   constructor(G) {
     this.G = G; this.men = []; this.at = null; this.fight = null; this.raid = null; this.raidT = 200; this.scan = 0;
     const pole = new THREE.CylinderGeometry(0.06, 0.08, 4.6, 8); pole.translate(0, 2.3, 0); const cloth = new THREE.PlaneGeometry(1.9, 1.1, 8, 1); cloth.translate(0.98, 4, 0); this.flag = new THREE.Group(); this.cloth = new THREE.Mesh(cloth, patch(new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0.25 }), { name: 'flag', vert: [['#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=sin(position.x*3.4-uTime*5.)*.13*position.x;']], vhead: 'uniform float uTime;\n' })); const P = new THREE.Mesh(pole, new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.6 })); P.castShadow = this.cloth.castShadow = true;
-    const r = new THREE.RingGeometry(2.6, 2.8, 48); r.rotateX(-Math.PI / 2); r.translate(0, 0.06, 0); this.ring = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false })); this.ring.renderOrder = 3; this.flag.add(P, this.cloth, this.ring); this.flag.rotation.y = 0.785; this.flag.visible = false; G.gfx.scene.add(this.flag);
+    const r = ringGeo(2.7); r.translate(0, 0.06, 0); this.ring = new THREE.Mesh(r, ringMat('zone', 0xffffff, 0.9)); this.ring.renderOrder = 3; this.flag.add(P, this.cloth, this.ring); this.flag.rotation.y = 0.785; this.flag.visible = false; G.gfx.scene.add(this.flag);
   }
   get open() { return this.G.save.story >= OPEN; }
   get own() { return (this.G.save.turf ||= {}); }
@@ -97,6 +98,6 @@ export class Turf {
     const L = this.left(), n = L[0]; ui.row(b, `Turf ${this.count}/${BLOCKS.length}`, n ? `Closest: ${n.name}, held by ${CREWS[n.crew].name}. Tap to set a route` : 'Every corner in the city is yours', `${money(this.income)}/min`, n ? () => this.route(n) : null, n ? '' : 'done');
   }
   /** colours on the map */
-  tint(g, t) { if (!this.open) return; for (const b of BLOCKS) { const hit = this.raid?.b === b; g.globalAlpha = hit && Math.floor(t * 3) % 2 ? 0.95 : 0.62; g.fillStyle = hit && Math.floor(t * 3) % 2 ? '#ff4a3a' : this.color(b); g.fillRect(cellC(b.i) - 22, cellC(b.j) - 22, 44, 44); } g.globalAlpha = 1; }
+  tint(g, t) { if (!this.open) return; for (const b of BLOCKS) { const hit = this.raid?.b === b; g.globalAlpha = hit && Math.floor(t * 3) % 2 ? 0.8 : 0.3; g.fillStyle = hit && Math.floor(t * 3) % 2 ? '#ff4a3a' : this.color(b); g.fillRect(cellC(b.i) - 22, cellC(b.j) - 22, 44, 44); } g.globalAlpha = 1; }
   strength() { return clamp(this.count / BLOCKS.length, 0, 1); }
 }

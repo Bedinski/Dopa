@@ -7,6 +7,8 @@ import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { patch, U } from './gfx.js';
 import { asset, rnd } from './util.js';
 import { gunGeo, gunKey, toWrist } from './guns3d.js';
+import { Moves, Mover } from './moves.js';
+import { actOf } from './gait.js';
 
 // palette channels
 const CH = { skin: 0, hair: 1, top: 2, top2: 3, pants: 4, pants2: 5, shoe: 6, sole: 7, acc: 8, eye: 9, metal: 10, hat: 11 };
@@ -72,7 +74,11 @@ export function gunMesh(k, m) {
 }
 
 const SKIN = [0xe2b896, 0xd2a07a, 0xbc8660, 0x946040, 0x6e4630, 0x55362a], HAIR = [0x17110f, 0x33221a, 0x553a26, 0x94744c, 0x8d8a86, 0x562c1e, 0x1e1d22], TOPS = [0x8a3a36, 0x3c6468, 0xb08a4a, 0x36476a, 0xd8d3c8, 0x5a6650, 0x5c4656, 0xa8684a, 0x26272c, 0x8a9fac, 0xb88a8c], PANTS = [0x2c3648, 0x46536a, 0x232429, 0x5c5142, 0x877d6c, 0x3a3d37];
-const hex = (h) => new THREE.Color(h);
+const hex = (h) => new THREE.Color(h), DYED = new Map(), _h = {};
+/** real cloth never gets as loud as a color picker: strong colors are taken down, white is never quite white */
+const dye = (h) => { let c = DYED.get(h); if (!c) { DYED.set(h, c = hex(h)); c.getHSL(_h, THREE.SRGBColorSpace); c.setHSL(_h.h, _h.s > 0.32 ? 0.32 + (_h.s - 0.32) * 0.42 : _h.s, _h.l > 0.5 ? 0.5 + (_h.l - 0.5) * 0.76 : _h.l, THREE.SRGBColorSpace); } return c; };
+/** what they have on never has the color of their own skin, or from up here it looks like nothing at all. s: skin */
+const cloth = (h, s) => { const c = dye(h), a = _u.copy(c).convertLinearToSRGB(), b = _w.set(s).convertLinearToSRGB(); if (Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) > 0.2) return c; const l = (b.r + b.g + b.b) / 3; c.getHSL(_h, THREE.SRGBColorSpace); return hex(0).setHSL((_h.h + (l > 0.5 ? 0.52 : 0)) % 1, _h.s * 0.7, l > 0.5 ? 0.3 : Math.min(0.72, l + 0.4), THREE.SRGBColorSpace); }, _u = new THREE.Color(), _w = new THREE.Color();
 const ANY = new WeakMap(); // looks made up on the spot, and the body each of them got
 export function randomLook(o = {}) { const t = rnd.pick(TOPS), p = rnd.pick(PANTS), L = { skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), top: t, top2: rnd.chance(0.5) ? t : rnd.pick(TOPS), pants: p, pants2: p, shoe: rnd.pick([0xc4c0b6, 0x25262b, 0x5e4232, 0x5a5d63]), sole: 0xe8e4da, acc: rnd.pick(TOPS), eye: 0x14110f, metal: 0xc8b070, hat: rnd.pick(TOPS), ...o }; ANY.set(L, ''); return L; }
 export const LOOKS = {
@@ -96,14 +102,10 @@ export class People {
   bodies = []; // everyone's mesh, so the shadow pass can swap in the light one
   made = new Map(); kins = {}; turn = 0;
   async load() {
-    const [glb, crowd] = await Promise.all([asset('people.glb'), asset('crowd.bin')]), g = this.gltf = await new GLTFLoader().parseAsync(glb, ''), n = new DataView(crowd).getUint32(0, true), H = this.kit = JSON.parse(new TextDecoder().decode(new Uint8Array(crowd, 4, n))); this.raw = crowd; this.at = 4 + n; this.clips = Object.fromEntries(g.animations.map((a) => [a.name, a])); await this.picture(H);
-    // clips never move the root sideways: the simulation owns position
-    for (const a of g.animations) for (const t of a.tracks) if (/^Root\.position/.test(t.name)) for (let i = 0; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 2] = t.values[2]; }
-    this.relax(g); let first; const rest = []; g.scene.traverse((o) => { if (o.isSkinnedMesh) { if (first) rest.push(o); else first = o; } }); for (const o of rest) o.removeFromParent(); this.names = first.skeleton.bones.map((b) => b.name); this.rig = g.scene; first.name = 'body'; this.joints(first.skeleton, H.joints);
+    const [glb, crowd, moves] = await Promise.all([asset('people.glb'), asset('crowd.bin'), asset('moves.bin')]), g = this.gltf = await new GLTFLoader().parseAsync(glb, ''), n = new DataView(crowd).getUint32(0, true), H = this.kit = JSON.parse(new TextDecoder().decode(new Uint8Array(crowd, 4, n))); this.moves = new Moves(moves); this.raw = crowd; this.at = 4 + n; await this.picture(H);
+    let first; const rest = []; g.scene.traverse((o) => { if (o.isSkinnedMesh) { if (first) rest.push(o); else first = o; } }); for (const o of rest) o.removeFromParent(); this.names = first.skeleton.bones.map((b) => b.name); this.rig = g.scene; first.name = 'body'; this.joints(first.skeleton, H.joints);
     this.pieces = {}; for (const p of H.pieces) this.pieces[p.s + p.n] = p; return this;
   }
-  /** the clips were made for barrel chests: real people let their arms hang closer to the body */
-  relax(g) { g.scene.updateMatrixWorld(true); for (const [side, s] of [['L', -1], ['R', 1]]) { const p = g.scene.getObjectByName('Shoulder' + side).getWorldQuaternion(new THREE.Quaternion()), r = new THREE.Quaternion(), q = new THREE.Quaternion(); for (const [clip, a] of Object.entries(RELAX)) { r.setFromAxisAngle(_v.set(0, 0, 1), a * s).premultiply(q.copy(p).invert()).multiply(p); const t = this.clips[clip].tracks.find((t) => t.name === `UpperArm${side}.quaternion`); for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).premultiply(r).toArray(t.values, i); } } }
   /** the one picture all of them share. A phone gets a smaller one */
   async picture(H) {
     const b = new Blob([new Uint8Array(this.raw, this.at + H.pic[0], H.pic[1])], { type: 'image/webp' }), small = globalThis.matchMedia?.('(pointer:coarse)').matches, z = small ? Math.round(H.size * 0.7) : H.size; let im; try { im = await createImageBitmap(b, { premultiplyAlpha: 'none', ...(small ? { resizeWidth: z, resizeHeight: z, resizeQuality: 'high' } : {}) }); } catch { im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); }
@@ -174,12 +176,15 @@ export class People {
   make(outfit, look, scale = 1.18) { return new Actor(this, outfit, look, scale); }
 }
 // faces that belong to somebody in the story
-const TOPPED = new Set(['ftee', 'croptop', 'blouse', 'fdbl', 'cutout', 'midi', 'gown', 'tiered', 'bikini']), RELAX = { idle: 0.07, walk: 0.07, run: 0.05, idleGun: 0.03, wave: 0.04 };
+const TOPPED = new Set(['ftee', 'croptop', 'blouse', 'fdbl', 'cutout', 'midi', 'gown', 'tiered', 'bikini']);
 const UNIQUE = ['hero', 'lou', 'vin', 'dice', 'baron', 'sloan'], HATS = new Set(['cap', 'beanie', 'helmet', 'hardhat', 'peak', 'bandana', 'fedora', 'hoodup']);
 
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), SHEENS = `vec2 sheen(int c){ ${SHEEN.map(([r, m], i) => `if(c==${i}) return vec2(${r.toFixed(2)},${m.toFixed(2)});`).join(' ')} return vec2(.8,0.); }`;
 /* the picture holds light and shade, twice as dark as meant, and multiplies the palette colour. Its alpha says where the colour is its own (eyes, prints) and, for hair, where there is none */
-const skinOf = (map, pal, hurt, self, bld) => patch(new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 1, envMapIntensity: 0.8, side: THREE.DoubleSide }), { name: 'person', uniforms: { uPal: pal, uHurt: hurt, uSelf: self, uBld: bld }, vhead: `attribute float aCh; varying vec3 vPal, vB, vSh; uniform vec3 uPal[12]; ${SHEENS}`, vert: [['#include <begin_vertex>', '#include <begin_vertex>\n int ci=int(aCh+.5); vPal=uPal[ci]; vSh=vec3(sheen(ci),ci==1?1.:0.); vB=position*100.;']], head: 'varying vec3 vPal, vB, vSh; uniform float uHurt, uSelf, uBld;', frag: [['#include <map_fragment>', 'vec4 tx=texture2D(map,vMapUv); if(tx.a<.4) discard; diffuseColor.rgb=tx.rgb*2.*mix(vec3(.5),vPal,mix(clamp(tx.a*2.-1.,0.,1.),1.,vSh.z));'], ['#include <color_fragment>', 'float bn=sin(vB.x*31.+sin(vB.y*23.)*2.)*sin(vB.y*27.+vB.z*35.)*.5+.5; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.003,.006),smoothstep(1.-uBld*1.1,1.12-uBld*1.1,bn)*step(.01,uBld)); vec3 pal=diffuseColor.rgb;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor=vSh.x;'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=vSh.y;'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-abs(dot(rv,normalize(vNormal))),3.)*(.12+uNight*.3); }']] });
+const skinOf = (map, pal, hurt, self, bld) => patch(new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 1, envMapIntensity: 0.8, side: THREE.DoubleSide }), { name: 'person', uniforms: { uPal: pal, uHurt: hurt, uSelf: self, uBld: bld }, vhead: `attribute float aCh; varying vec3 vPal, vB, vSh; uniform vec3 uPal[12]; ${SHEENS}`, vert: [['#include <begin_vertex>', '#include <begin_vertex>\n int ci=int(aCh+.5); vPal=uPal[ci]; vSh=vec3(sheen(ci),ci==1?1.:0.); vB=position*100.;']], head: `varying vec3 vPal, vB, vSh; uniform float uHurt, uSelf, uBld;
+ float h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+ float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`, frag: [['#include <map_fragment>', 'vec4 tx=texture2D(map,vMapUv); if(tx.a<.4) discard; diffuseColor.rgb=tx.rgb*2.*mix(vec3(.5),vPal,mix(clamp(tx.a*2.-1.,0.,1.),1.,vSh.z));'], ['#include <color_fragment>', 'float wet=0.; if(uBld>.01){ vec3 q=vB*vec3(9.,6.,9.); float n=n3(q)*.55+n3(q*2.7+5.)*.3+n3(q*8.)*.15+(.16-abs(vB.y-1.2)*.28); wet=smoothstep(.98-uBld*.62,1.06-uBld*.62,n); float rim=smoothstep(.91-uBld*.62,1.-uBld*.62,n); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.06,.05)+vec3(.05,.001,.001),rim*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.002,.004),wet*.85); } { float f=texture2D(uNoise,vB.xy*.42+vB.z*.3).r, fine=texture2D(uNoise,vB.xy*3.1+vB.z*2.3).r; diffuseColor.rgb*=mix(vec3(.94+.12*f),mix(vec3(.78,.75,.72),vec3(1.08),f*.75+fine*.25),step(.6,vSh.x)*(1.-vSh.z)); } vec3 pal=diffuseColor.rgb;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vSh.x,.24,wet*.8);'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=vSh.y;'], ['#include <normal_fragment_maps>', '{ float cl=step(.6,vSh.x)*(1.-vSh.z); vec2 q=vec2(vB.x*1.5+vB.z*1.2,vB.y*.8), w=vec2(vB.x*.6-vB.z*.7,vB.y*2.1+vB.x*.5); float hh=(texture2D(uNoise,q).r*.022+texture2D(uNoise,w).r*.018)*mix(.18,1.,cl); vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), r1=cross(py,normal), r2=cross(normal,px); float det=dot(px,r1); normal=normalize(abs(det)*normal-sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2)); }'],
+ ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt*.12; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-abs(dot(rv,normalize(vNormal))),4.)*(.02+uNight*.16); }']] });
 
 /* people behind leaves, awnings and walls are painted over whatever hides them: same colours, flat light */
 const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
@@ -202,28 +207,31 @@ const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
 const worn = (c, k) => { if (k < 2 || k > 9 && k < 11) return; const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; c.r += (l - c.r) * 0.24; c.g += (l - c.g) * 0.24; c.b += (l - c.b) * 0.24; c.multiplyScalar(1 - 0.22 * l); };
 export class Actor {
   constructor(P, outfit, look, scale) {
-    this.P = P; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; const c = clone(P.rig); this.root.add(c); this.root.scale.setScalar(scale); this.rig = c; c.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force || this.stale); this.stale = !this.visible; }; this.tops = []; c.traverse((o) => { if (o.isBone && !o.parent.isBone) this.tops.push(o); });
+    this.P = P; this.id = P.count = (P.count || 0) + 1; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; const c = clone(P.rig); this.root.add(c); this.root.scale.setScalar(scale); this.rig = c; c.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force || this.stale); this.stale = !this.visible; }; this.tops = []; c.traverse((o) => { if (o.isBone && !o.parent.isBone) this.tops.push(o); });
     c.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; if (o.name === 'WristR') this.hand = o; if (o.name === 'Head') this.head = o; });
     this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 }; this.bld = { value: 0 }; this.cut = {}; this.bones = Object.fromEntries(this.mesh.skeleton.bones.map((b) => [b.name, b]));
     this.mesh.material = skinOf(P.map, this.pal, this.hurt, this.self, this.bld);
-    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; P.bodies.push(this.mesh); this.mesh.userData.root = this.root; this.mesh.userData.who = this; this.mixer = new THREE.AnimationMixer(c); this.acts = {};
+    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; P.bodies.push(this.mesh); this.mesh.userData.root = this.root; this.mesh.userData.who = this; this.move = new Mover(this, P.moves);
     this.see = { value: 0 }; this.tint = { value: new THREE.Color(0x333333) }; const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, ghostOf(this.pal, this.see, this.tint)); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.position.copy(this.mesh.position); g.quaternion.copy(this.mesh.quaternion); g.scale.copy(this.mesh.scale); g.frustumCulled = false; g.visible = false; g.renderOrder = 1; this.mesh.renderOrder = 2; this.mesh.parent.add(g); this.cur = null; this.dress(outfit, look); this.bare();
   }
   /** put clothes and colours on. Uniforms come out of one drawer (a look by name), so there the face goes by turns */
   dress(outfit, look) {
     const P = this.P, same = typeof look === 'string', l = same ? LOOKS[look] : look, turn = same && !l.face ? ++P.turn : 0, L = turn ? { ...l, skin: SKIN[Math.floor(roll(turn, 5) * 5)], hair: HAIR[Math.floor(roll(turn, 6) * 4)] } : l.pants === l.skin ? { ...l, pants: l.acc } : l, had = !same && ANY.get(look), some = turn || (!same && ANY.has(look) && !l.face); this.outfit = had && had.startsWith(outfit + '|') ? had : some ? P.extra(outfit, L, turn) : P.cast(outfit, L, turn); if (some && !same) ANY.set(look, this.outfit); const b = P.body(this.outfit), m = this.mesh;
-    m.userData.key = this.outfit; m.geometry = b.mid; m.boundingSphere = b.mid.boundingSphere; m.userData.low = this.ghost.geometry = b.low; this.ghost.boundingSphere = m.boundingSphere; for (const k in CH) worn(this.pal.value[CH[k]].copy(hex(L[k] ?? L.pants ?? 0x888888)), CH[k]); const f = OUTFITS[outfit]?.s === 'f'; ['L', 'R'].forEach((s, i) => this.bones['UpperArm' + s].position.copy(P.arms[i]).multiplyScalar(f ? 0.84 : /\|slim\|/.test(this.outfit) ? 0.93 : 1)); this.rig.scale.setScalar(L.face ? 1 : 0.955 + roll(sum(L, turn), 7) * 0.08 + (f ? -0.025 : 0.01));
+    m.userData.key = this.outfit; m.geometry = b.mid; m.boundingSphere = b.mid.boundingSphere; m.userData.low = this.ghost.geometry = b.low; this.ghost.boundingSphere = m.boundingSphere; for (const k in CH) worn(this.pal.value[CH[k]].copy(k === 'skin' || L[k] === L.skin ? hex(L[k]) : CH[k] === CH.hair ? dye(L[k]) : cloth(L[k] ?? L.pants ?? 0x888888, L.skin)), CH[k]); const f = OUTFITS[outfit]?.s === 'f', w = f ? 0.84 : /\|slim\|/.test(this.outfit) ? 0.93 : 1; this.she = f; this.wears = outfit; this.style = null; this.wide = 0.516 + 0.484 * w; ['L', 'R'].forEach((s, i) => this.bones['UpperArm' + s].position.copy(P.arms[i]).multiplyScalar(w)); this.rig.scale.setScalar(L.face ? 1 : 0.955 + roll(sum(L, turn), 7) * 0.08 + (f ? -0.025 : 0.01));
   }
-  play(name, { fade = 0.16, speed = 1, once = false, force = false } = {}) {
-    if (this.cur === name && !force) { this.acts[name].timeScale = speed; return; }
-    const a = this.acts[name] || (this.acts[name] = this.mixer.clipAction(this.P.clips[name])); const prev = this.acts[this.cur];
-    a.reset(); a.timeScale = speed; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.setEffectiveWeight(1); a.play(); if (prev && prev !== a) { a.fadeIn(fade); prev.fadeOut(fade); } this.cur = name;
+  /** something they do with the whole body: a blow, a wave, a dive. Walking and standing about is gait.js */
+  play(name, { fade = 0.16, speed = 1, force = false } = {}) {
+    const m = this.move; if (this.cur === name && !force) { m.speed = speed; return; } const [k, at] = actOf(name); if (m.top) m.over(null); m.yaw = m.lx = m.lz = 0; m.go(k, { fade: fade * 1.5, speed, at }); this.cur = name;
   }
+  /** a blow from outside, dx and dz in the world: the upper body gives way and swings back */
+  shake(dx, dz, k) { const h = this.root.rotation.y, c = Math.cos(h), s = Math.sin(h); this.move.jolt(dx * c - dz * s, dx * s + dz * c, k); }
+  /** the end of the barrel in the world, or null when there is no gun to see */
+  tip(v) { const g = this.gunM; if (!g || !this.root.visible || !this.rig.visible) return null; if (!g.geometry.boundingBox) g.geometry.computeBoundingBox(); const b = g.geometry.boundingBox; g.updateWorldMatrix(true, false); return g.localToWorld(v.set((b.min.x * 0.7 + b.max.x * 0.3), b.max.y, 0)); }
   /** lose a part: the joint closes up and a wet stump covers it */
   sever(part, P, geo, mat) { const b = this.bones[P.at], s = this.stumps?.[part] || new THREE.Mesh(geo, mat), r = part === 'head' ? 0.0013 : 0.0015; (this.stumps ||= {})[part] = s; b.scale.setScalar(1e-3); s.position.copy(b.position); s.scale.setScalar(r); b.parent.add(s); this.cut[part] = P; this.bare(); }
   /** feet hang from the root of this rig, so a lost leg has to pull its foot up to the knee */
   mend() { for (const k in this.cut) { const f = this.cut[k].foot; if (!f) continue; const b = this.bones[f]; this.bones[this.cut[k].at].getWorldPosition(_v); b.parent.worldToLocal(_v); b.position.copy(_v); b.scale.setScalar(1e-3); } }
-  reset() { this.mixer.stopAllAction(); this.cur = null; this.root.rotation.x = this.root.rotation.z = this.rig.rotation.y = 0; this.mk = this.pk = 0; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; this.bare(); }
+  reset() { this.move.stop(); this.cur = null; this.style = null; this.move.hold('open'); this.root.rotation.x = this.root.rotation.z = this.rig.rotation.y = 0; this.mk = this.pk = 0; this.hurt.value = 0; this.bld.value = 0; for (const k in this.cut) { const P = this.cut[k]; this.bones[P.at].scale.setScalar(1); if (P.foot) this.bones[P.foot].scale.setScalar(1); this.stumps[k].removeFromParent(); } this.cut = {}; this.bare(); }
   /** bones only need looking through when something is attached to one */
   bare() { const v = !!this.gunM || Object.keys(this.cut).length > 0; for (const b of this.tops) b.visible = v; }
   gun(k, left) { const id = this.mods && k ? gunKey(k, this.mods[k] || {}) : k; if (this.gunK === id) return; this.gunK = id; this.gunM?.removeFromParent(); this.gunM = k && GUNS[k] ? gunMesh(k, this.mods && (this.mods[k] || {})) : null; if (this.gunM) { (left ? this.bones.WristL : this.hand).add(this.gunM); if (left) this.gunM.rotation.y = Math.PI; } this.bare(); }

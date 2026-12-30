@@ -41,7 +41,8 @@ export default {
     t.ok(/^Talk/.test(r.nice.offer), `yellow button: ${r.nice.offer}`); t.eq(r.nice.b.filter((b) => /Ask around|Be nice|Insult/.test(b)).length, 3, 'three answers'); t.ok(['walk', 'idle'].includes(r.ask.st), 'they go on their way'); t.eq(r.bad.filter((q) => q.st === 'fight' || q.doing === 'argue').length, 6, 'a hothead does not take insults');
   },
   async 'nobody interrupts a job, a chase or a fight, and the first one takes its time'(t) {
-    const r = await t.game(async (T) => { const G = T.G; const go = async (set, secs) => { await T.fresh({ crowd: true, meet: true, god: true, save: { story: 4 } }); G.runin.wait = 1; set(); let n = 0; await T.run(secs, 1 / 24, () => { if (G.runin.cur) n++; }); return n; }; const o = { stars: await go(() => T.s.setHeat(30), 6), foe: await go(() => T.foe({ d: 9, hp: 9999 }), 5) }; await T.fresh({ crowd: true, meet: true, god: true, nocops: true, save: { story: 4 } }); o.first = G.runin.wait; o.t = await T.until(() => G.runin.cur, 60, 1 / 24); return o; });
+    // two stars with nobody after you are gone in four seconds, and from then on somebody may walk up again: only the time you are wanted counts
+    const r = await t.game(async (T) => { const G = T.G; const go = async (set, secs, hot) => { await T.fresh({ crowd: true, meet: true, god: true, save: { story: 4 } }); G.runin.wait = 1; set(); let n = 0; await T.run(secs, 1 / 24, () => { if (G.runin.cur && hot()) n++; }); return n; }; const o = { stars: await go(() => T.s.setHeat(30), 6, () => T.s.stars > 0), foe: await go(() => T.foe({ d: 9, hp: 9999 }), 5, () => true) }; await T.fresh({ crowd: true, meet: true, god: true, nocops: true, save: { story: 4 } }); o.first = G.runin.wait; o.t = await T.until(() => G.runin.cur, 60, 1 / 24); return o; });
     t.eq([r.stars, r.foe], [0, 0], 'quiet while it is hot'); t.eq(Math.round(r.first), 25, 'seconds of calm first'); t.ok(r.t > 20 && r.t < 55, `first one after ${r.t}s`);
   },
 };
