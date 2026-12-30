@@ -65,7 +65,7 @@ export const STORY = [
   { id: 'review', who: 'lou', name: 'Bad Review', pay: 500, *run(J) {
     yield* J.brief();
     const L = S('laundry'); J.need(() => dist(J.sim.focus().x, J.sim.focus().z, L.x, L.z) > 130 && J.near, 'You walked away.'); const l = J.crew(4, L.x, L.z, 3.4, { grp: 'rev', w: 'fists', hp: 52 }); yield* J.go(L, { r: 13, text: 'Find the crew at the <em>laundry</em>', color: 0xff5a46 }); J.near = true; l.forEach((p) => (p.alert = true)); J.G.call('fists'); yield* J.kill(l, 'Beat them down');
-    J.obj('Pick up the <em>pistol</em>'); const g = J.sim.drop('ammo', l[3].x, l[3].z, 1, 'pistol', { keep: true }); J.drops.push(g); J.T = g; yield* J.until(() => !J.sim.pickups.includes(g)); J.T = null; J.G.tip('gun', 'Hold FIRE to lock on and shoot. Drag it to aim by hand.', 6); J.note = 'You kept a pistol'; } },
+    J.obj('Pick up the <em>pistol</em>'); const g = J.sim.drop('ammo', l[3].x, l[3].z, 1, 'pistol', { keep: true }); J.drops.push(g); J.T = g; yield* J.until(() => !J.sim.pickups.includes(g)); J.T = null; J.G.tip('gun', J.G.pc?.on ? 'Point the mouse and click to shoot.' : 'Tap somebody to shoot them. Hold FIRE to keep shooting.', 6); J.note = 'You kept a pistol'; } },
   { id: 'coast', who: 'dice', name: 'Coastline Sprint', pay: 1000, *run(J) {
     yield* J.brief(); yield* race(J, 1, 'sport'); } },
   { id: 'bullion', who: 'vin', name: 'Bullion Run', pay: 800, *run(J) {

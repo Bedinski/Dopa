@@ -118,7 +118,7 @@ export class Marks extends Reel {
         vM=vec4(mB.w,mE.y,mix(mE.z,1.,sqrt(gw)),clamp((age-mC.w)/mE.w,0.,1.)); vK=vec4(mD.rgb,mD.w*(1.-smoothstep(mE.x-min(mE.x*.3,8.),mE.x,age))); vTx=normalize(normalMatrix*mB.xyz); vTy=normalize(normalMatrix*mC.xyz);`]],
       head: 'precision highp sampler2DArray; uniform sampler2DArray tM; varying vec2 vQ; flat varying vec4 vM,vK; flat varying vec3 vTx,vTy;\n',
       frag: [['#include <map_fragment>', `vec4 mk=texture(tM,vec3(vQ,vM.x)); float mth=0.,mcv=mk.a, dry=vM.w;
-        if(vM.y<.5){ mth=mk.b-(1.-vM.z); mcv*=smoothstep(0.,.045,mth); float th=smoothstep(.0,.26,mth); dry=clamp(dry*1.35-th*.35,0.,1.); diffuseColor.rgb=diffuse*vK.rgb*mix(.80,.30,th)*mix(1.,.5,dry)+vec3(.006,.003,.002)*dry; diffuseColor.a=mcv*mix(.80,.97,th)*vK.a; }
+        if(vM.y<.5){ mth=mk.b-(1.-vM.z); mcv*=smoothstep(0.,.045,mth); float th=smoothstep(.0,.26,mth); dry=clamp(dry*1.35-th*.35,0.,1.); diffuseColor.rgb=diffuse*vK.rgb*mix(.60,.17,th)*mix(1.,.5,dry)+vec3(.006,.003,.002)*dry; diffuseColor.a=mcv*mix(.80,.97,th)*vK.a; }
         else { diffuseColor.rgb=vK.rgb*mk.b; diffuseColor.a=mcv*vK.a; }
         if(diffuseColor.a<.004) discard;`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y<.5?mix(.17,.66,dry):.94;'],

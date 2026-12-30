@@ -35,6 +35,7 @@ const flip = (q) => { q[0] = -q[0]; q[1] = -q[1]; q[2] = -q[2]; return q; };
 /** v turned by the unit turn in q at i, added to r */
 function spin(r, q, i, x, y, z) { const a = q[i], b = q[i + 1], c = q[i + 2], w = q[i + 3], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); r[0] += x + w * tx + b * tz - c * ty; r[1] += y + w * ty + c * tx - a * tz; r[2] += z + w * tz + a * ty - b * tx; }
 
+const LEGS = [[60, 64, 76], [68, 72, 80]], P2 = new Float32Array(3); // where thigh, shin and foot are in the list, left and right
 const W = new Float32Array(16); // turns of the back so far
 /** a small turn around x, y, z at once */
 function small(r, x, y, z) { x /= 2; y /= 2; z /= 2; const l = 1 / Math.sqrt(1 + x * x + y * y + z * z); r[0] = x * l; r[1] = y * l; r[2] = z * l; r[3] = l; }
@@ -43,9 +44,11 @@ function inject(i, w, x, y, z) { small(U, x, y, z); V[0] = W[w]; V[1] = W[w + 1]
 
 export class Mover {
   constructor(actor, M) {
-    this.a = actor; this.M = M; const B = actor.bones; this.R = M.rest.m; this.b = M.bones.map((n) => B[n]); this.q = new Float32Array(N * 4); this.oq = new Float32Array(N * 4); this.p = new Float32Array(3); this.op = new Float32Array(3); this.off = 0; this.len = 1; this.main = null; this.top = null; this.t = this.tt = 0; this.speed = this.tspeed = 1; this.done = false; this.fresh = true; this.hand = [null, null]; this.src = null; this.yaw = this.lx = this.lz = this.sx = this.sz = this.ux = this.uz = this.rec = 0;
+    this.a = actor; this.M = M; const B = actor.bones; this.R = M.rest.m; this.b = M.bones.map((n) => B[n]); this.q = new Float32Array(N * 4); this.oq = new Float32Array(N * 4); this.p = new Float32Array(3); this.op = new Float32Array(3); this.off = 0; this.len = 1; this.main = null; this.top = null; this.t = this.tt = 0; this.speed = this.tspeed = 1; this.done = false; this.fresh = true; this.hand = [null, null]; this.src = null; this.calm();
     this.hold('open');
   }
+  /** no push, no lean, nothing left over from before */
+  calm() { this.yaw = this.lx = this.lz = this.sx = this.sz = this.ux = this.uz = this.rec = this.kn = this.kv = this.ty = this.tv = 0; }
   /** another skeleton: nothing of the last pose is worth keeping */
   refit() { this.off = 0; this.fresh = true; const [l, r] = this.hand; this.hand = []; this.hold(l, 'L'); this.hold(r, 'R'); }
   /** how the fingers are: open, fist, grip. side: L, R or both */
@@ -58,17 +61,24 @@ export class Mover {
   give(src, fade = 0.2) { this.src = src; this.main = this.top = null; this.melt(fade); }
   /** arms and back do something of their own. null lets them go again */
   over(k, { fade = 0.2, speed = 1, at = 0 } = {}) { const c = k ? this.M.get(k) : null; if (this.top === c) { this.tspeed = speed; return; } this.top = c; this.tt = at; this.tspeed = speed; if (this.main) this.melt(fade); }
-  stop() { this.main = this.top = this.src = null; this.off = 0; this.fresh = true; this.yaw = this.lx = this.lz = this.sx = this.sz = this.ux = this.uz = this.rec = 0; }
+  stop() { this.main = this.top = this.src = null; this.off = 0; this.fresh = true; this.calm(); }
   /** a push against the upper body, seen from the body itself (x: their left, z: ahead). It gives and swings back */
   jolt(x, z, k = 4) { this.ux += z * k; this.uz -= x * k; }
+  /** something hits them. x, z: which way it pushes, as for jolt. side: how far left of the middle it lands, -1 to 1. low: in the belly, so they fold over it. k: how hard, 1 is a pistol */
+  blow(x, z, k, side = 0, low = false) { if (low) { this.ux += (z < 0 ? -z : z * 0.6) * 9 * k; this.uz -= x * 6 * k; this.kv += 4.4 * k; } else { this.jolt(x, z, 8.5 * k); this.kv += 2.6 * k; } this.tv -= side * z * 9 * k; this.tv += side * Math.abs(x) * 3 * k; }
+  /** the knees give by a turn of a and the feet stay where they are */
+  sink(a) {
+    const foot = () => { let y = 1e9; for (const [t, s, f] of LEGS) { P2[0] = P2[1] = P2[2] = 0; mul(V, 0, S, 0, S, t); const l = this.R.off[t / 4], m = this.R.off[s / 4], n = this.R.off[f / 4]; spin(P2, S, 0, l[0], l[1], l[2]); spin(P2, V, 0, m[0], m[1], m[2]); mul(V, 0, V, 0, S, s); spin(P2, V, 0, n[0], n[1], n[2]); y = Math.min(y, P2[1]); } return y; };
+    const y = foot(); for (const [t, s, f] of LEGS) { small(U, -a, 0, 0); mul(S, t, U, 0, S, t); small(U, a * 2, 0, 0); mul(S, s, U, 0, S, s); small(U, -a, 0, 0); mul(S, f, U, 0, S, f); } P[1] += y - foot();
+  }
   /** what the bones really look like right now, whoever put them there */
   read() { const q = this.q; for (let i = 0; i < N; i++) { const b = this.b[i].quaternion, k = i * 4; q[k] = b._x; q[k + 1] = b._y; q[k + 2] = b._z; q[k + 3] = b._w; } this.b[0].position.toArray(this.p); this.fresh = false; }
   /** the frame the body stands in turns by a and moves by o: the body itself stays where it is */
   rebase(a, o) { V[0] = a.x; V[1] = a.y; V[2] = a.z; V[3] = a.w; const q = this.q, p = this.p; mul(U, 0, V, 0, q, 0); for (let i = 0; i < 4; i++) q[i] = U[i]; P[0] = P[1] = P[2] = 0; spin(P, V, 0, p[0], p[1], p[2]); p[0] = P[0] + o.x; p[1] = P[1] + o.y; p[2] = P[2] + o.z; }
   /** legs that walk another way than the chest looks, leaning into it, giving way to a hit, kicking back with the gun */
   bend() {
-    const y = this.yaw, hx = this.sx, hz = this.sz, r = this.rec, lx = this.lx, lz = this.lz; if (!y && !r && !lx && !lz && Math.abs(hx) + Math.abs(hz) < 1e-3) return; mul(W, 0, S, 0, S, 4); mul(W, 4, W, 0, S, 8); mul(W, 8, W, 4, S, 12); if (r > 1e-3) { mul(W, 12, W, 8, S, 16); inject(28, 12, -r, 0, 0); inject(44, 12, -r, 0, 0); }
-    inject(16, 8, hx * 0.35 - r * 0.25, -y * 0.25, hz * 0.35); inject(12, 4, hx * 0.35, -y * 0.35, hz * 0.35); inject(8, 0, hx * 0.3, -y * 0.4, hz * 0.3); small(U, lx, 0, lz); V[0] = V[2] = 0; V[1] = Math.sin(y / 2); V[3] = Math.cos(y / 2); mul(U, 0, U, 0, V, 0);
+    if (this.kn > 0.01) this.sink(this.kn); const y = this.yaw + this.ty, hx = this.sx, hz = this.sz, r = this.rec, lx = this.lx, lz = this.lz; if (!y && !r && !lx && !lz && Math.abs(hx) + Math.abs(hz) < 1e-3) return; const w = this.yaw, u = this.ty; mul(W, 0, S, 0, S, 4); mul(W, 4, W, 0, S, 8); mul(W, 8, W, 4, S, 12); if (r > 1e-3) { mul(W, 12, W, 8, S, 16); inject(28, 12, -r, 0, 0); inject(44, 12, -r, 0, 0); }
+    inject(16, 8, hx * 0.35 - r * 0.25, u * 0.4 - w * 0.25, hz * 0.35); inject(12, 4, hx * 0.35, u * 0.35 - w * 0.35, hz * 0.35); inject(8, 0, hx * 0.3, u * 0.25 - w * 0.4, hz * 0.3); small(U, lx, 0, lz); V[0] = V[2] = 0; V[1] = Math.sin(w / 2); V[3] = Math.cos(w / 2); mul(U, 0, U, 0, V, 0);
     V[0] = S[0]; V[1] = S[1]; V[2] = S[2]; V[3] = S[3]; mul(S, 0, U, 0, V, 0); const a = P[0], b = P[1], c = P[2]; P[0] = P[1] = P[2] = 0; spin(P, U, 0, a, b, c);
   }
   compose() {
@@ -80,7 +90,7 @@ export class Mover {
     mul(V, 0, S, 0, S, 4); mul(U, 0, T, 0, T, 4); flip(V); mul(T, 0, V, 0, U, 0); mul(S, 8, T, 0, T, 8); for (let k = 12; k < (ARMS[1] + 1) * 4; k++) S[k] = T[k];
   }
   update(dt) {
-    if (this.src) { if (this.src.still && this.src.lies === this) return; this.compose(); this.off = Math.max(0, this.off - dt); this.write(); if (this.src.still && !this.off) this.src.lies = this; return; } const c = this.main; if (!c) return; { const e = Math.min(dt, 0.03); this.ux -= (this.sx * 170 + this.ux * 15) * e; this.uz -= (this.sz * 170 + this.uz * 15) * e; this.sx = clamp(this.sx + this.ux * e, -0.7, 0.7); this.sz = clamp(this.sz + this.uz * e, -0.6, 0.6); this.rec *= Math.exp(-dt * 12); if (this.rec < 2e-3) this.rec = 0; }
+    if (this.src) { if (this.src.still && this.src.lies === this) return; this.compose(); this.off = Math.max(0, this.off - dt); this.write(); if (this.src.still && !this.off) this.src.lies = this; return; } const c = this.main; if (!c) return; { const e = Math.min(dt, 0.03); this.ux -= (this.sx * 95 + this.ux * 11.5) * e; this.uz -= (this.sz * 95 + this.uz * 11.5) * e; this.sx = clamp(this.sx + this.ux * e, -0.7, 0.7); this.sz = clamp(this.sz + this.uz * e, -0.6, 0.6); if (this.tv || this.ty) { this.tv -= (this.ty * 150 + this.tv * 13) * e; this.ty = clamp(this.ty + this.tv * e, -0.7, 0.7); if (Math.abs(this.ty) + Math.abs(this.tv) < 2e-3) this.ty = this.tv = 0; } if (this.kv || this.kn) { this.kv -= (this.kn * 90 + this.kv * 12) * e; this.kn = Math.min(0.75, this.kn + this.kv * e); if (this.kn < 0) { this.kn = 0; this.kv = 0; } } this.rec *= Math.exp(-dt * 12); if (this.rec < 2e-3) this.rec = 0; }
     this.t += dt * this.speed; if (c.loop) { if (this.t >= c.s || this.t < 0) this.t = ((this.t % c.s) + c.s) % c.s; } else if (this.t >= c.s) { this.t = c.s; this.done = true; }
     const o = this.top; if (o) { this.tt += dt * this.tspeed; if (o.loop) this.tt %= o.s; else if (this.tt > o.s) this.tt = o.s; } this.compose(); this.off = Math.max(0, this.off - dt); this.write();
   }

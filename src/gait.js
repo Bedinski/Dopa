@@ -27,7 +27,7 @@ const DO = { talk: ['talk', 'talk2', 'talk3', 'talk4', 'talk5'], argue: ['argue'
 
 /** one step of whatever the legs do. o: { armed, aim, run } */
 export function carry(p, dt, o = {}) {
-  const a = p.actor, m = a.move, S = a.style?.who === p ? a.style : (a.style = styleOf(p)), k = a.root.scale.y * a.rig.scale.y, M = a.P.moves, T = M.takes, gun = o.armed, v = o.v ?? hypot(p.vx, p.vz), go = v > (S.on ? 0.3 : 0.45); S.on = go;
+  const a = p.actor, m = a.move, S = a.style?.who === p ? a.style : (a.style = styleOf(p)), k = a.root.scale.y * a.rig.scale.y, M = a.P.moves, T = M.takes, gun = o.armed, v = o.v ?? hypot(p.vx, p.vz), halt = !!o.halt && (S.halt || (S.on && v < 5)), go = !halt && v > (o.hit ? 0.95 : S.on ? 0.3 : 0.45); if (halt && !S.halt && S.run) { m.kv += 3.4; m.ux -= 2.2; } S.halt = halt && v > 0.3; S.on = go;
   // where the legs are headed, seen from the chest
   let d = go ? wrap(atan2(p.vx, p.vz) - p.h) : 0; if (o.v !== undefined && hypot(p.vx, p.vz) < 0.2) d = 0; S.back = go && abs(d) > (S.back ? 1.4 : 1.8); if (S.back) d = wrap(d - PI); let yaw = go ? clamp(d, -1.2, 1.2) : 0;
   // standing still the feet stay where they are while the chest turns, and step round when it gets uncomfortable
@@ -37,12 +37,12 @@ export function carry(p, dt, o = {}) {
   let take, rate = 1; if (go) { const e = v / k, r = S.run ? 0.25 : 0; const w = T[M.own(S.w, a.she)].v; take = e < 2.35 - r ? (e > w * 1.55 ? 'brisk' : S.w) : e < 2.9 - r ? 'jog' : e < 4 - r ? S.r[0] : e < 6.1 - r ? S.r[1] : 'sprint'; S.run = e > 2.35 - r; if (o.low && S.run) take = 'low'; if (o.tuck && v < 1.8) take = gun ? (LONG[p.w] || p.w === 'launcher' ? 'tucklong' : 'tuck') : 'tuckbare'; if (o.limp) take = 'limp'; rate = o.tuck && v < 1.8 ? 1 : min(e / T[M.own(take, a.she)].v, S.run ? 1.62 : 1.9) * (S.back ? -1 : 1); S.s = 0; } else if (o.tuck) { take = gun ? (LONG[p.w] || p.w === 'launcher' ? 'tucklong' : 'tuck') : 'tuckbare'; S.turn = 0; } else if (S.turn > 0) { take = S.w; rate = 0.9; } else if (o.aim) take = o.aim; else {
     const D = o.doing && DO[o.doing]; if (D) { take = of(D, S.u); rate = 0.94 + S.u * 0.12; } else { S.s = (S.s || 0) - dt; if (S.s <= 0 || !S.stand) { S.stand = of(S.i, roll(S.n, (S.k = (S.k || 0) + 1))); S.s = 7 + roll(S.n, S.k + 50) * 9; } take = S.stand; rate = 0.9 + S.u * 0.2; }
   }
-  const same = a.cur === take; if (!same) { m.go(take, { fade: S.run || o.aim ? 0.22 : go ? 0.3 : 0.45, speed: rate, at: T[take].loop && !T[take].k && !a.cur ? roll(S.n, 9) * T[M.own(take, a.she)].s : null }); a.cur = take; } else m.speed = rate;
+  const same = a.cur === take; if (!same) { m.go(take, { fade: o.hit || halt ? 0.26 : S.run || o.aim ? 0.22 : go ? 0.3 : 0.45, speed: rate, at: T[take].loop && !T[take].k && !a.cur ? roll(S.n, 9) * T[M.own(take, a.she)].s : null }); a.cur = take; } else m.speed = rate;
   // arms: on the gun, or left to the walk
   const top = o.tuck ? null : o.aim ? (take === o.aim ? null : o.aim) : gun && (LONG[p.w] || p.w === 'launcher' || !go || !S.run) ? easeOf(p) : null; m.over(top, { fade: 0.2 }); m.hold(gun ? 'grip' : o.fist ? 'fist' : 'open', 'R'); m.hold(gun && (o.aim || LONG[p.w] || p.w === 'launcher') && !(o.aim === 'aimone') ? 'grip' : o.fist ? 'fist' : 'open', 'L');
 }
 
 /** blows, waves and the rest: which take a name stands for. Several to choose from where it would get old */
-const ACT = { punchL: [['jab', 0.12]], punchR: [['cross', 0.08], ['cross', 0.08], ['hook', 0.1]], kick: [['kick', 0.2], ['kick2', 0.2]], hit: [['flinch', 0.4], ['dodge', 0.3]], wave: [['wave', 0], ['hail', 0]] };
+const ACT = { punchL: [['jab', 0.12]], punchR: [['cross', 0.08], ['cross', 0.08], ['hook', 0.1]], kick: [['kick', 0.2], ['kick2', 0.2]], hit: [['flinch', 0.4], ['dodge', 0.3]], throw: [['throw', 0.3]], wave: [['wave', 0], ['hail', 0]] };
 let turnN = 0;
 export const actOf = (k) => (ACT[k] ? of(ACT[k], roll(++turnN, 3)) : [k, null]);

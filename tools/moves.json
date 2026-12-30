@@ -118,6 +118,7 @@
 "angry": {"rec": "017_01", "kind": "step"},
 "sneak": {"rec": "017_04", "kind": "step", "pace": 0.3},
 "low": {"rec": "077_13", "kind": "step", "span": [0.6, 1.4], "pace": 1.4, "fps": 24},
+"throw": {"rec": "015_12", "at": [26.72, 28.3], "kind": "once", "fps": 30},
 "jab": {"rec": "015_04", "at": [177.0, 177.96], "kind": "once", "fps": 30},
 "cross": {"rec": "015_04", "at": [184.2, 185.0], "kind": "once", "fps": 30, "mirror": 1},
 "uppercut": {"rec": "015_05", "at": [167.7, 168.9], "kind": "once", "fps": 30},

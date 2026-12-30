@@ -270,6 +270,8 @@ export class Actor {
   }
   /** a blow from outside, dx and dz in the world: the upper body gives way and swings back */
   shake(dx, dz, k) { const h = this.root.rotation.y, c = Math.cos(h), s = Math.sin(h); this.move.jolt(dx * c - dz * s, dx * s + dz * c, k); }
+  /** a bullet, a fist, a bumper: the whole body answers. Seen from the outside like shake; k: 1 is a pistol */
+  blow(dx, dz, k, side, low) { const h = this.root.rotation.y, c = Math.cos(h), s = Math.sin(h); this.move.blow(dx * c - dz * s, dx * s + dz * c, k, side, low); }
   /** the end of the barrel in the world, or null when there is no gun to see */
   tip(v) { const g = this.gunM; if (!g || !this.root.visible || !this.rig.visible) return null; if (!g.geometry.boundingBox) g.geometry.computeBoundingBox(); const b = g.geometry.boundingBox; g.updateWorldMatrix(true, false); return g.localToWorld(v.set((b.min.x * 0.7 + b.max.x * 0.3), b.max.y, 0)); }
   /** lose a part: the joint closes up and a wet stump covers it */

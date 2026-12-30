@@ -7,6 +7,8 @@ import { groundY } from './city.js';
 import { REACH as WIDE } from './drugs.js';
 import { ware } from './goods.js';
 
+/** seconds from the arm going back to the thing leaving the hand, at normal speed */
+const HAND = 0.4;
 export const TOSS = {
   nade: { name: 'Grenades', one: 'Grenade', R: 5.6, dmg: 150, max: 9, price: 180, sub: 'Three. Press and hold a spot, then let go' },
   fire: { name: 'Molotovs', one: 'Molotov', R: 3.2, dmg: 12, max: 9, price: 120, sub: 'Three. They keep burning for a while' },
@@ -38,13 +40,13 @@ export class Toss {
   }
   send(k, T) {
     const G = this.G, s = G.sim, P = s.player, F = s.focus(), d = dist(F.x, F.z, T.x, T.z), m = pickupMesh(ware(k) ? 'd_' + ware(k).g : k); m.scale.setScalar(1.1); s.scene.add(m); (ware(k) ? G.trade.bag : this.have)[k]--; G.audio.swish();
-    if (!P.car) { P.h = Math.atan2(T.x - P.x, T.z - P.z); P.swing = 0.3; P.actor.play('punchR', { force: true, speed: 2.2, fade: 0.05 }); }
-    this.air.push({ k, m, x0: F.x, z0: F.z, y0: (F.y || 0) + (P.car ? 1.4 : 1.9), x: T.x, z: T.z, y: groundY(T.x, T.z) + 0.12, t: 0, T: 0.3 + d * 0.026, up: 1.1 + d * 0.11 });
+    if (!P.car) { P.h = Math.atan2(T.x - P.x, T.z - P.z); P.swing = 0.62; P.actor.play('throw', { force: true, speed: 2, fade: 0.08 }); }
+    this.air.push({ k, m, x0: F.x, z0: F.z, y0: (F.y || 0) + (P.car ? 1.4 : 1.9), x: T.x, z: T.z, y: groundY(T.x, T.z) + 0.12, t: P.car ? 0 : -HAND / 2, hand: P.car ? null : P, T: 0.3 + d * 0.026, up: 1.1 + d * 0.11 });
   }
   /** one of them throws something at x, z. You see the ring before it lands */
   lob(p, k, x, z) {
-    const G = this.G, s = G.sim, d = dist(p.x, p.z, x, z), m = pickupMesh(k); m.scale.setScalar(1.1); s.scene.add(m); G.audio.swish(); p.h = Math.atan2(x - p.x, z - p.z); p.actor.play('punchR', { force: true, speed: 1.7, fade: 0.08 });
-    this.air.push({ k, m, by: p, x0: p.x, z0: p.z, y0: (p.y || 0) + 1.9, x, z, y: groundY(x, z) + 0.12, t: 0, T: 0.95 + d * 0.022, up: 1.6 + d * 0.1 }); G.ui.say(p, k === 'fire' ? rnd.pick(BURN) : rnd.pick(FRAG), 1.6); G.buzz(24);
+    const G = this.G, s = G.sim, d = dist(p.x, p.z, x, z), m = pickupMesh(k); m.scale.setScalar(1.1); s.scene.add(m); G.audio.swish(); p.h = Math.atan2(x - p.x, z - p.z); p.actor.play('throw', { force: true, speed: 1.4, fade: 0.12 }); p.swing = 0.85; p.cd = Math.max(p.cd, 1.3); p.burst = 0; if (p.cov) { p.cov.k = 1; p.cov.up = true; p.tac = 'peek'; p.tacT = 0.9; }
+    this.air.push({ k, m, by: p, x0: p.x, z0: p.z, y0: (p.y || 0) + 1.9, x, z, y: groundY(x, z) + 0.12, t: -HAND / 1.4, hand: p, T: 0.95 + d * 0.022, up: 1.6 + d * 0.1 }); G.ui.say(p, k === 'fire' ? rnd.pick(BURN) : rnd.pick(FRAG), 1.6); G.buzz(24);
   }
   /** everybody with a brain runs the other way, about half the time */
   scatter(x, z, R) {
@@ -53,7 +55,7 @@ export class Toss {
   step(dt) {
     const G = this.G, s = G.sim, P = s.player, fx = s.fx;
     for (let i = this.air.length - 1; i >= 0; i--) {
-      const o = this.air[i]; o.t += dt; const q = o.t / o.T; if (q < 1) { o.m.position.set(o.x0 + (o.x - o.x0) * q, o.y0 + (o.y - o.y0) * q + 4 * o.up * q * (1 - q), o.z0 + (o.z - o.z0) * q); o.m.rotation.set(o.t * 9, 0, o.t * 6); if (o.k === 'fire') fx.flames(o, o.m.position.x, o.m.position.y + 0.1, o.m.position.z, 0.75, dt, 16, 0, (o.x - o.x0) / o.T * 0.6, (o.z - o.z0) / o.T * 0.6); continue; }
+      const o = this.air[i], h = o.hand; o.t += dt; if (h) { h.actor.bones.WristR.getWorldPosition(o.m.position); if (o.by?.dead || o.by?.lame) { o.x = h.x + 0.6; o.z = h.z + 0.4; o.y = groundY(o.x, o.z) + 0.12; o.T = 0.3; o.up = 0.2; o.t = 0; } if (o.t < 0) continue; o.hand = null; if (o.m.position.y > (h.y || 0) + 0.4) { o.x0 = o.m.position.x; o.y0 = o.m.position.y; o.z0 = o.m.position.z; } } const q = o.t / o.T; if (q < 1) { o.m.position.set(o.x0 + (o.x - o.x0) * q, o.y0 + (o.y - o.y0) * q + 4 * o.up * q * (1 - q), o.z0 + (o.z - o.z0) * q); o.m.rotation.set(o.t * 9, 0, o.t * 6); if (o.k === 'fire') fx.flames(o, o.m.position.x, o.m.position.y + 0.1, o.m.position.z, 0.75, dt, 16, 0, (o.x - o.x0) / o.T * 0.6, (o.z - o.z0) / o.T * 0.6); continue; }
       if (ware(o.k)) { this.air.splice(i, 1); o.m.removeFromParent(); G.drugs.burst(o.k, o.x, o.z); continue; }
       if (o.k === 'fire') { this.air.splice(i, 1); o.m.removeFromParent(); this.burn(o.x, o.z, o.by); continue; }
       if (!o.down) { o.down = true; o.m.position.set(o.x, o.y, o.z); G.audio.clank(o.x, o.z, 0.4); s.bombs.push({ x: o.x, z: o.z, t: o.by ? 1 : 0.6, T: o.by ? 1 : 0.6, R: o.by ? 4.6 : TOSS.nade.R, d: o.by ? 75 : TOSS.nade.dmg, by: o.by || P }); this.scatter(o.x, o.z, TOSS.nade.R + 1.5); } if (o.t > o.T + (o.by ? 1 : 0.6)) { this.air.splice(i, 1); o.m.removeFromParent(); }

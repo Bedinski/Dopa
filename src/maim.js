@@ -67,8 +67,11 @@ export const WAYS = {
   15: { id: 'stump', // nothing left but the mouth
     down: 1, go(s, p, dt) { void s; void dt; p.moving = 0; return true; },
     pose(p, a, t, k, o) { const q = 1 - o.dead, c = sin(t * 5.5 + p.born) * q; lay(p, o.l, -1.42, 0, c * 0.55, STILL); leg(a, 1, [0.15, -0.9, 0.3 + c * 0.4], [0, -1, 0], k); leg(a, -1, [0.15, -0.9, 0.3 - c * 0.4], [0, -1, 0], k); chest(a, c * 0.15, 1, 0.12 + abs(c) * 0.25, k); head(a, sin(t * 9 + p.born) * 0.5 * q, 1, 0.55 * q, k); } },
-  // shot in the leg, but it is still on: the same crawl everybody knows, with a dead leg behind it
-  0: { id: 'crawl', down: 1, go(s, p, dt, D) { return WAYS[12].go(s, p, dt, D); }, pose(p, a, t, k, o) { WAYS[12].pose(p, a, t, k, o); } },
+  // shot in the leg, but it is still on: up on the elbows, one arm after the other, the good leg pushes and the bad one drags behind
+  0: { id: 'crawl', down: 1, go(s, p, dt, D) { if (snipe(s, p, dt, D)) return true; if (p.state === 'held') return true; p.h = dampA(p.h, off(s, p), 3, dt); slide(p, p.h, 0.12 + 1.9 * max(0, sin(s.t * 3.1 + p.born))); return true; },
+    pose(p, a, t, k, o) { const at = armed(p) && p.aim > 0, f = t * 3.1 + p.born, q = 1 - o.dead, u = (at ? 0.35 : 0.5 + 0.5 * cos(f)) * q, w = (at ? 0 : cos(f)) * q, g = p.born % 1 < 0.5 ? 1 : -1; lay(p, o.l, 1.42, 0, g * (0.16 * u - 0.05), STILL + 0.035 * u); chest(a, g * w * 0.16, 1, -0.5 * q, k); head(a, -g * w * 0.12, 1, -0.75 * q, k);
+      for (const s of [1, -1]) { if (at && s < 0) { arm(a, -1, [0.08, 1, -0.2], [0, 1, -0.16], k); continue; } const r = at ? 0.2 : 0.5 + 0.5 * s * g * w; arm(a, s, [0.62 - r * 0.42, 0.1 + r * 0.8, 0.62 - r * 0.3], [-0.35 + r * 0.3, 1, 0.32 - r * 0.1], k); }
+      leg(a, g, [0.12 + u * 0.95, -1 + u * 0.75, 0.1], [0.05 - u * 0.25, -1, -0.02], k); leg(a, -g, [0.14 + w * 0.03, -1, 0.03], [0.1, -1, 0], k); } },
 };
 /** which of them this is, or null for somebody still in one piece */
 export const wayOf = (p) => (p.mask || p.lame ? WAYS[p.mask || 0] : null);
@@ -96,15 +99,13 @@ export function smear(s, p) {
 
 /* ---------- the last second ---------- */
 /** a body that has not heard the news yet: no head, or just too slow to fall. how: 'walk' a few steps, 'knees' straight down */
-export function reel(s, p, how) { p.reel = { how, t: 0, end: how === 'walk' ? rnd.range(0.7, 1.5) : 0.12, h: p.h, turn: rnd.range(-1.6, 1.6), shots: how === 'walk' && armed(p) ? rnd.int(1, 3) : 0, gun: p.w }; }
+export function reel(s, p, how) { p.reel = { how, t: 0, end: how === 'walk' ? rnd.range(0.7, 1.5) : rnd.range(0.42, 0.72), h: p.h, turn: rnd.range(-1.6, 1.6), shots: how === 'walk' && armed(p) ? rnd.int(1, 3) : 0, gun: p.w }; }
 export function reeling(s, p, dt) {
-  const R = p.reel, a = p.actor; R.t += dt; if (R.t < R.end) { p.h += R.turn * dt; p.vx = sin(p.h) * 2.1; p.vz = cos(p.h) * 2.1; s.moveFoot(p, dt); if (R.shots && R.t > R.end * 0.3 * (3 - R.shots)) { R.shots--; const x = p.x + sin(p.h + 0.5) * 0.7, z = p.z + cos(p.h + 0.5) * 0.7; s.audio?.shot('pistol', x, z); s.fx.muzzle(x, p.y + 2.1, z); } } return a;
+  const R = p.reel, a = p.actor; R.t += dt; if (R.t < R.end) { if (R.how === 'walk') { p.h += R.turn * dt; p.vx = sin(p.h) * 2.1; p.vz = cos(p.h) * 2.1; } else { const k = Math.exp(-5 * dt); p.vx *= k; p.vz *= k; } s.moveFoot(p, dt); if (R.shots && R.t > R.end * 0.3 * (3 - R.shots)) { R.shots--; const x = p.x + sin(p.h + 0.5) * 0.7, z = p.z + cos(p.h + 0.5) * 0.7; s.audio?.shot('pistol', x, z); s.fx.muzzle(x, p.y + 2.1, z); } } return a;
 }
-export function reelPose(p, dt) {
-  const R = p.reel, a = p.actor, k = Math.min(1, R.t * 7), fall = R.t - R.end, kn = clamp(fall / 0.22, 0, 1), dn = clamp((fall - 0.5) / 0.32, 0, 1), w = sin(R.t * 16); a.play(fall < 0 ? 'drunk' : 'idle', { speed: 1.5 }); void dt;
-  const h = 0.88 * a.root.scale.y, H = h + (0.5 - h) * kn + (STILL - 0.5) * dn * dn; lay(p, 1, 1.45 * dn * dn, 0, 0, H); chest(a, w * 0.08 * (1 - kn), 1, 0.15 * kn, k);
-  for (const s of [1, -1]) { if (R.gun !== 'fists' && s < 0 && fall < 0) arm(a, -1, [0.3, 0.9 + w * 0.1, 0.2], [0.05, 1, 0.1], k); else arm(a, s, a.cut.head && kn < 1 ? [0.55, 0.45 + w * 0.12 * s, 0.35] : [0.35, -0.9 + dn * 1.3, 0.15], a.cut.head && kn < 1 ? [-0.55, 0.9, -0.05] : [0.1, -1 + dn * 1.6, 0.15], k); }
-  if (kn > 0) for (const s of [1, -1]) { const q = kn * (1 - dn); leg(a, s, [0.12, -1, 0.25 * q], [0.02, -1 + q * 0.95, -q], kn); }
+export function reelPose(p) {
+  const R = p.reel, a = p.actor, k = Math.min(1, R.t * 7), w = sin(R.t * 16); if (R.how !== 'walk') { a.play('tuckbare', { fade: 0.2 }); if (R.t > 0.1) { const q = clamp((R.t - 0.1) / 0.2, 0, 1), g = clamp((R.t - 0.1) / (R.end - 0.1), 0, 1); chest(a, R.turn * 0.2 * g, 1, 0.3 + 1.1 * g * g, q); head(a, R.turn * 0.3 * g, 1, 0.4 + 1.5 * g, q); for (const s of [1, -1]) if (!a.cut[s > 0 ? 'armL' : 'armR']) arm(a, s, [0.3, -0.85, 0.4], s > 0 ? [-0.9, 0.05, 0.4] : [-0.1, -1, 0.15 - 0.3 * g], q); } return; }
+  a.play('drunk', { speed: 1.5 }); chest(a, w * 0.08, 1, 0, k); for (const s of [1, -1]) { if (R.gun !== 'fists' && s < 0) arm(a, -1, [0.35, -0.25 + w * 0.12, 0.8], [0.1, -0.1 + w * 0.2, 1], k); else arm(a, s, a.cut.head ? [0.55, 0.45 + w * 0.12 * s, 0.35] : [0.35, -0.9, 0.15], a.cut.head ? [-0.55, 0.9, -0.05] : [0.1, -1, 0.15], k); }
 }
 
 /* ---------- wounds that leave everything attached ---------- */
