@@ -5,7 +5,7 @@ import { Actor } from './people.js';
 import { CREED, RANKS } from './respect.js';
 import { dist, money, rnd } from './util.js';
 
-const PLACE = [City.cellC(0), City.cellC(3) + 4], GOLD = 0xffc23c, CARS = 8;
+const PLACE = [City.cellC(0) - 9, City.cellC(3) - 7], GOLD = 0xffc23c, CARS = 8;
 export const HELLO = {
   fear: ["That's him. Don't look. I said DON'T look.", "I didn't see you here. I'll swear to it.", 'Take the wallet. The card works till Friday.', "Is he coming over here? Oh God, he's coming over.", 'My cousin owed him money. It was a nice funeral.', 'Kids, inside. Now. Leave the bikes.'],
   love: ['My mom has your picture up, next to the Pope.', 'Boss! You paid for my knee! Look, it bends!', 'You need a driver, you call me. Any hour.', "Nobody's robbed my shop since you took over.", "You're not eating, boss. Come by the diner.", 'If the cops ask, you were at my place all night.'],
@@ -39,7 +39,7 @@ export class Reign {
   }
   /** three meters of you, in the park */
   statue() {
-    const G = this.G; if (this.stone || !G.people?.gltf) return; const s = G.sim; let [x, z] = PLACE; for (let i = 0; i < 80 && s.hitStatic(x, z, 1.9); i++) { x = PLACE[0] + Math.sin(i * 2.4) * i * 0.2; z = PLACE[1] + Math.cos(i * 2.4) * i * 0.2; }
+    const G = this.G; if (this.stone || !G.people) return; const s = G.sim; let [x, z] = PLACE; for (let i = 0; i < 80 && s.hitStatic(x, z, 1.9); i++) { x = PLACE[0] + Math.sin(i * 2.4) * i * 0.2; z = PLACE[1] + Math.cos(i * 2.4) * i * 0.2; }
     const y = City.groundY(x, z), g = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.8 }), gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.85, roughness: 0.32, emissive: 0x4a2c04, emissiveIntensity: 0.6 }); const add = (geo, m, h) => { const q = new THREE.Mesh(geo, m); q.position.y = h; q.castShadow = q.receiveShadow = true; g.add(q); }; add(new THREE.CylinderGeometry(1.75, 1.9, 0.35, 8), stone, 0.17); add(new THREE.CylinderGeometry(1.05, 1.25, 1.3, 8), stone, 0.98); add(new THREE.CylinderGeometry(1.2, 1.1, 0.16, 8), gold, 1.7);
     const A = new Actor(G.people, 'boss', 'hero', 2.5); A.play('wave'); A.move.update(0.62); A.root.position.y = 1.78; A.root.traverse((o) => { if (o.isMesh) { o.material = gold; o.castShadow = true; o.frustumCulled = false; } }); g.add(A.root); const F = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 26), M = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 1.95 + (i % 5) * 0.09; F.setMatrixAt(i, M.makeTranslation(Math.sin(a) * r, 0.1 + (i % 3) * 0.05, Math.cos(a) * r)); F.setColorAt(i, c.setHex([0xff4f6d, 0xf2c23c, 0xffffff, 0xd070ff][i % 4])); } g.add(F);
     g.position.set(x, y, z); g.rotation.y = 0.5; G.gfx.scene.add(g); G.outdoors.push(g); s.stat.box({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.6, z1: z + 1.6, h: 3 }, x - 4, z - 4, x + 4, z + 4); this.stone = { g, x, z, a: A };

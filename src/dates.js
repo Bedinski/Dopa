@@ -26,7 +26,7 @@ export class Dates {
     if (this.on) return; this.on = true; const G = this.G; this.next = null; try { await fn(); } catch (e) { console.error(e); G.ui.cine(false); G.ui.dark(false); G.scene.close(); G.zoom = null; G.ui.fade(false); G.busy = false; G.mode('play'); }
     this.on = false; G.ui.hearts(null); G.store(); const q = this.next; this.next = null; if (q) return q();
   }
-  async open(id, o = {}) { const W = woman(id); this.got = 0; const D = await this.G.talkTo({ who: W.face || id, tint: W.tint, soft: true, face: this.L.pics[id], name: W.s, c: W.c, ...o }); D.id = id; D.W = W; return D; }
+  async open(id, o = {}) { const W = woman(id); this.got = 0; const D = await this.G.talkTo({ who: id, as: this.L.dress(id), soft: true, face: this.L.pics[id], name: W.s, c: W.c, ...o }); D.id = id; D.W = W; return D; }
   /** one of her lines: 'mood: words' */
   async her(D, line, o = {}) { const [m, t] = cut(line); await D.say('you', t, { mood: m, pose: some(POSE[m] || ['stand']), ...o }); }
   me(D, t, o = {}) { return D.say('me', t, { mood: 'smirk', ...o }); }
@@ -97,7 +97,7 @@ export class Dates {
   }
   /** they compared notes */
   async pair(D, id, o, p) {
-    const L = this.L, G = this.G, W = D.W, O = woman(o); await this.her(D, 'smirk: I brought somebody. We had coffee. We had a LOT of coffee.'); if (await D.swap({ who: O.face || o, tint: O.tint, name: O.s, c: O.c, face: L.pics[o] })) D.W = O; await this.her(D, `cold: Hi. ${O.s}. Remember me? From Tuesday?`); const cost = Math.min(800, Math.max(100, Math.round(G.funds * 0.1 / 50) * 50));
+    const L = this.L, G = this.G, W = D.W, O = woman(o); await this.her(D, 'smirk: I brought somebody. We had coffee. We had a LOT of coffee.'); if (await D.swap({ who: o, as: L.dress(o), name: O.s, c: O.c, face: L.pics[o] })) D.W = O; await this.her(D, `cold: Hi. ${O.s}. Remember me? From Tuesday?`); const cost = Math.min(800, Math.max(100, Math.round(G.funds * 0.1 / 50) * 50));
     await D.ask([{ t: 'I can explain', go: async () => { this.heart(-3); L.mood(id, -28); L.mood(o, -28); await this.her(D, `laugh: He can EXPLAIN. ${W.s}, he can explain!`); } }, { t: 'Dinner for both of you, on me', tag: money(cost), no: G.funds < cost, go: async () => { G.pay(cost); this.heart(2); L.mood(id, -6); L.mood(o, -6); await this.her(D, "smirk: Without you. We're having the lobster. Twice."); } }, { t: '(Run.)', say: false, quiet: true, go: async () => { L.mood(id, -18); L.mood(o, -18); await this.her(D, 'laugh: Look at him go. Honestly? Good form.'); } }], { mood: 'cold' }); await D.end(); this.leaves(p);
   }
   leaves(p) { const L = this.L; if (L.here === p) L.here = null; if (p && !p.gone) { p.near = 0; p.leave = this.G.sim.t; (L.gone ||= []).push(p); } }

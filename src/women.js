@@ -1,5 +1,7 @@
 // The women of the city you can get to know. Everybody here is a grown woman with a job, a temper and opinions about you.
 // Scripts: 'mood: what she says', 'me: what you say', or a choice [[your words, how it lands, her answer, ...], ...].
+import WHO from '../assets/people/index.js';
+import { lookOf } from './who.js';
 
 /** how close you are, what it takes in hearts, and what the next step needs */
 export const TIERS = [
@@ -19,8 +21,8 @@ export const GIFTS = {
 
 export const WOMEN = {
   marisol: {
-    n: 'Marisol Duarte', s: 'Marisol', age: 31, job: 'Getaway driver', bio: 'Five years inside, five weeks out. Never talked.', c: '#ff6a7a', type: 'wild', jeal: 0.6, need: 1, hair: 'pony', w: 'pistol',
-    look: { skin: 0xc48a5e, hair: 0x241310, dress: 0x8a1c2c, sea: 0xd8143c }, at: { s: 'chop', dx: 9, dz: 3 }, hrs: [0, 24], love: ['drive', 'rob'], hate: 'beach', gift: 'knife', nogift: 'shark',
+    n: 'Marisol Duarte', s: 'Marisol', age: 31, job: 'Getaway driver', bio: 'Five years inside, five weeks out. Never talked.', c: '#ff6a7a', type: 'wild', jeal: 0.6, need: 1, w: 'pistol',
+    at: { s: 'chop', dx: 9, dz: 3 }, hrs: [0, 24], love: ['drive', 'rob'], hate: 'beach', gift: 'knife', nogift: 'shark',
     perk: { n: 'Wheelwoman', sub: 'Cops lose you faster, boost lasts longer', b: { evade: 0.04, nitro: 0.05 } },
     meet: ["smirk: You drive like you're mad at the road.", 'me: It started it.', 'flirt: I drove getaway for nine years. Want a review?', [['Go on, hurt me.', 5, 'laugh: Late on the brakes, early on the horn. Pretty hands, though.'], ["I've never been caught.", 1, 'smirk: Neither had I. Then I was. Five years, baby.'], ["I'm a better driver than you.", 3, "flirt: Oh, that's adorable. Say it again when I'm in the car."]], 'warm: Five weeks out and the food is still the best part. So far.', 'smirk: Marisol. Put it in your phone before I change my mind.'],
     tales: [
@@ -35,8 +37,8 @@ export const WOMEN = {
     texts: [['Found an empty multi-storey. Four floors, no cameras. Just saying.', [['On my way', 3, "I'm already on the roof"], ['Is this a date?', 3, "It's a parking garage. So yes"], ['Busy', -1, 'Wow. Okay. More ramps for me']]], ["My parole officer asked if I've met anybody nice", [['What did you say?', 3, 'I said no. He looked relieved'], ['Am I nice?', 3, "You're terrible. It's great"], ["Don't mention me", 1, 'Who?']]], ['Somebody parked badly outside my place. I moved it. To the harbor', [['Proud of you', 4, 'It floats a bit first. Did you know that?'], ["That's a crime", -1, "You're a crime"], ['IN the harbor?', 2, 'Mostly']]]],
   },
   imani: {
-    n: 'Imani Cole', s: 'Imani', age: 38, job: 'ER doctor', bio: 'Night shift. Has probably had her hands in somebody you shot.', c: '#4fd6c4', type: 'sharp', jeal: 1, need: 1, hair: 'bun', w: null,
-    look: { skin: 0x70452c, hair: 0x17100d, dress: 0x1f6a72, sea: 0xf4f0e6 }, at: { s: 'pharm', dx: 5, dz: 2 }, hrs: [0, 24], love: ['eat', 'beach'], hate: 'shoot', gift: 'whiskey', nogift: 'knife',
+    n: 'Imani Cole', s: 'Imani', age: 38, job: 'ER doctor', bio: 'Night shift. Has probably had her hands in somebody you shot.', c: '#4fd6c4', type: 'sharp', jeal: 1, need: 1, w: null,
+    at: { s: 'pharm', dx: 5, dz: 2 }, hrs: [0, 24], love: ['eat', 'beach'], hate: 'shoot', gift: 'whiskey', nogift: 'knife',
     perk: { n: 'House calls', sub: 'More health, and you heal faster', b: { hp: 7, heal: 0.6 } },
     meet: ["cold: You're bleeding on my break.", "me: It's not all mine.", "tired: It never is. Sit. I'm a doctor, I can't help it.", [['Do you do this for everybody?', 4, 'smirk: Only the ones who ruin my shoes.'], ['Marry me.', 3, "laugh: Buy me a sandwich first. I've been awake since Tuesday."], ["I don't need a doctor.", 0, "cold: That's what they all say. Then they fall over."]], 'think: I sewed up nine men this week who all "walked into a door". Is that you? Are you the door?', 'smirk: Imani. Call me before you get shot next time. It saves us both an hour.'],
     tales: [
@@ -51,8 +53,8 @@ export const WOMEN = {
     texts: [['Man came in with a stapler injury. Thought of you', [["That's romantic", 3, 'It was a big stapler'], ['Is he okay?', 3, "He's attached to the office now"], ["It wasn't me", 2, 'I have your wrist on file. I know']]], ['Three hour nap or call you? Three hour nap won. But it was close', [["I'm honored", 3, 'You should be. Naps never forget an anniversary'], ['Sleep well', 4, 'Look at you. Boyfriend material by accident'], ['Pick me next time', 1, "Beat a pillow and we'll talk"]]], ["Eat a vegetable. This isn't a joke", [['Fries count', 2, "I'll tell your arteries you said that"], ['Yes, doctor', 4, 'Say that again later. In person'], ['No', -1, 'See you at work then']]]],
   },
   yuki: {
-    n: 'Yuki Tanabe', s: 'Yuki', age: 27, job: 'Hacker and part-time DJ', bio: 'Knows your browser history. Judges the music, not the crimes.', c: '#7a9aff', type: 'cool', jeal: 0.3, need: 1, hair: 'bobcut', w: null,
-    look: { skin: 0xf0c4a0, hair: 0x3d6fd8, dress: 0xb9a8d8, sea: 0x3d6fd8 }, at: { s: 'arcade', dx: 6, dz: 2 }, hrs: [0, 24], love: ['dance', 'bet'], hate: 'drive', gift: 'shark', nogift: 'flowers',
+    n: 'Yuki Tanabe', s: 'Yuki', age: 27, job: 'Hacker and part-time DJ', bio: 'Knows your browser history. Judges the music, not the crimes.', c: '#7a9aff', type: 'cool', jeal: 0.3, need: 1, w: null,
+    at: { s: 'arcade', dx: 6, dz: 2 }, hrs: [0, 24], love: ['dance', 'bet'], hate: 'drive', gift: 'shark', nogift: 'flowers',
     perk: { n: 'Blind cameras', sub: 'You draw less attention, robberies pay more', b: { shy: 0.05, rob: 0.06 } },
     meet: ["flat: You're number four on the most wanted list. Your photo is terrible.", 'me: How do you know that?', "smirk: I made the list. I mean, I'm IN the list. The computer. Don't look at me like that.", [['Can you change my photo?', 5, "laugh: Already did. You're a golden retriever now."], ['Who are you?', 2, 'think: Sixty-one percent of the cameras on this street. Also Yuki.'], ['Should I be scared?', 3, 'smirk: Of me? Yes. Of the police? They use "password".']], "flat: I set the high score in that arcade nine years ago. Nobody's touched it. Want to try and be sad?", 'smirk: Yuki. I put my number in your phone while you were talking. You should update that thing.'],
     tales: [
@@ -67,8 +69,8 @@ export const WOMEN = {
     texts: [["I changed your ringtone. You'll find out when it's too late", [["What is it?", 3, 'Whales. Romantic ones'], ['Change it back', 1, 'The whales have feelings'], ['I trust you', 4, "That's the worst thing you could have said to me. I like it"]]], ['There are 4 cameras on you right now. Fix your hair', [['Better?', 4, 'No. But cute'], ['Turn them off', 2, 'I turned off three'], ['Creepy', 1, 'Attentive']]], ['Which is better: a) sushi b) crime', [['b', 4, 'Correct'], ['a', 2, 'Okay but we steal it'], ['Both', 4, 'Marry this one. Note to self']]]],
   },
   dana: {
-    n: 'Dana Kowalski', s: 'Dana', age: 36, job: 'Patrol sergeant', bio: 'Off duty. Mostly. Has your file in her car.', c: '#8fb0ff', type: 'sharp', jeal: 1.1, need: 2, hair: 'braid', w: 'pistol',
-    look: { skin: 0xf0c4a0, hair: 0x9a6a3a, dress: 0x17171c, sea: 0x24407a }, at: { s: 'fountain', dx: 9, dz: 9 }, hrs: [0, 24], love: ['shoot', 'eat'], hate: 'rob', gift: 'candy', nogift: 'jewel',
+    n: 'Dana Kowalski', s: 'Dana', age: 36, job: 'Patrol sergeant', bio: 'Off duty. Mostly. Has your file in her car.', c: '#8fb0ff', type: 'sharp', jeal: 1.1, need: 2, w: 'pistol',
+    at: { s: 'fountain', dx: 9, dz: 9 }, hrs: [0, 24], love: ['shoot', 'eat'], hate: 'rob', gift: 'candy', nogift: 'jewel',
     perk: { n: 'Friend on the force', sub: 'Slower to get stars, quicker to lose them', b: { shy: 0.05, evade: 0.04 } },
     meet: ["cold: Don't run. I'm off duty and these are new shoes.", "me: I wasn't going to run.", 'smirk: Your left foot was.', [['Are you going to arrest me?', 3, "think: I'd have to do the paperwork. You are, what, forty pages?"], ['Nice shoes.', 5, 'warm: Thank you. Nobody at the station said a word.'], ['I pay your salary.', -1, "cold: You've never paid a tax in your life."]], 'tired: Fourteen years I chased men like you. You know what I got? A bad knee and a plant.', "smirk: Sergeant Kowalski. Dana, when I'm out of the car. This conversation didn't happen. Here is my number."],
     tales: [
@@ -83,8 +85,8 @@ export const WOMEN = {
     texts: [["Hypothetically, don't take 5th street for the next hour", [['Hypothetically, thank you', 4, 'Hypothetically delete this'], ['Is this a trap?', 2, "If it was a trap I'd have used a heart"], ['Which side is 5th?', 1, 'How are you still free']]], ['Somebody drew a mustache on your wanted poster. It suits you', [['Keep one for me', 3, "It's on my fridge. For work"], ['Was it you?', 4, 'I want my lawyer'], ['Take them down', 0, "I'll take you down"]]], ["Bad day. Say something that's not a crime", [['You were right about the shoes', 4, 'I know. But say it more'], ["I'm at a red light. Waiting", 5, "That's the hottest thing you ever wrote"], ["I can't think of one", 2, 'I appreciate the honesty, exhibit B']]]],
   },
   rocky: {
-    n: 'Raquel "Rocky" Baptiste', s: 'Rocky', age: 29, job: 'Boxer', bio: 'Nineteen fights, eighteen wins, one judge she still visits.', c: '#ff9a4a', type: 'sweet', jeal: 0.9, need: 0, hair: 'crop', w: null, fists: 1,
-    look: { skin: 0x9a6440, hair: 0xe8dcc0, dress: 0xd8521e, sea: 0xd8521e }, at: { s: 'beach', dx: -8, dz: 6 }, hrs: [0, 24], love: ['beach', 'eat'], hate: 'bet', gift: 'flowers', nogift: 'candy',
+    n: 'Raquel "Rocky" Baptiste', s: 'Rocky', age: 29, job: 'Boxer', bio: 'Nineteen fights, eighteen wins, one judge she still visits.', c: '#ff9a4a', type: 'sweet', jeal: 0.9, need: 0, w: null, fists: 1,
+    at: { s: 'beach', dx: -8, dz: 6 }, hrs: [0, 24], love: ['beach', 'eat'], hate: 'bet', gift: 'flowers', nogift: 'candy',
     perk: { n: 'Corner woman', sub: 'Harder punches, more health', b: { fist: 0.12, hp: 5 } },
     meet: ["warm: You punch from the shoulder. That's going to hurt you before it hurts them.", 'me: Show me.', 'laugh: On the beach? In front of the seagulls? Okay. Hit my hand.', [["I don't hit women.", 1, "smirk: Good. You'd miss."], ['(Hit it.)', 5, "shock: OH. Okay. You've been saving that one up for years."], ['After you.', 4, "laugh: Baby, if I go first there's no second."]], "warm: Nineteen fights. I send every one of them a card after. It's only polite.", 'smirk: Raquel. Rocky, if you want me to turn around. Text me, I have a very boring diet to tell you about.'],
     tales: [
@@ -99,8 +101,8 @@ export const WOMEN = {
     texts: [['Ran past your place at 5 am. Your light was on. Go to bed!!', [['You go to bed', 3, "I'm a morning person. Pray for me"], ['Come up next time', 4, 'I was very sweaty. ...Okay'], ['Stop running past my place', -1, 'Oh. Okay. Different street']]], ["What's your favorite bread. Be detailed", [['Warm, too much butter', 5, 'I had to put the phone down'], ['Toast', 2, "So you like bread with a job. Good"], ["I don't eat bread", -2, "I don't know who you are"]]], ["Beat a guy at arm wrestling who said girls can't. He's fine. His watch is mine", [["That's my girl", 5, 'Say that again. Slower'], ['Nice watch?', 3, "It's FAKE. I'm going back"], ['Poor guy', 2, 'I sent him a card']]]],
   },
   celeste: {
-    n: 'Celeste Moreau', s: 'Celeste', age: 44, job: 'Art dealer, art thief', bio: 'Three passports. One of them is real. She forgets which.', c: '#d8c8b8', type: 'cool', jeal: 0.2, need: 3, hair: 'bobcut', w: 'pistol',
-    look: { skin: 0xf0c4a0, hair: 0xe6dcc4, dress: 0xb08a8e, sea: 0x101014 }, at: { s: 'casino', dx: 8, dz: 5 }, hrs: [0, 24], love: ['bet', 'dance'], hate: 'shoot', gift: 'jewel', nogift: 'shark',
+    n: 'Celeste Moreau', s: 'Celeste', age: 44, job: 'Art dealer, art thief', bio: 'Three passports. One of them is real. She forgets which.', c: '#d8c8b8', type: 'cool', jeal: 0.2, need: 3, w: 'pistol',
+    at: { s: 'casino', dx: 8, dz: 5 }, hrs: [0, 24], love: ['bet', 'dance'], hate: 'shoot', gift: 'jewel', nogift: 'shark',
     perk: { n: 'Good eye', sub: 'Rarer loot, and it sells for more', b: { luck: 0.05, cash: 0.03 } },
     meet: ['cold: You are standing in my light. Do go on.', 'me: Are you waiting for somebody?', 'smirk: For the guard to look at his watch. There. Twenty past. Creatures of habit.', [["You're casing the casino.", 5, 'flirt: What an ugly word. I am admiring its habits.'], ['What are you drinking?', 3, 'smirk: Somebody else\'s. Taste it. It is better that way.'], ['I could rob it faster.', 3, 'laugh: Darling, you would rob it LOUDER.']], 'think: I sold a man his own painting last month. He cried. He said it was cheaper than the first time.', 'flirt: Celeste. This week. Here is my card. The name on it is wrong, but the number is very real.'],
     tales: [
@@ -115,8 +117,8 @@ export const WOMEN = {
     texts: [["There's a man here explaining a painting to me. I painted it", [['Tell him', 3, 'Never. He is about to buy it'], ['Is he handsome?', 2, 'He has a scarf. Indoors'], ['Need an exit?', 4, 'Two minutes. Bring something loud']]], ['Lisbon, Vienna or your couch?', [['My couch', 5, "I was afraid you would say that. I'm packed"], ['Vienna', 3, 'Not until the statute runs out'], ['Lisbon', 2, "There's a husband in Lisbon"]]], ['I returned something today. To a museum. I feel dreadful', [["You're going soft", 3, "Don't tell a soul"], ['Proud of you', 4, 'Stop it at once'], ['Was it insured?', 2, 'Hence the feeling']]]],
   },
   juno: {
-    n: 'Juno Bell', s: 'Juno', age: 26, job: 'Singer at Velvet', bio: 'Huge voice, no savings. Owes the bar, the band and a magician.', c: '#ffd24a', type: 'wild', jeal: 1.2, need: 0, hair: 'afro', w: null,
-    look: { skin: 0x8a5638, hair: 0x4a2212, dress: 0xd09a2e, sea: 0xf5bd2b }, at: { s: 'club', dx: 7, dz: 3 }, hrs: [0, 24], love: ['dance', 'beach'], hate: 'home', gift: 'dress', nogift: 'whiskey',
+    n: 'Juno Bell', s: 'Juno', age: 26, job: 'Singer at Velvet', bio: 'Huge voice, no savings. Owes the bar, the band and a magician.', c: '#ffd24a', type: 'wild', jeal: 1.2, need: 0, w: null,
+    at: { s: 'club', dx: 7, dz: 3 }, hrs: [0, 24], love: ['dance', 'beach'], hate: 'home', gift: 'dress', nogift: 'whiskey',
     perk: { n: 'Your name in a song', sub: 'More respect and more experience', b: { rep: 0.06, xp: 0.04 } },
     meet: ['laugh: HIDE ME. No, bigger. Be wider.', 'me: Who are we hiding from?', 'worry: A magician. I owe him four hundred dollars and a rabbit.', [['What happened to the rabbit?', 5, "laugh: He's my roommate now. He's happier."], ["I'll pay him.", 3, 'warm: With MONEY? Out loud? Who raised you?'], ['Not my problem.', -1, 'cold: Wow. Okay. Turn sideways at least.']], "smirk: He's gone. You make a great wall. I sing in there. You should hear me, I'm unbearable.", 'flirt: Juno. Bell. Like the thing you ring. Do it, I dare you.'],
     tales: [
@@ -131,8 +133,8 @@ export const WOMEN = {
     texts: [['Rabbit ate my rent money. Literally ate it', [['Is he okay?', 4, 'He has never felt richer'], ['How much?', 3, 'Two hundred and a coupon'], ['Get a wallet', -1, 'He ate that too']]], ['What rhymes with your name', [['Trouble', 3, "It doesn't. I'm using it anyway"], ['Nothing', 2, "So it's a jazz song"], ["Don't write about me", 1, "Too late, there's a bridge"]]], ['Forgot the words on stage. Sang the drink menu. Standing ovation', [['Which drink?', 4, 'I held "mojito" for eleven seconds'], ["You're a genius", 5, 'I AM. Finally somebody'], ['Were they drunk?', 2, 'Not the point!']]]],
   },
   priya: {
-    n: 'Dr. Priya Raman', s: 'Priya', age: 33, job: 'Chemist', bio: "Makes headache pills until four. After four, don't ask.", c: '#b8e06a', type: 'cool', jeal: 0.8, need: 2, hair: 'long', w: null,
-    look: { skin: 0xb87848, hair: 0x120c0c, dress: 0x15151a, sea: 0x4a8a3a }, at: { s: 'laundry', dx: 7, dz: 3 }, hrs: [0, 24], love: ['home', 'drive'], hate: 'dance', gift: 'candy', nogift: 'dress',
+    n: 'Dr. Priya Raman', s: 'Priya', age: 33, job: 'Chemist', bio: "Makes headache pills until four. After four, don't ask.", c: '#b8e06a', type: 'cool', jeal: 0.8, need: 2, w: null,
+    at: { s: 'laundry', dx: 7, dz: 3 }, hrs: [0, 24], love: ['home', 'drive'], hate: 'dance', gift: 'candy', nogift: 'dress',
     perk: { n: 'Lab partner', sub: 'Better prices for product, bigger explosions', b: { deal: 0.05, boom: 0.06 } },
     meet: ["think: Hold this. Don't shake it.", "me: What is it?", 'flat: Either a new kind of glue or the end of this parking lot. I walked too fast.', [['(Hold very still.)', 5, "warm: Oh, you're good. The last one sneezed."], ['Why me?', 3, 'smirk: You look like a man whose hands have done worse.'], ['(Shake it.)', 2, "shock: ...Huh. Glue! It's glue. Never do that again."]], "smirk: I have a doctorate, two patents and no social life. It's in that order on my card.", "warm: Priya. You can keep the glue. You're holding it now for about nine days."],
     tales: [
@@ -165,23 +167,23 @@ export const TRADES = {
   flight: { n: 'Flight attendant', perk: { n: 'Duty free', sub: 'You learn faster from everything', b: { xp: 0.05 } }, bio: ['In town until Thursday. Every Thursday.', 'The exits are here, here, and my window.'] },
 };
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-const HAIR = [['#1a1210', 0x1a1210], ['#e0b468', 0xe0b468], ['#6a3a20', 0x6a3a20], ['#b8361e', 0x9a2f1a], ['#3a2418', 0x3a2418], ['#e8e0d4', 0xe8e0d4], ['#d8609a', 0xd8609a]], DRESS = [['#191920', 0x15151a], ['#d8203c', 0xc8143c], ['#f4f0ea', 0xf4f0e6], ['#ff5aa8', 0xff3f96], ['#2fb4c0', 0x2fb4c0], ['#e8b838', 0xe8b030], ['#7a4ad0', 0x7a4ad0], ['#3fa05a', 0x3fa05a]];
-/** the shared faces: the skin they were made with, and how each wears her hair in the street */
-const FACE = { anna: ['long', 0xf0c4a0], bree: ['pony', 0x70452c], cleo: ['braid', 0xdca67c] };
+const DRESS = [['#191920', 0x15151a], ['#d8203c', 0xc8143c], ['#f4f0ea', 0xf4f0e6], ['#ff5aa8', 0xff3f96], ['#2fb4c0', 0x2fb4c0], ['#e8b838', 0xe8b030], ['#7a4ad0', 0x7a4ad0], ['#3fa05a', 0x3fa05a]];
+/** the faces a stranger can have, seven each: light, dark and in between. A number behind it makes the skin that much darker (who.js) */
+const LADIES = { a: ['f1_0', 'f15_0', 'f5_0', 'fp1_0', 'f13_0', 'f17_0', 'f14_0'], b: ['bf1_0', 'fp2_3', 'f11_8', 'f7_9', 'f3_9', 'f12_9', 'sf2_9'], c: ['f3_2', 'f7_4', 'f12_1', 'sf2_4', 'f11_2', 'f8_3', 'bf4_3'] }, BODIES = ['fp1', 'f3', 'fp2', 'sf2', 'f17', 'f8', 'f13'];
 const pickOf = (l, u) => l[Math.floor(u * l.length) % l.length];
-/** a whole woman out of one number. o: a face or hair somebody already has */
+/** a whole woman out of one number. o.face: whose face, with how dark she is, when somebody has met her already */
 export function stranger(seed, o = {}) {
-  const u = (k) => hash(seed * 31 + k * 7919), first = pickOf(FIRST, u(1)), face = o.face || pickOf(Object.keys(FACE), u(2)), h = pickOf(HAIR, o.hair ?? u(3)), d = pickOf(DRESS, u(4)), trade = pickOf(Object.keys(TRADES), u(5)), T = TRADES[trade], type = pickOf(['wild', 'sharp', 'sweet', 'cool'], u(6)), D = Object.keys(DATES), l1 = Math.floor(u(7) * D.length), l2 = (l1 + 1 + Math.floor(u(8) * 5)) % D.length, no = (l2 + 1 + Math.floor(u(9) * 3)) % D.length, g = Object.keys(GIFTS), g1 = Math.floor(u(10) * g.length), g2 = (g1 + 1 + Math.floor(u(11) * 6)) % g.length;
-  return { n: `${first} ${pickOf(LAST, u(12))}`, s: first, age: 24 + Math.floor(u(13) * 20), job: T.n, bio: pickOf(T.bio, u(14)), c: d[0] === '#191920' ? '#c8a8ff' : d[0], type, jeal: 0.4 + u(15) * 0.9, need: 0, hair: FACE[face][0], w: null, seed, face, tint: { hair: h[0], dress: d[0] }, look: { skin: FACE[face][1], hair: h[1], dress: d[1], sea: d[1] }, love: [D[l1], D[l2]], hate: D[no === l1 ? (no + 1) % D.length : no], gift: g[g1], nogift: g[g2], perk: T.perk };
+  const u = (k) => hash(seed * 31 + k * 7919), first = pickOf(FIRST, u(1)), [face, dark] = (o.face || pickOf(pickOf(Object.values(LADIES), u(2)), u(3))).split('_'), d = pickOf(DRESS, u(4)), trade = pickOf(Object.keys(TRADES), u(5)), T = TRADES[trade], type = pickOf(['wild', 'sharp', 'sweet', 'cool'], u(6)), D = Object.keys(DATES), l1 = Math.floor(u(7) * D.length), l2 = (l1 + 1 + Math.floor(u(8) * 5)) % D.length, no = (l2 + 1 + Math.floor(u(9) * 3)) % D.length, g = Object.keys(GIFTS), g1 = Math.floor(u(10) * g.length), g2 = (g1 + 1 + Math.floor(u(11) * 6)) % g.length;
+  return { n: `${first} ${pickOf(LAST, u(12))}`, s: first, age: 24 + Math.floor(u(13) * 20), job: T.n, bio: pickOf(T.bio, u(14)), c: d[0] === '#191920' ? '#c8a8ff' : d[0], type, jeal: 0.4 + u(15) * 0.9, need: 0, w: null, seed, look: { face, dark: +dark, body: pickOf(BODIES, u(16)), top: d[1], pants: d[1] }, love: [D[l1], D[l2]], hate: D[no === l1 ? (no + 1) % D.length : no], gift: g[g1], nogift: g[g2], perk: T.perk };
 }
-/** anybody, by id: one of the eight, or 'r' and a number */
+/** anybody, by id: one of the eight, or 'r', a number, whose face she has and how dark she is. Older saves only have a letter and a digit for that */
 const known = new Map();
-export function woman(id) { if (WOMEN[id]) return WOMEN[id]; if (known.has(id)) return known.get(id); const m = /^r(\d+)([abc])(\d)$/.exec(id); if (!m) return null; const w = stranger(+m[1], { face: { a: 'anna', b: 'bree', c: 'cleo' }[m[2]], hair: +m[3] / 7 + 0.01 }); known.set(id, w); return w; }
-/** the closest hair and face for somebody already standing in the street */
-export function idFor(look, seed) { const lum = (c) => ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10, d = (a, b) => Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)), l = lum(look?.skin ?? 0xdca67c), f = l < 125 ? 'b' : l > 190 ? 'a' : 'c'; let b = 0; HAIR.forEach(([, c], i) => { if (d(c, look?.hair ?? 0) < d(HAIR[b][1], look?.hair ?? 0)) b = i; }); return `r${seed}${f}${b}`; }
+export function woman(id) { if (Object.hasOwn(WOMEN, id)) return WOMEN[id]; if (known.has(id)) return known.get(id); const m = /^r(\d+)(?:([abc])([0-6])|_([a-z]+\d+)_(\d))$/.exec(id); if (!m || (m[4] && WHO[m[4]]?.s !== 'f')) return null; const w = stranger(+m[1], { face: m[2] ? LADIES[m[2]][+m[3]] : `${m[4]}_${m[5]}` }); known.set(id, w); return w; }
+/** a name for somebody already standing in the street: she keeps her face */
+export const idFor = (actor, seed) => `r${seed}_${actor.outfit.split('|')[2]}_${actor.L.dark || 0}`;
 
 /** how she looks in the street. where: 'sea' for the beach */
-export function wears(W, where) { const k = W.look.skin, d = where === 'sea' ? W.look.sea : W.look.dress; return { outfit: (where === 'sea' ? 'wrap_' : 'gown_') + W.hair, look: { face: W.face || Object.keys(WOMEN).find((q) => WOMEN[q] === W), skin: k, top: k, top2: k, pants: k, pants2: k, acc: d, hair: W.look.hair, hat: 0x222222, metal: 0xf0c040, eye: 0x14110f, shoe: where === 'sea' ? k : 0x1a1a1f, sole: 0x1a1a1f } }; }
+export function wears(W, where) { const L = W.look || lookOf(Object.keys(WOMEN).find((q) => WOMEN[q] === W)); return where === 'sea' ? { outfit: 'wrap', look: { ...L, body: 'sf1', top: undefined, pants: undefined, raw: true } } : { outfit: 'gown', look: L }; }
 
 /** what the women in your life do for you: a little while dating, more when she is yours, most when she would die for you */
 export function perks(save) {

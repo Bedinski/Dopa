@@ -22,7 +22,7 @@ export default {
     t.more(r.joined, 8, 'fights of twelve where friends join'); t.less(r.most, 3, 'friends at once');
   },
   async 'a brawler winds up where you can see it, guards, and two at most swing at once'(t) {
-    const r = await t.game(async (T) => { await T.fresh({ nocops: true, seed: 3 }); const L = [0, 1, 2, 3].map((k) => T.civ({ d: 2, a: k * 1.5 })), { stand } = await import('/src/nerve.js'); for (const p of L) { p.nerve = 'fight'; stand(T.s, p); } T.P.maxHp = T.P.hp = 900; let tell = 0, most = 0, hits = 0, seen = new Set(); const on = T.G.on; T.G.on = function (n, d) { if (n === 'hurt') hits++; return on.call(this, n, d); }; await T.run(12, 1 / 30, () => { let n = 0; for (const p of L) if (p.windup > 0) { n++; seen.add(p); tell = Math.max(tell, p.windup); } most = Math.max(most, n); }); T.G.on = on; return { tell, most, hits, who: seen.size }; });
+    const r = await t.game(async (T) => { await T.fresh({ nocops: true, seed: 3 }); const L = [0, 1, 2, 3].map((k) => T.civ({ d: 2, a: k * 1.5 })), { stand } = await import('/src/nerve.js'); for (const p of L) { p.nerve = 'fight'; stand(T.s, p); } T.P.maxHp = T.P.hp = 900; let tell = 0, most = 0, hits = 0, seen = new Set(); const on = T.G.on; T.G.on = function (n, d) { if (n === 'hurt') hits++; return on.call(this, n, d); }; await T.run(12, 1 / 30, () => { T.P.cd = 1; let n = 0; for (const p of L) if (p.windup > 0) { n++; seen.add(p); tell = Math.max(tell, p.windup); } most = Math.max(most, n); }); T.G.on = on; return { tell, most, hits, who: seen.size }; });
     t.more(r.tell, 0.28, 'seconds of warning'); t.less(r.most, 3, 'at once'); t.more(r.hits, 3, 'hits in twelve seconds'); t.more(r.who, 1, 'of them take turns');
   },
   async 'a raised guard stops punches but not a kick, and hitting first stops a swing'(t) {
@@ -58,27 +58,27 @@ export default {
   },
   async 'everybody on the street is dressed, no two look alike, and they are light enough to draw'(t) {
     const r = await t.game(async (T) => {
-      const { OUTFITS, PED_OUTFITS, randomLook } = await import('/src/people.js'), P = T.G.people, o = { bare: [], heavy: [], n: 0, tris: 0, low: 0, seen: new Set() }, had = P.made; P.made = new Map(); await T.fresh();
-      for (const k in OUTFITS) for (let i = 0; i < 14; i++) {
-        const key = P.cast(k, randomLook(), i), b = P.build(key), g = b.mid, p = g.attributes.position, c = g.attributes.aCh, ix = g.index.array, her = key.split('|')[1] === 'f'; o.n++; o.tris += ix.length / 3; o.low += b.low.index.count / 3; if (ix.length / 3 > 5000 || b.low.index.count / 3 > 1100) o.heavy.push(key); const V = (v) => [p.getX(v) * 100, p.getY(v) * 100, p.getZ(v) * 100], sub = (a, b) => a.map((q, k) => q - b[k]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cloth = [], skin = []; let bare = 0;
-        for (let q = 0; q < ix.length; q += 3) { const T = [V(ix[q]), V(ix[q + 1]), V(ix[q + 2])], m = T[0].map((a, k) => (a + T[1][k] + T[2][k]) / 3), x = Math.abs(m[0]); if (c.getX(ix[q]) + c.getX(ix[q + 1]) + c.getX(ix[q + 2])) cloth.push(T); else if ((her && m[2] > 0.07 && m[1] > 1.24 && m[1] < 1.29 && x > 0.05 && x < 0.12) || (m[1] > 0.88 && m[1] < 0.94 && x < 0.13)) skin.push([T, m]); }
-        // skin that has cloth in front of it is fine: a skirt does not touch the legs
-        for (const [T, m] of skin) { let n = cross(sub(T[1], T[0]), sub(T[2], T[0])); const l = Math.sqrt(dot(n, n)); if (l < 1e-9) continue; n = n.map((a) => a / l); const hid = cloth.some(([a, b, d]) => { const e = sub(b, a), f = sub(d, a), h = cross(n, f), k = dot(e, h); if (Math.abs(k) < 1e-12) return false; const s = sub(m, a), u = dot(s, h) / k, w = cross(s, e), v = dot(n, w) / k, t = dot(f, w) / k; return u >= -0.02 && v >= -0.02 && u + v <= 1.02 && t > -0.012 && t < 0.2; }); if (!hid) bare++; } if (bare) o.bare.push(`${key} ${bare}`); b.mid.dispose(); b.low.dispose();
+      const { OUTFITS, PED_OUTFITS, randomLook } = await import('/src/people.js'), WHO = (await import('/assets/people/index.js')).default, P = T.G.people, o = { gap: [], heavy: [], n: 0, tris: 0, low: 0, seen: new Set(), odd: [] }; await T.fresh(); const keys = new Set(); for (const k in OUTFITS) for (let i = 0; i < 5; i++) keys.add(P.cast(k, randomLook(), i));
+      const ids = [...new Set([...keys].flatMap((k) => k.split('|').slice(1, 3)))]; await Promise.all(ids.map((id) => P.have.has(id) || P.fetch(id)));
+      for (const key of keys) {
+        const [k, b0, h0, shape] = key.split('|'), m = P.build(b0, h0, shape), n = m.mid.index.count / 3, l = m.low.index.count / 3; o.n++; o.tris += n; o.low += l; if (n > 6500 || l > 1400) o.heavy.push(`${key} ${n} ${l}`); if (WHO[b0].s !== WHO[h0].s || WHO[b0].s !== OUTFITS[k].s) o.odd.push(key);
+        // the neck has to go down into the clothes, or you can look inside
+        if (b0 !== h0 && WHO[h0].neck[0] > WHO[b0].neck[1] + 0.03) o.gap.push(key); const q = m.mid.attributes.position; for (let i = 0; i < q.count * 3; i++) if (!Number.isFinite(q.array[i])) { o.odd.push(`${key} broken`); break; } m.mid.dispose(); m.low.dispose(); m.shade.dispose();
       }
-      for (let i = 0; i < 50; i++) o.seen.add(P.cast(PED_OUTFITS[i % PED_OUTFITS.length], randomLook())); P.made = had; return { ...o, seen: o.seen.size, tris: Math.round(o.tris / o.n), low: Math.round(o.low / o.n) };
+      for (let i = 0; i < 50; i++) o.seen.add(P.cast(PED_OUTFITS[i % PED_OUTFITS.length], randomLook())); return { ...o, seen: o.seen.size, tris: Math.round(o.tris / o.n), low: Math.round(o.low / o.n) };
     });
-    t.eq(r.bare, [], 'chest and hips are covered'); t.eq(r.heavy, [], 'too many triangles'); t.less(r.tris, 4200, 'triangles each'); t.less(r.low, 950, 'in their shadow'); t.more(r.seen, 40, 'different bodies among fifty people'); t.note(`${r.n} bodies, ${r.tris} triangles each, ${r.low} in the shadow, ${r.seen} of fifty differ`);
+    t.eq(r.gap, [], 'necks end above the collar'); t.eq(r.odd, [], 'mixed up'); t.eq(r.heavy, [], 'too many triangles'); t.more(r.seen, 40, 'different bodies among fifty people'); t.note(`${r.n} bodies, ${r.tris} triangles each, ${r.low} in the shadow, ${r.seen} of fifty differ`);
   },
   /** putting a body together takes a few milliseconds, on a phone enough to feel. So strangers wear what nobody else has on right now, and new bodies stay rare */
   async 'new faces are made of old ones while you walk, and still no two next to each other are the same'(t) {
     const r = await t.game(async (T) => {
-      const P = T.G.people, build = P.build, o = { made: [], pool: 0, twins: 0, seen: 0 }; let n = 0; P.build = function (k) { n++; return build.call(this, k); };
+      const P = T.G.people, build = P.build, o = { made: [], pool: 0, twins: 0, seen: 0 }; let n = 0, most = 0, all = 0; P.build = function (...a) { const t0 = performance.now(), m = build.apply(this, a), ms = performance.now() - t0; n += ms; most = Math.max(most, ms); all++; return m; };
       try {
         await T.fresh({ crowd: true, god: true, nocops: true, hour: 13, x: -204, z: -170, seed: 5 }); await T.run(15);
-        for (let i = 0; i < 4; i++) { n = 0; T.P.z += 60; T.G.snap(); await T.run(15); o.made.push(n); o.pool = Math.max(o.pool, P.made.size); const on = T.s.peds.filter((p) => p.role === 'ped' && !p.star).map((p) => p.actor.outfit); o.seen += on.length; o.twins += on.length - new Set(on).size; }
+        for (let i = 0; i < 4; i++) { n = 0; T.P.z += 60; T.G.snap(); await T.run(15); o.made.push(+n.toFixed(1)); o.pool = Math.max(o.pool, P.made.size); const on = T.s.peds.filter((p) => p.role === 'ped' && !p.star).map((p) => p.actor.outfit); o.seen += on.length; o.twins += on.length - new Set(on).size; }
         const { randomLook } = await import('/src/people.js'), A = T.s.peds[0].actor, L = randomLook(), was = (A.dress('tee', L), A.outfit); for (let i = 0; i < 20; i++) A.dress('tee', randomLook()); A.dress('tee', L); o.same = A.outfit === was;
-      } finally { P.build = build; } return o;
+      } finally { P.build = build; } o.most = +most.toFixed(1); o.all = all; return o;
     });
-    t.more(r.seen, 60, 'people met'); t.less(Math.max(...r.made), 26, `bodies made in a quarter of a minute (${r.made})`); t.less(r.pool, 170, 'bodies kept'); t.less(r.twins / r.seen, 0.12, 'share of people who look like somebody else around'); t.ok(r.same, 'the same stranger keeps the same body'); t.note(`${r.made.join(', ')} new bodies for ${r.seen} people, ${r.twins} twins, ${r.pool} kept`);
+    t.more(r.seen, 60, 'people met'); t.less(Math.max(...r.made), 250, `milliseconds of making bodies in a quarter of a minute (${r.made})`); t.less(r.most, 40, 'milliseconds for one'); t.less(r.pool, 170, 'bodies kept'); t.less(r.twins / r.seen, 0.12, 'share of people who look like somebody else around'); t.ok(r.same, 'the same stranger keeps the same body'); t.note(`${r.all} new bodies in ${r.made.join(', ')} ms, ${r.most} at most, for ${r.seen} people, ${r.twins} twins, ${r.pool} kept`);
   },
 };

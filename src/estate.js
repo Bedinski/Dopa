@@ -6,8 +6,8 @@ import { STOCKS, line } from './hunch.js';
 import { EXTRA, HOMES, QUIRKS, START } from './homes.js';
 import { fitOut, plan, PROP, SIZE, STYLE } from './interior.js';
 import { address, Hall } from './hall.js';
-import { FACE } from './life.js';
 import { randomLook } from './people.js';
+import { PERSON, lookOf } from './who.js';
 import { BUYERS, EXCUSE, FEDS, NAMES, pitch, REALTORS, TENANTS } from './realtors.js';
 import { HOODS, hoodOf } from './trade.js';
 import { clamp, dist, makeRng, money, rnd } from './util.js';
@@ -86,7 +86,7 @@ export class Estate extends Hall {
   /** you walked in. Everybody takes their place */
   arrive() {
     const G = this.G, H = this.H, id = this.id, P = this.P; this.men = []; this.inT = 0; this.folk();
-    if (!H.own) { const R = REALTORS[H.who], p = this.npc(1.5, P.D - 1.35, -0.5, R.outfit, { ...randomLook(), ...R.look, ...Object.values(FACE).flat().find(([q]) => q === R.star)?.[1] }, { sells: true, who: 'realtor', scale: H.who === 'twins' ? 1.12 : undefined }); this.hiT = 0.7; if (p) p.r = 0.4; G.tip('home0', 'Look around first. Everything wrong with the place makes it cheaper. Then talk to the seller.', 6); } else if (H.thief) this.fight(rnd.int(2, 3), 'thief'); else if (H.hot > 1) this.fight(3, 'owner'); else if (H.hot) H.hot = 2;
+    if (!H.own) { const p = this.npc(1.5, P.D - 1.35, -0.5, PERSON[H.who].o, lookOf(H.who), { sells: true, who: 'realtor', scale: H.who === 'twins' ? 1.12 : undefined }); this.hiT = 0.7; if (p) p.r = 0.4; G.tip('home0', 'Look around first. Everything wrong with the place makes it cheaper. Then talk to the seller.', 6); } else if (H.thief) this.fight(rnd.int(2, 3), 'thief'); else if (H.hot > 1) this.fight(3, 'owner'); else if (H.hot) H.hot = 2;
     if (H.own) H.seen = 1; this.S.L[id] = H;
   }
   fight(n, why, at) {

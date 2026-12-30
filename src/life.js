@@ -7,6 +7,7 @@ import { DOPE } from './drugs.js';
 import { arm } from './bones.js';
 import { MOODS, SAY, REACT, ME, CHATS, ROWS, WORK } from './talk.js';
 import { LOOKS, randomLook } from './people.js';
+import { PERSON, lookOf } from './who.js';
 import { U } from './gfx.js';
 import { ringMat, ringGeo } from './fx.js';
 import * as City from './city.js';
@@ -43,11 +44,8 @@ const CAST = { docks: { worker: 0.38, thug: 0.1, biker: 0.12, camo: 0.08 }, old:
 const HOOD = (k) => ('IJC'.includes(k) ? 'docks' : 'OG'.includes(k) ? 'old' : 'DP'.includes(k) ? 'centre' : k === 'K' ? 'park' : k === 'B' || !k ? 'beach' : 'mid');
 const MANY = { worker: 6, thug: 3, jogger: 4, tourist: 5, corner: 4, muscle: 3, party: 4, surf: 2, swim: 4, camo: 2, biker: 3, loud: 3, punk: 3 };
 
-// everyone you can stop and talk to has a close-up self, so the street model wears the same colours
-export const FACE = {
-  vendor: [['vendor', { skin: 0xb07a52, hair: 0x1a1210, top: 0xf0e8d8, top2: 0xf0e8d8, acc: 0xb8322a }]], dealer: [['dealer', { skin: 0xb48560, hair: 0x15110f, top: 0x2a3a38, top2: 0x1c2a2a, hat: 0x111111, pants: 0x22262c, pants2: 0x22262c }]], beggar: [['beggar', { skin: 0xc99e80, hair: 0x8a8278, top: 0x5a4a36, top2: 0x5a4a36, pants: 0x3a342c, pants2: 0x3a342c }]], busker: [['busker', { skin: 0x8a5638, hair: 0x2a1812, top: 0xe8b030, top2: 0xe8b030 }]], preacher: [['preacher', { skin: 0x5e3a26, hair: 0xd8d4cc, top: 0x1a1a1f, top2: 0x1a1a1f, acc: 0xe8e4dc }]], thug: [['thug', { skin: 0xb8865f }]], muscle: [['muscle', { skin: 0xc07a4c, top: 0xc07a4c, top2: 0xc07a4c, pants: 0xc07a4c, pants2: 0xc07a4c, hair: 0xe0c070 }]], party: [['party', { skin: 0xeec4a4, pants: 0xeec4a4, pants2: 0xeec4a4, hair: 0x4a2416, top: 0xff2f86, top2: 0xff2f86 }]], camo: [['camo', { skin: 0xe0b48c, hair: 0x4a3018, top: 0x56663a, top2: 0x2e3a24, pants: 0x56663a, pants2: 0x2e3a24, acc: 0x8a7a52, hat: 0x3c4a2c }]], biker: [['biker', { skin: 0xd8a888, hair: 0x5a4c40, top: 0x6a1f1f }]], beat: [['cop', { skin: 0xd8a884, hair: 0x3a2a1c }]],
-  corner: [['corner1', { skin: 0xf0c8ac, hair: 0xc8202e, top: 0x8a4a22, top2: 0x8a4a22, acc: 0xd8143c, hat: 0xe8d8b0, shoe: 0xd8143c }], ['corner2', { skin: 0x7a4a30, hair: 0xe8c868, top: 0xe0207a, top2: 0xe0207a, acc: 0xff3f96, hat: 0xf4f0f4, shoe: 0xff3f96 }], ['corner3', { skin: 0xe8c0a0, hair: 0xe85a9a, top: 0x1f1a26, top2: 0x1f1a26, acc: 0xff3f96, hat: 0x9a5ad8, shoe: 0xf4f0f4 }]],
-};
+// the regulars, one or more for every kind (who.js)
+const FACE = { vendor: ['vendor'], dealer: ['dealer'], beggar: ['beggar'], busker: ['busker'], preacher: ['preacher'], thug: ['thug'], muscle: ['muscle'], party: ['party'], camo: ['camo'], biker: ['biker'], beat: ['cop'], corner: ['corner1', 'corner2', 'corner3'] };
 
 export class Life {
   constructor(G) { this.G = G; this.mark = null; this.t = 0; this.next = 3; this.quiet = 0; this.todo = []; this.ring = new THREE.Mesh(ringGeo(0.6), ringMat('halo', 0xf0ece2, 0.8)); this.ring.renderOrder = 3; this.ring.visible = false; this.ring.material.opacity = 0.7 - U.uNight.value * 0.42; G.gfx.scene.add(this.ring); }
@@ -59,7 +57,7 @@ export class Life {
   }
   /** a friend who arrives with o: right next to them, where there is room to stand; no room, no friend */
   along(kind, o, more) { const s = this.G.sim; for (let i = 0; i < 8; i++) { const a = rnd() * 6.28, x = o.x + Math.sin(a) * 1.5, z = o.z + Math.cos(a) * 1.5; if (!s.hitStatic(x, z, 0.4)) return s.addPed({ ...this.make(kind, { x, z }), ...more }); } return null; }
-  make(kind, o) { const K = KINDS[kind], q = { ...o, kind, outfit: rnd.pick(K.o), look: K.look ? K.look() : randomLook(), mood: K.mood, sp: K.sp || o.sp || rnd.range(1.4, 2), scale: K.scale }; const free = FACE[kind]?.filter(([id]) => this.G.folk.free1(id)); if (free?.length) { const [id, l] = rnd.pick(free); q.star = id; Object.assign(q.look = { ...q.look }, l, this.G.folk.look(id)); if (kind === 'preacher') q.outfit = 'elder'; if (kind === 'busker') q.outfit = 'bun'; if (kind === 'dealer') q.outfit = 'jacket'; if (kind === 'thug') q.outfit = 'beanie'; } if (K.pin || K.home) { const r = K.home || 0; delete q.cell; Object.assign(q, { home: [o.x, o.z], lim: [o.x - r, o.x + r, o.z - r, o.z + r], state: 'idle', t: K.pin ? 1e6 : rnd.range(5, 14), doing: K.doing, pin: !!K.pin, h: rnd() * 6.28 }); } return q; }
+  make(kind, o) { const K = KINDS[kind], q = { ...o, kind, outfit: rnd.pick(K.o), look: K.look ? K.look() : randomLook(), mood: K.mood, sp: K.sp || o.sp || rnd.range(1.4, 2), scale: K.scale }; const free = FACE[kind]?.filter((id) => this.G.folk.free1(id)); if (free?.length) { const id = rnd.pick(free); q.star = id; if (!this.G.folk.heir(id)) { q.outfit = PERSON[id].o; q.look = lookOf(id); } } if (K.pin || K.home) { const r = K.home || 0; delete q.cell; Object.assign(q, { home: [o.x, o.z], lim: [o.x - r, o.x + r, o.z - r, o.z + r], state: 'idle', t: K.pin ? 1e6 : rnd.range(5, 14), doing: K.doing, pin: !!K.pin, h: rnd() * 6.28 }); } return q; }
   /** a cook behind every cart near you */
   carts(F) { const s = this.G.sim; for (const c of City.PROPS.stand.list) { if (c.down) continue; const d = dist(c.x, c.z, F.x, F.z); if (d > 34 || d < 6 || (c.cook && !c.cook.gone && !c.cook.dead) || (c.shut > this.t)) continue; const x = c.x + Math.cos(c.a) * 1.6, z = c.z - Math.sin(c.a) * 1.6; if (s.onScreen(x, z, 0)) continue; c.cook = s.addPed({ ...this.make('vendor', { x, z }), h: Math.atan2(City.cellC(Math.floor((c.x + 210) / 60)) - c.x, City.cellC(Math.floor((c.z + 210) / 60)) - c.z) }); return; } }
   /** what the person in front of you has for sale, shown on the yellow button */

@@ -8,7 +8,7 @@ import { wayOf, maimed } from './maim.js';
 const { sqrt, abs, min, max, atan2, sin, cos, hypot } = Math;
 // hips, shoulders, middle of the back, head, elbows, wrists, knees, ankles
 const HL = 0, HR = 1, SL = 2, SR = 3, M = 4, H = 5, EL = 6, WL = 7, ER = 8, WR = 9, KL = 10, AL = 11, KR = 12, AR = 13, N = 14;
-const AT = ['UpperLegL', 'UpperLegR', 'UpperArmL', 'UpperArmR', 'Torso', 'Head', 'LowerArmL', 'WristL', 'LowerArmR', 'WristR', 'LowerLegL', null, 'LowerLegR', null];
+const AT = ['UpperLegL', 'UpperLegR', 'UpperArmL', 'UpperArmR', 'Torso', 'Head', 'LowerArmL', 'WristL', 'LowerArmR', 'WristR', 'LowerLegL', 'FootL', 'LowerLegR', 'FootR'];
 const THICK = [0.105, 0.105, 0.09, 0.09, 0.11, 0.1, 0.05, 0.035, 0.05, 0.035, 0.06, 0.065, 0.06, 0.065], LIGHT = [0.5, 0.5, 0.6, 0.6, 0.5, 0.9, 1.2, 1.4, 1.2, 1.4, 0.9, 1.2, 0.9, 1.2];
 // how much the ground holds on to each of them: hips and shoulders stay put, feet and heads slide, or people end up folded over with their behind in the air
 const GRIP = [0.4, 0.4, 0.35, 0.35, 0.4, 0.12, 0.2, 0.2, 0.2, 0.2, 0.2, 0.06, 0.2, 0.06];
@@ -36,16 +36,16 @@ const conj = (r, a) => { r[0] = -a[0]; r[1] = -a[1]; r[2] = -a[2]; r[3] = a[3]; 
 /** v at o turned by q */
 function spun(o, q, x, y, z) { const tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x); v[o] = x + q[3] * tx + q[1] * tz - q[2] * ty; v[o + 1] = y + q[3] * ty + q[2] * tx - q[0] * tz; v[o + 2] = z + q[3] * tz + q[0] * ty - q[1] * tx; }
 
-const NAMES = ['Body', 'Hips', 'Abdomen', 'Torso', 'Chest', 'Neck', 'Head', 'ShoulderL', 'UpperArmL', 'LowerArmL', 'WristL', 'ShoulderR', 'UpperArmR', 'LowerArmR', 'WristR', 'UpperLegL', 'LowerLegL', 'UpperLegR', 'LowerLegR', 'FootL', 'FootR'], UPON = [-1, 0, 1, 2, 3, 4, 5, 4, 7, 8, 9, 4, 11, 12, 13, 0, 15, 0, 17, -1, -1];
+const NAMES = ['Body', 'Hips', 'Abdomen', 'Torso', 'Chest', 'Neck', 'Head', 'ShoulderL', 'UpperArmL', 'LowerArmL', 'WristL', 'ShoulderR', 'UpperArmR', 'LowerArmR', 'WristR', 'UpperLegL', 'LowerLegL', 'UpperLegR', 'LowerLegR', 'FootL', 'FootR', 'ToeL', 'ToeR'], UPON = [-1, 0, 1, 2, 3, 4, 5, 4, 7, 8, 9, 4, 11, 12, 13, 0, 15, 0, 17, 16, 18, 19, 20];
 const W = NAMES.map(() => new Float64Array(4));
 
 export class Fall {
   /** a: the actor. o: vx, vy, vz of the whole body in metres a second, a hit (hx, hz, at: height it lands at, 0 to 1, pow), firm: how long they hold themselves up, floor(x, z), wall(x, z, r, y) */
   constructor(a, o) {
     this.a = a; this.o = o; this.t = 0; this.rest = 0; this.still = false; this.g = o.g || 11; this.firm = o.firm ?? 0.35; const p = this.p = new Float64Array(N * 3), q = this.q = new Float64Array(N * 3), s = this.s = a.root.scale.y * a.rig.scale.y, B = a.bones, R = a.move.R; a.root.updateWorldMatrix(true, true);
-    for (let i = 0; i < N; i++) { const b = AT[i] && B[AT[i]].matrixWorld.elements; if (b) { p[i * 3] = b[12]; p[i * 3 + 1] = b[13]; p[i * 3 + 2] = b[14]; } } for (const [k, n, i] of [[AL, 'LowerLegL', 0], [AR, 'LowerLegR', 1]]) { const e = B[n].matrixWorld.elements, h = R.ankle[i]; for (let j = 0; j < 3; j++) p[k * 3 + j] = e[j] * h[0] + e[4 + j] * h[1] + e[8 + j] * h[2] + e[12 + j]; }
+    for (let i = 0; i < N; i++) { const b = B[AT[i]].matrixWorld.elements; p[i * 3] = b[12]; p[i * 3 + 1] = b[13]; p[i * 3 + 2] = b[14]; }
     { const e = B.Head.matrixWorld.elements, l = 0.09 * s / Math.hypot(e[4], e[5], e[6]); for (let j = 0; j < 3; j++) p[H * 3 + j] += e[4 + j] * l; } // the middle of the head, not where it starts
-    const at = (i) => (i === H ? [0, R.at.Head[1] + 0.09, R.at.Head[2]] : AT[i] ? (i === SL || i === SR ? [R.at[AT[i]][0] * a.wide, R.at[AT[i]][1], R.at[AT[i]][2]] : R.at[AT[i]]) : [i === AL ? 0.121 : -0.121, 0.085, -0.018]), gap = (i, j) => { const x = at(i), y = at(j); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * s; };
+    const at = (i) => (i === H ? [0, R.at.Head[1] + 0.09, R.at.Head[2]] : R.at[AT[i]]), gap = (i, j) => { const x = at(i), y = at(j); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * s; };
     this.rods = RODS.map(([i, j], n) => (n > 7 ? this.far(i, j) : gap(i, j))); this.apart = APART.map(([i, j, k, m]) => (m ? k * s : k * gap(i, j))); this.farthest = FAR.map((r) => r[2] * s); this.hold = FIRM.map(([i, j]) => this.far(i, j)); this.r = THICK.map((r) => r * s); this.cut = a.cut;
     const lo = min(p[AL * 3 + 1], p[AR * 3 + 1]), hi = max(p[H * 3 + 1], lo + 0.4), hy = lo + (hi - lo) * (o.at ?? 0.7), pow = o.pow || 0; for (let i = 0; i < N; i++) { const near = max(0, 1 - abs(p[i * 3 + 1] - hy) / (hi - lo) * 1.7), up = (p[i * 3 + 1] - lo) / (hi - lo); q[i * 3] = p[i * 3] - ((o.vx || 0) + (o.hx || 0) * pow * near + (o.sx || 0) * (1 - up)) / 60; q[i * 3 + 1] = p[i * 3 + 1] - (o.vy || 0) / 60; q[i * 3 + 2] = p[i * 3 + 2] - ((o.vz || 0) + (o.hz || 0) * pow * near + (o.sz || 0) * (1 - up)) / 60; }
     this.acc = 0; this.wall = 0; this.low = new Float64Array(N);
@@ -82,24 +82,24 @@ export class Fall {
   }
   /** the frame as turns of the bones. S: every bone against its parent, P: where the hips are, in the body's own lengths */
   sample(S, P) {
-    const { a, p, s } = this, R = a.move.R, h = a.root.rotation.y, set = (i, q) => qmul(W[i], q, R.bind[NAMES[i]]); this.axes(); turn(R1, 0, 3); turn(R2, 9, 12); set(0, R1); set(1, R1); between(Q, R1, R2, 0.35); set(2, Q); between(Q, R1, R2, 0.75); set(3, Q); set(4, R2); set(7, R2); set(11, R2);
+    const { a, p, s } = this, R = a.move.R, h = a.root.rotation.y, set = (i, q) => W[i].set(q); this.axes(); turn(R1, 0, 3); turn(R2, 9, 12); set(0, R1); set(1, R1); between(Q, R1, R2, 0.35); set(2, Q); between(Q, R1, R2, 0.75); set(3, Q); set(4, R2); set(7, R2); set(11, R2);
     // the head hangs from the neck, no further round than a neck goes
     v[24] = p[H * 3] - v[21]; v[25] = p[H * 3 + 1] - v[22]; v[26] = p[H * 3 + 2] - v[23]; unit(24); add(24, 12, 0.9); unit(24); { const lo = (this.o.floor(p[H * 3], p[H * 3 + 2]) + this.r[H] - v[22]) / ((R.at.Head[1] + 0.09 - R.at.UpperArmL[1]) * s); if (v[25] < lo && lo < 0.95) { const k = sqrt((1 - lo * lo) / max(1e-6, 1 - v[25] * v[25])); v[24] *= k; v[26] *= k; v[25] = lo; } } v[27] = v[9]; v[28] = v[10]; v[29] = v[11]; add(27, 24, -dot(27, 24)); unit(27); turn(Q, 27, 24); set(5, Q); set(6, Q);
     for (const [i, j, k, u, e] of [[SL, EL, WL, 8, 1], [SR, ER, WR, 12, -1]]) { sub(30, p, j * 3, p, i * 3); unit(30); sub(33, p, k * 3, p, j * 3); unit(33); this.limb(e, 30, 33, 9, 12, 15, e, u, false); }
     for (const [i, j, k, u, n] of [[HL, KL, AL, 15, 19], [HR, KR, AR, 17, 20]]) {
       sub(30, p, j * 3, p, i * 3); unit(30); sub(33, p, k * 3, p, j * 3); unit(33); this.limb(1, 30, 33, 0, 3, 6, 0, u, true);
       // a foot nobody holds: pointed, but not through the ground
-      const g = this.o.floor(p[k * 3], p[k * 3 + 2]), y = p[k * 3 + 1] - g; cross(45, 36, 33); v[45] *= -1; v[46] *= -1; v[47] *= -1; if (dot(45, 45) < 0.5) { v[45] = v[6]; v[46] = v[7]; v[47] = v[8]; } let f = clamp(this.t * 2.4, 0, 0.75); for (let c = 0; c < 7; c++) { if (y + (v[46] * cos(f) + v[34] * sin(f)) * 0.17 * s > 0.03 * s) break; f = clamp(f + (v[34] * cos(f) - v[46] * sin(f) > 0 ? 0.17 : -0.17), -0.4, 1.5); } const c = cos(f), z = sin(f); for (let m = 0; m < 3; m++) { v[48 + m] = v[45 + m] * z * -1 + v[33 + m] * c; } v[48] *= -1; v[49] *= -1; v[50] *= -1; unit(48); v[51] = v[36]; v[52] = v[37]; v[53] = v[38]; add(51, 48, -dot(51, 48)); unit(51); turn(Q, 51, 48); set(n, Q);
+      const g = this.o.floor(p[k * 3], p[k * 3 + 2]), y = p[k * 3 + 1] - g; cross(45, 36, 33); v[45] *= -1; v[46] *= -1; v[47] *= -1; if (dot(45, 45) < 0.5) { v[45] = v[6]; v[46] = v[7]; v[47] = v[8]; } let f = clamp(this.t * 2.4, 0, 0.75); for (let c = 0; c < 7; c++) { if (y + (v[46] * cos(f) + v[34] * sin(f)) * 0.17 * s > 0.03 * s) break; f = clamp(f + (v[34] * cos(f) - v[46] * sin(f) > 0 ? 0.17 : -0.17), -0.4, 1.5); } const c = cos(f), z = sin(f); for (let m = 0; m < 3; m++) { v[48 + m] = v[45 + m] * z * -1 + v[33 + m] * c; } v[48] *= -1; v[49] *= -1; v[50] *= -1; unit(48); v[51] = v[36]; v[52] = v[37]; v[53] = v[38]; add(51, 48, -dot(51, 48)); unit(51); turn(Q, 51, 48); set(n, Q); set(n + 2, Q);
     }
     // into the body's own space, then every bone against the one it hangs from
-    R1[0] = R1[2] = 0; R1[1] = sin(-h / 2); R1[3] = cos(-h / 2); for (let i = 0; i < 21; i++) { const u = UPON[i]; if (u < 0) qmul(Q, R1, W[i]); else { conj(R2, W[u]); qmul(Q, R2, W[i]); } S[i * 4] = Q[0]; S[i * 4 + 1] = Q[1]; S[i * 4 + 2] = Q[2]; S[i * 4 + 3] = Q[3]; }
-    const o = a.root.position, b = R.at.Body, m = (R.at.UpperLegL[1]), n = R.at.UpperLegL[2]; v[54] = (v[18] - o.x) / s; v[55] = (v[19] - o.y) / s; v[56] = (v[20] - o.z) / s; for (let i = 0; i < 3; i++) v[54 + i] += v[3 + i] * (b[1] - m) + v[6 + i] * (b[2] - n); spun(57, R1, v[54], v[55], v[56]); P[0] = v[57] / 100; P[1] = v[58] / 100; P[2] = v[59] / 100;
+    R1[0] = R1[2] = 0; R1[1] = sin(-h / 2); R1[3] = cos(-h / 2); for (let i = 0; i < 23; i++) { const u = UPON[i]; if (u < 0) qmul(Q, R1, W[i]); else { conj(R2, W[u]); qmul(Q, R2, W[i]); } S[i * 4] = Q[0]; S[i * 4 + 1] = Q[1]; S[i * 4 + 2] = Q[2]; S[i * 4 + 3] = Q[3]; }
+    const o = a.root.position, b = R.at.Body, m = (R.at.UpperLegL[1]), n = R.at.UpperLegL[2]; v[54] = (v[18] - o.x) / s; v[55] = (v[19] - o.y) / s; v[56] = (v[20] - o.z) / s; for (let i = 0; i < 3; i++) v[54 + i] += v[3 + i] * (b[1] - m) + v[6 + i] * (b[2] - n); spun(57, R1, v[54], v[55], v[56]); P[0] = v[57]; P[1] = v[58]; P[2] = v[59];
   }
   /** both halves of a limb along the directions at d and e. s: which side for arms; x, y, z: axes of the part it hangs from */
   limb(s, d, e, x, y, z, arm, u, leg) {
-    const bind = this.a.move.R.bind; cross(36, d, e); if (leg) { v[39] = v[x]; v[40] = v[x + 1]; v[41] = v[x + 2]; add(39, z, x === 0 && u === 15 ? -0.35 : 0.35); } else { cross(39, d, z); const l = dot(39, 39); if (l < 0.05) { v[39] = -v[x] * s; v[40] = -v[x + 1] * s; v[41] = -v[x + 2] * s; } }
+    cross(36, d, e); if (leg) { v[39] = v[x]; v[40] = v[x + 1]; v[41] = v[x + 2]; add(39, z, x === 0 && u === 15 ? -0.35 : 0.35); } else { cross(39, d, z); const l = dot(39, 39); if (l < 0.05) { v[39] = -v[x] * s; v[40] = -v[x + 1] * s; v[41] = -v[x + 2] * s; } }
     add(39, d, -dot(39, d)); unit(39); add(36, 39, 0.2); add(36, d, -dot(36, d)); unit(36); v[42] = v[36]; v[43] = v[37]; v[44] = v[38]; void y; void arm;
-    for (const [i, w, h] of [[u, d, 36], [u + 1, e, 42]]) { add(h, w, -dot(h, w)); unit(h); if (leg) { v[60] = -v[w]; v[61] = -v[w + 1]; v[62] = -v[w + 2]; turn(Q, h, 60); } else { v[60] = v[w] * s; v[61] = v[w + 1] * s; v[62] = v[w + 2] * s; v[63] = v[h] * -s; v[64] = v[h + 1] * -s; v[65] = v[h + 2] * -s; turn(Q, 60, 63); } qmul(W[i], Q, bind[NAMES[i]]); if (!leg && i === u + 1) qmul(W[i + 1], Q, bind[NAMES[i + 1]]); }
+    for (const [i, w, h] of [[u, d, 36], [u + 1, e, 42]]) { add(h, w, -dot(h, w)); unit(h); if (leg) { v[60] = -v[w]; v[61] = -v[w + 1]; v[62] = -v[w + 2]; turn(Q, h, 60); } else { v[60] = v[w] * s; v[61] = v[w + 1] * s; v[62] = v[w + 2] * s; v[63] = v[h] * -s; v[64] = v[h + 1] * -s; v[65] = v[h + 2] * -s; turn(Q, 60, 63); } W[i].set(Q); if (!leg && i === u + 1) W[i + 1].set(Q); }
     if (leg) { v[36] = v[42]; v[37] = v[43]; v[38] = v[44]; }
   }
   /** lying on the back? and which way the head points */
@@ -122,15 +122,15 @@ export function tumble(s, p, o = {}) {
   if (!a.root.visible || !a.rig.visible || p.car) { p.flat = true; return; } if (hypot(a.root.position.x - p.x, a.root.position.z - p.z) > 1.5) { a.root.position.set(p.x, p.y, p.z); a.root.rotation.set(0, p.h, 0); } a.root.updateWorldMatrix(true, true); const F = new Fall(a, { ...o, floor: groundY, wall: (x, z, r, y) => (p.room && edge(p.room, x, z, r + 0.1)) || s.hitStatic(x, z, r, y) }); reroot(p, () => { a.root.rotation.set(0, p.h, 0); a.rig.rotation.y = 0; a.root.position.set(p.x, p.y, p.z); }); p.lie = 0; p.fall = F; F.at = [p.x, p.z]; a.cur = 'fall'; a.move.give(F, 0.2);
 }
 /** which way a take starts out lying */
-function lies(a, k) { if (WAY[k] !== undefined) return WAY[k]; const c = a.P.moves.get(k), b = a.move.R.bind.Body; conj(R2, b); R1.set(c.q.subarray(0, 4)); qmul(Q, R1, R2); spun(57, Q, 0, 1, 0); return (WAY[k] = atan2(v[57], v[59])); }
+function lies(a, k) { if (WAY[k] !== undefined) return WAY[k]; Q.set(a.P.moves.get(k).q.subarray(0, 4)); spun(57, Q, 0, 1, 0); return (WAY[k] = atan2(v[57], v[59])); }
 /** back on their feet, from however they came to lie */
 export function rise(p, speed = 1.6) {
   const F = p.fall, a = p.actor, k = (F.up ? ['upback', 'upback2'] : ['upfront', 'upfront2'])[p.isPlayer || p.born % 1 < 0.55 ? 0 : 1], h = F.way - lies(a, k); reroot(p, () => { p.h = h; a.root.rotation.set(0, h, 0); }); p.fall = null; a.move.go(k, { fade: 0.5, speed }); a.cur = k; if (a.style) a.style.f = h; p.upN = p.upT = a.P.moves.takes[k].s / speed; p.stun = max(p.stun || 0, p.isPlayer ? 0 : p.upT);
 }
 /** one step of a body that is falling, lying there, or getting up again. True while that is all it does */
 export function falling(s, p, dt) {
-  const a = p.actor, F = p.fall; if (p.upT > 0) { p.upT -= dt; if (!p.isPlayer) p.stun = max(p.stun || 0, 0.01); a.root.position.set(p.x, p.y, p.z); a.move.update(dt * (p.upT <= 0 ? 0.5 : 1)); a.mend(); return true; } if (!F) return false; const ox = p.x - F.at[0], oz = p.z - F.at[1];
-  if (p.fly) { F.step(dt); const x = (p.x - F.x) * 0.25, z = (p.z - F.z) * 0.25; if (!F.still) F.shift(x, z); } else { if (abs(ox) + abs(oz) > 1e-4) { F.shift(ox, oz); F.lies = null; } F.step(dt); p.x = F.x; p.z = F.z; } if (p.room) { const R = p.room, x = clamp(p.x, R.x0 + 0.35, R.x1 - 0.35), z = clamp(p.z, R.z0 + 0.35, R.z1 - 0.35); if (x !== p.x || z !== p.z) { F.shift(x - p.x, z - p.z); p.x = x; p.z = z; } } F.at = [p.x, p.z]; if (!F.still || !F.lies) { p.y = groundY(p.x, p.z) * (p.fly ? 0 : 1) + (p.fly ? p.y : 0); a.root.rotation.y = p.h; a.root.position.set(p.x, p.y, p.z); } a.move.update(dt); a.mend(); if (p.dead || p.out || p.fly) return true;
+  const a = p.actor, F = p.fall; if (p.upT > 0) { p.upT -= dt; if (!p.isPlayer) p.stun = max(p.stun || 0, 0.01); a.root.position.set(p.x, p.y, p.z); a.move.update(dt * (p.upT <= 0 ? 0.5 : 1)); return true; } if (!F) return false; const ox = p.x - F.at[0], oz = p.z - F.at[1];
+  if (p.fly) { F.step(dt); const x = (p.x - F.x) * 0.25, z = (p.z - F.z) * 0.25; if (!F.still) F.shift(x, z); } else { if (abs(ox) + abs(oz) > 1e-4) { F.shift(ox, oz); F.lies = null; } F.step(dt); p.x = F.x; p.z = F.z; } if (p.room) { const R = p.room, x = clamp(p.x, R.x0 + 0.35, R.x1 - 0.35), z = clamp(p.z, R.z0 + 0.35, R.z1 - 0.35); if (x !== p.x || z !== p.z) { F.shift(x - p.x, z - p.z); p.x = x; p.z = z; } } F.at = [p.x, p.z]; if (!F.still || !F.lies) { p.y = groundY(p.x, p.z) * (p.fly ? 0 : 1) + (p.fly ? p.y : 0); a.root.rotation.y = p.h; a.root.position.set(p.x, p.y, p.z); } a.move.update(dt); if (p.dead || p.out || p.fly) return true;
   if (wayOf(p)?.down) { if (F.t > 0.75 && (F.still || F.rest > 2 || F.t > 1.5)) crawl(s, p, F); return true; } if (F.still || (F.t > 1 && F.rest > 3) || F.t > 2.4) rise(p, p.isPlayer ? 2.3 : 1.6); else p.stun = max(p.stun || 0, 0.05); return true;
 }
 /** from lying in a heap to crawling: the hand-made ways of getting about (maim.js) take over from here */

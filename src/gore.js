@@ -6,10 +6,10 @@ import { rnd, clamp, dist, TAU } from './util.js';
 import { BIT } from './maim.js';
 
 const PARTS = {
-  head: { at: 'Head', from: 'Neck', has: /^Head$/ }, armL: { at: 'UpperArmL', from: 'ShoulderL', has: /^(UpperArm|LowerArm|Wrist|Index\d|Middle\d|Ring\d|Pinky\d|Thumb\d)L$/ }, armR: { at: 'UpperArmR', from: 'ShoulderR', has: /^(UpperArm|LowerArm|Wrist|Index\d|Middle\d|Ring\d|Pinky\d|Thumb\d)R$/ },
-  legL: { at: 'LowerLegL', from: 'UpperLegL', has: /^(LowerLeg|Foot|PT)L$/, foot: 'FootL' }, legR: { at: 'LowerLegR', from: 'UpperLegR', has: /^(LowerLeg|Foot|PT)R$/, foot: 'FootR' },
+  head: { at: 'Head', from: 'Neck', has: /^Head$/ }, armL: { at: 'UpperArmL', from: 'ShoulderL', has: /^(UpperArm|LowerArm|Wrist|Index\d|Ring\d|Thumb\d)L$/ }, armR: { at: 'UpperArmR', from: 'ShoulderR', has: /^(UpperArm|LowerArm|Wrist|Index\d|Ring\d|Thumb\d)R$/ },
+  legL: { at: 'LowerLegL', from: 'UpperLegL', has: /^(LowerLeg|Foot|Toe)L$/ }, legR: { at: 'LowerLegR', from: 'UpperLegR', has: /^(LowerLeg|Foot|Toe)R$/ },
 };
-const LIMBS = Object.keys(PARTS), MEAT = [0x5a0809, 0x6e0c0c, 0x3c0507, 0x741210, 0x8e3a30, 0xcdbfa6], _d = new THREE.Object3D(), _c = new THREE.Color(), _v = new THREE.Vector3(), _q = new THREE.Vector3(), SIZE = 122;
+const LIMBS = Object.keys(PARTS), MEAT = [0x5a0809, 0x6e0c0c, 0x3c0507, 0x741210, 0x8e3a30, 0xcdbfa6], _d = new THREE.Object3D(), _c = new THREE.Color(), _v = new THREE.Vector3(), _q = new THREE.Vector3(), SIZE = 1.22;
 /** what comes off next: an arm, a leg, the other arm, the head, the last leg. Never the same order twice, never the same part twice */
 export const order = (cut = {}) => { const s = rnd() < 0.6 ? 'L' : 'R', o = s === 'L' ? 'R' : 'L', l = rnd() < 0.5 ? 'L' : 'R'; return ['arm' + s, 'leg' + l, 'arm' + o, 'head', 'leg' + (l === 'L' ? 'R' : 'L')].filter((k) => !cut[k]); };
 
@@ -17,7 +17,7 @@ export class Gore {
   constructor(scene, fx, people, audio) {
     this.scene = scene; this.fx = fx; this.people = people; this.audio = audio; this.k = 1; this.cache = {}; this.spurts = []; this.todo = []; this.ground = (x, z) => fx.ground(x, z);
     { const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.8 + 0.25 * Math.sin(p.getX(i) * 9 + p.getY(i) * 7) + 0.15 * Math.sin(p.getZ(i) * 13); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); this.lump = g; this.wet = patch(new THREE.MeshStandardMaterial({ roughness: 0.2 }), { name: 'meat', frag: [['#include <normal_fragment_maps>', 'normal=normalize(normal+(texture2D(uNoise,vNormal.xy*.9+vNormal.z*.3).rgb-.5)*1.3);'], ['#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=.55+.9*texture2D(uNoise,vNormal.xy*.6+.3).r;']] }); this.N = 150; this.meat = new THREE.InstancedMesh(g, this.wet, this.N); this.meat.setColorAt(0, _c.set(0xffffff)); this.meat.castShadow = true; this.meat.frustumCulled = false; this.lumps = Array.from({ length: this.N }, () => ({ t: 9, life: 0 })); this.li = 0; for (let i = 0; i < this.N; i++) this.meat.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); scene.add(this.meat); this.red = patch(new THREE.MeshStandardMaterial({ color: 0x5e0708, roughness: 0.18 }), { name: 'gun' }); }
-    // loose limbs, each with its own copy of the clothes and skin colours
+    // loose limbs, each with its own copy of the clothes and skin colors
     this.limbs = Array.from({ length: 20 }, () => { const m = people.loose(); m.visible = false; scene.add(m); return { m, t: 9, life: 0 }; }); this.bi = 0;
   }
   /** blood in the air: drops, and with a real hit a torn sheet and a mist as well. sp: how hard it is thrown, up: how high, s: how coarse */
@@ -36,7 +36,7 @@ export class Gore {
   /** take one part off a body and send it flying */
   sever(p, part, dx, dz, sp = 5, burst) {
     const A = p.actor, P = PARTS[part]; if (A.cut[part]) return; if (!p.dead && BIT[part]) p.mask = (p.mask || 0) | BIT[part]; if (!(p.lie > 0) && !p.reel) { A.root.position.set(p.x, p.y, p.z); A.root.rotation.y = p.h; } const b = A.bones[P.at]; b.getWorldPosition(_v);  const x = _v.x, y = Math.max(_v.y, p.y + 0.3), z = _v.z; A.sever(part, P, this.lump, this.red); this.spurts.push({ p, b: P.at, t: rnd.range(2.2, 4), n: 0 }); this.spray(x, y, z, 18, dx, dz, 4, 7, 0.32);
-    if (burst) { this.chunks(x, y, z, 9, dx, dz, 5, 0.13); return; } const geo = this.piece(A.outfit, part), L = this.limbs[this.bi]; this.bi = (this.bi + 1) % this.limbs.length; if (!geo) return; L.m.geometry = geo; L.m.visible = true; L.m.userData.pal.value.forEach((c, i) => c.copy(A.pal.value[i])); L.m.userData.bld.value = 0.55; L.m.scale.setScalar(SIZE * 1.15); Object.assign(L, { t: 0, life: 15, x, y, z, vx: dx * sp * rnd.range(0.5, 1.2) + rnd.range(-2, 2), vz: dz * sp * rnd.range(0.5, 1.2) + rnd.range(-2, 2), vy: rnd.range(4, 8.5), wx: rnd.range(-13, 13), wz: rnd.range(-13, 13), rest: 0, next: 0, r: part === 'head' ? 0.16 : 0.09 }); L.m.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
+    if (burst) { this.chunks(x, y, z, 9, dx, dz, 5, 0.13); return; } const geo = this.piece(A.outfit, part), L = this.limbs[this.bi]; this.bi = (this.bi + 1) % this.limbs.length; if (!geo) return; L.m.geometry = geo; L.m.visible = true; this.people.like(L.m, A); L.m.userData.bld.value = 0.55; L.m.scale.setScalar(SIZE * 1.15); Object.assign(L, { t: 0, life: 15, x, y, z, vx: dx * sp * rnd.range(0.5, 1.2) + rnd.range(-2, 2), vz: dz * sp * rnd.range(0.5, 1.2) + rnd.range(-2, 2), vy: rnd.range(4, 8.5), wx: rnd.range(-13, 13), wz: rnd.range(-13, 13), rest: 0, next: 0, r: part === 'head' ? 0.16 : 0.09 }); L.m.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
   }
   /** nothing left to bury */
   burst(p, dx, dz, sp = 6) {

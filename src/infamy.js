@@ -1,6 +1,7 @@
 // What a name does once you have one: the street reacts, the police change how they work, a detective wants a word, somebody
 // copies you, and on the good side people need help and gangs come looking. The names and their numbers are in fame.js.
 import * as City from './city.js';
+import { lookOf } from './who.js';
 import { KNOWN, NAMES, TIERS, DEED, NICKS, page, count, grade, goodTier, worn, called, nick } from './fame.js';
 import { elite } from './loot.js';
 import { gang } from './jobs.js';
@@ -29,7 +30,7 @@ export const INFAMY = {
   saved: ['Thank you! He took my sandwich too!', 'You saved me! Here, take it. Really.', 'I thought heroes wore more than that.', "I'm telling everybody about this. Everybody!"], late: ['Thanks for nothing, everybody!', 'He took my shoes. My SHOES.'],
   hunt: ["There! That's the one who got Marcus!", "Big hero! Let's see how big!", 'You cost us a whole street!'], copy: ["I'm you! Say it! Say I'm you!", 'I studied you! I have a whole wall!', 'Only one of us can be me!'], bottle: ['Leave them alone, you animals!', 'Not on my street!', 'I have more bottles! I have a RECYCLING BIN!'],
 };
-const SLOAN = { skin: 0xd8b09a, hair: 0xa09a94, top: 0x1b1a20, top2: 0xf0ece4, acc: 0x7a2230, pants: 0x1b1a20, pants2: 0x1b1a20, shoe: 0x141216, sole: 0x141216 }, SIDE = ['menace', 'badges'];
+const SIDE = ['menace', 'badges'];
 const $ = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, many = (n, w) => `${n.toLocaleString('en-US')} ${w}`;
 
 export class Infamy {
@@ -139,7 +140,7 @@ export class Infamy {
   caught() { const G = this.G, s = G.sim, F = this.F, C = this.C; F.n.copy = (F.n.copy || 0) + 1; if (C) { s.drop('item', C.p.x, C.p.z, G.find(2), null, { life: 200 }); s.drop('cash', C.p.x + 1, C.p.z, 500 + G.save.lvl * 60, null, { life: 200 }); } G.respect(12); G.xp(60); this.q.push([s.t + 1.6, "There's only one", called(G.save) || 'you', 'hot']); G.hunch.post('Copycat found. Original asks to be credited.', null); this.gone(); this.deed(DEED.copycat); this.look(); }
 
   /* ---------- Detective Sloan ---------- */
-  sloan() { const s = this.G.sim, q = this.spot(12, 20); if (this.D || !q) return false; s.freeActor(); const p = s.addPed({ x: q[0], z: q[1], role: 'npc', keep: true, god: true, waved: true, near: 2.4, outfit: 'sleuth', look: SLOAN, star: 'sloan', home: 0 }); if (!p) return false; this.D = p; this.dT = 90; this.dN = 0; return true; }
+  sloan() { const s = this.G.sim, q = this.spot(12, 20); if (this.D || !q) return false; s.freeActor(); const p = s.addPed({ x: q[0], z: q[1], role: 'npc', keep: true, god: true, waved: true, near: 2.4, outfit: 'sleuth', look: lookOf('sloan'), star: 'sloan', home: 0 }); if (!p) return false; this.D = p; this.dT = 90; this.dN = 0; return true; }
   leave() { const p = this.D; if (!p) return; this.D = null; p.keep = false; p.god = false; p.role = 'ped'; p.near = 0; p.star = null; p.state = 'walk'; p.home = [p.x, p.z]; p.lim = [p.x - 40, p.x + 40, p.z - 40, p.z + 40]; p.sp = 2.2; }
   waiting(dt) { const p = this.D, G = this.G, s = G.sim, P = s.player, d = dist(p.x, p.z, P.x, P.z); p.waved = true; this.dT -= dt; if (p.gone || p.dead) { this.D = null; return; } if (s.stars || this.dT <= 0 || d > 60) return void this.leave(); if (d < 11 && !this.dN) { this.dN = 1; G.ui.say(p, `Homicide. Got a minute, ${called(G.save) || 'you'}?`, 3); } }
   async talk() {

@@ -70,5 +70,5 @@ const MAKE = {
 /** the whole gun as one geometry with color and material per vertex */
 export function gunGeo(k, m = {}) { const G = new Gun(m); MAKE[k](G, m); return G.geo(); }
 export const gunKey = (k, m) => (m ? `${k}|${m.lvl || 0}|${['barrel', 'mag', 'sight', 'trigger', 'rounds', 'paint'].map((q) => m[q] || '').join('|')}` : k);
-/** into the hand: muzzle along +y, up along -x, and the size a wrist bone wants */
-export function toWrist(g) { g.applyMatrix4(new THREE.Matrix4().set(0, -1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1)); return g.scale(0.013, 0.013, 0.013); }
+/** into the hand: muzzle along +y, up along -x, and a little larger than life */
+export function toWrist(g) { g.applyMatrix4(new THREE.Matrix4().set(0, -1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1)); return g.scale(1.12, 1.12, 1.12); }

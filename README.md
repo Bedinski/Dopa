@@ -369,9 +369,8 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 ## Credits
 
-- Skeleton: [Quaternius](https://quaternius.com), CC0, repacked by `tools/build-people.mjs` and `tools/trim-people.mjs`
-- Movement: the [Carnegie Mellon University Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), free to use, in the form fitted for dm_control, cut and put on the skeleton by `tools/build-moves.py`. The database was created with funding from NSF EIA-0196217
-- People, on the street and close up: [MakeHuman](http://www.makehumancommunity.org) base mesh, skins, clothes and hair, CC0, via the `ara3d-data` npm package, baked by `tools/build-crowd.py` (street) and `tools/build-cast.py` (close-ups). Community clothes and hair by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed and mindfront, CC0
+- People, on the street and close up, their skeletons and most of how they move: the [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT (`assets/rocketbox.LICENSE`). Only the adults are used. `tools/build-people.py` and `tools/read-rocketbox.py` make them fit for a phone
+- Blows, rolls, getting up and holding a gun: the [Carnegie Mellon University Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), free to use, in the form fitted for dm_control, cut and put on the skeleton by `tools/build-moves.py`. The database was created with funding from NSF EIA-0196217
 - Sunset and night lighting: Poly Haven HDRIs, CC0, via `@pmndrs/assets`
 - Asphalt, concrete, brick, grass, sand, planks, roofing, dirt and bark: scans from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0, via npm packages, baked by `tools/build-surf.py`
 - House fronts, shop fronts, street furniture, trash, leaves and palm fronds: modeled, painted and lit in [Blender](https://www.blender.org) by the scripts in `tools/`, nothing borrowed but the brick scan
@@ -380,7 +379,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 
 `node tools/pack.mjs` rewraps the binary assets after you change one.
 
-`tools/build-crowd.py` makes everybody on the street (`assets/crowd.bin.js`): bodies, heads, clothes, hair and hats as separate pieces, full and light versions, and the one picture they share. What there is to wear is listed in `tools/crowd.py`, who wears what in `src/people.js`. It needs Python with numpy and Pillow, `npm i meshoptimizer`, and about two minutes; it only runs when the wardrobe changes.
+`tools/build-people.py` cuts the library's people down for the game: `assets/people/<id>.bin` is somebody on the street (a full and a light version of body and head, and four small pictures, about 190 KB), `assets/cast/<id>.bin` the same person for a conversation, with a face that moves. Bodies and heads are separate, so they can be mixed. `tools/people.json` lists who is used and which parts of their clothes take another color, `src/who.js` who wears what. `tools/build-moves.py` puts the recorded movement together from the list in `tools/moves.json`. Each file starts with how to run it.
 
 The street is built in Blender, by scripts, so anything can be changed and baked again. They all need `pip install bpy` and take a folder to write to; copy what comes out to `assets/` and run `node tools/pack.mjs`.
 

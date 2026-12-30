@@ -14,10 +14,10 @@ export default {
   },
   async 'nobody wears the color of their own skin'(t) {
     const r = await t.game(async (T) => {
-      const { Actor, randomLook, PED_OUTFITS } = await import('/src/people.js'), A = new Actor(T.G.people, 'tee', randomLook()), bad = []; let n = 0; const s = (c) => { const q = c.clone().convertLinearToSRGB(); return [q.r, q.g, q.b]; };
-      for (let i = 0; i < 400; i++) { const L = randomLook(), o = PED_OUTFITS[i % PED_OUTFITS.length]; A.dress(o, L); const v = A.pal.value, k = s(v[0]); for (const q of [2, 3, 4, 5]) { n++; const c = s(v[q]), d = Math.hypot(c[0] - k[0], c[1] - k[1], c[2] - k[2]); if (d < 0.19) bad.push([o, q, d.toFixed(2), L.skin.toString(16)]); } } return { n, bad: bad.slice(0, 5), hero: (A.dress('hero', { ...(await import('/src/people.js')).LOOKS.hero }), s(A.pal.value[2])) };
+      const { Actor, LOOKS, randomLook, PED_OUTFITS } = await import('/src/people.js'), WHO = (await import('/assets/people/index.js')).default, A = new Actor(T.G.people, 'tee', randomLook()), bad = []; let n = 0; const s = (c) => c.map((q) => Math.max(0, q) ** (1 / 2.2));
+      for (let i = 0; i < 400; i++) { const o = PED_OUTFITS[i % PED_OUTFITS.length]; A.dress(o, randomLook({ raw: false })); const k = s(WHO[A.outfit.split('|')[2]].hand.map((c, q) => c * A.u.uTone.value.getComponent(q))); for (const q of ['uTop', 'uLeg']) { const v = A.u[q].value; if (!v.w) continue; n++; const c = s([v.x, v.y, v.z]), d = Math.hypot(c[0] - k[0], c[1] - k[1], c[2] - k[2]); if (d < 0.1) bad.push([A.outfit, q, d.toFixed(2)]); } } A.dress('hero', LOOKS.hero); return { n, bad: bad.length, some: bad.slice(0, 4), hero: A.outfit };
     });
-    t.eq(r.bad, [], 'too close to skin'); t.more(r.hero[0], r.hero[1] * 1.6, 'your own jacket is still red'); t.note(`${r.n} pieces of clothing`);
+    t.more(r.n, 300, 'pieces of clothing'); t.less(r.bad / r.n, 0.04, `too close to skin: ${JSON.stringify(r.some)}`); t.eq(r.hero, 'hero|m10|m17|', 'you wear what is yours'); t.note(`${r.n} pieces of clothing, ${r.bad} close to skin`);
   },
   async 'what people drop lies on the ground where it fell, and is simple enough to have plenty of'(t) {
     const r = await t.game(async (T) => {

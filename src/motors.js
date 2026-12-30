@@ -4,7 +4,7 @@ import { CarRenderer, MODELS } from './cars.js';
 import { LOOK, LOOKS0, carBars } from './custom.js';
 import { cupboard, fern, sign, sofa } from './furnish.js';
 import { address, Hall } from './hall.js';
-import { randomLook } from './people.js';
+import { lookOf } from './who.js';
 import { dist, makeRng, money, rnd } from './util.js';
 
 const SPIN = 75, MONTHS = 10, DOWN = 0.3, INTEREST = 1.3, CARS = 8;
@@ -42,7 +42,7 @@ export class Motors extends Hall {
     });
   }
   strike() { this.hold?.removeFromParent(); super.strike(); }
-  arrive() { this.gal = this.npc(-3.7, 3.4, 0.6, 'dress', { ...randomLook(), hair: 0xff8a2c, top: 0xf4f0e6, top2: 0xd8412f, pants: 0x23252b, pants2: 0x23252b, metal: 0xe0b04c }, { who: 'candy' }); this.t = 0.8; this.said = 0; }
+  arrive() { this.gal = this.npc(-3.7, 3.4, 0.6, 'office', lookOf('candy'), { who: 'candy' }); this.t = 0.8; this.said = 0; }
   act() {
     const P = this.G.sim.player, R = this.R; let b = null, bd = 3.4; for (const c of this.shown) { const d = dist(P.x, P.z, c.x, c.z); if (d < bd) { bd = d; b = c; } } if (b) return { label: STOCK[b.k].n, sub: `${money(this.price(b.k))}${b.k === this.deal ? ', today only' : ''}`, run: () => this.open(b.k) }; return dist(P.x, P.z, R.x - 4.4, R.z + 3.6) < 2.4 ? { label: 'Look at the cars', sub: 'All of them', run: () => this.open() } : null;
   }

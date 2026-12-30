@@ -1,22 +1,24 @@
-"""How people move: cuts takes out of the CMU motion capture library, puts them on the game's skeleton and packs them into assets/moves.bin.
+"""How people move: cuts takes out of two motion capture libraries, puts them on the game's skeleton and packs them into assets/moves.bin.
 
-The recordings are the Carnegie Mellon University Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu), free to copy, change and
-redistribute, in the form fitted for dm_control (cmu_2020_dfe3e9e0.h5, 476 MB, https://storage.googleapis.com/dm_control/).
+Walking, running, standing about, talking, dancing and the like come from the Microsoft Rocketbox library (MIT, Copyright (c) 2020 Microsoft,
+https://github.com/microsoft/Microsoft-Rocketbox), recorded on the very skeletons the people of the game have. tools/read-rocketbox.py reads them.
+Blows, rolls, getting up and holding a gun come from the Carnegie Mellon University Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu),
+free to copy, change and redistribute, in the form fitted for dm_control (cmu_2020_dfe3e9e0.h5, 476 MB, https://storage.googleapis.com/dm_control/).
 
-  python3 -I tools/build-moves.py path/to/cmu_2020_dfe3e9e0.h5 [path with h5py and numpy]
+  python3 tools/build-moves.py path/to/cmu_2020_dfe3e9e0.h5 path/to/rocketbox/takes [path with h5py and numpy]
 """
 import json, os, struct, sys
-if len(sys.argv) > 2: sys.path.insert(0, sys.argv[2])
+if len(sys.argv) > 3: sys.path.insert(0, sys.argv[3])
 import h5py
 import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DT = 0.03
+sys.path.insert(0, f'{HERE}/tools')
+from rocketbox import BODY as BONES, BONES as ALL, PARENT, skeleton  # noqa: E402
+
 # the recordings leave out the root itself and have a spare body behind the head. The first one sits at the root and turns with it
 B = ['root', 'lfemur', 'ltibia', 'lfoot', 'ltoes', 'rhip', 'rfemur', 'rtibia', 'rfoot', 'rtoes', 'lowerback', 'upperback', 'thorax', 'lowerneck', 'upperneck', 'head', 'spare', 'lclavicle', 'lhumerus', 'lradius', 'lwrist', 'lhand', 'lfingers', 'lthumb', 'rclavicle', 'rhumerus', 'rradius', 'rwrist', 'rhand', 'rfingers', 'rthumb']
 BI = {n: i for i, n in enumerate(B)}
-# the bones that move, in the order they are stored. Everything else (fingers, helpers) stays as it is
-BONES = ['Body', 'Hips', 'Abdomen', 'Torso', 'Chest', 'Neck', 'Head', 'ShoulderL', 'UpperArmL', 'LowerArmL', 'WristL', 'ShoulderR', 'UpperArmR', 'LowerArmR', 'WristR', 'UpperLegL', 'LowerLegL', 'UpperLegR', 'LowerLegR', 'FootL', 'FootR']
 
 
 # ---------------------------------------------------------------- rotations, as arrays of matrices (…,3,3) and quaternions (…,4) x y z w
@@ -56,22 +58,12 @@ def frame(d, x):
     d, x = np.array(d, float), np.array(x, float); d /= np.linalg.norm(d); x -= d * (x @ d); x /= np.linalg.norm(x); return np.stack([x, d, np.cross(x, d)], 1)
 
 
-# ---------------------------------------------------------------- the skeleton of the game, in the pose the bodies are cut for
+# ---------------------------------------------------------------- the skeletons of the game: upright, arms out, no bone turned
 class Rig:
-    def __init__(s):
-        b = open(f'{HERE}/assets/people.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); raw = b[28 + n:]; N = j['nodes']; sk = j['skins'][0]; name = lambda i: N[i]['name'].replace('.', '')
-        a = j['accessors'][sk['inverseBindMatrices']]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); inv = np.frombuffer(raw[o:o + a['count'] * 64], '<f4').reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
-        c = open(f'{HERE}/assets/crowd.bin', 'rb').read() if os.path.exists(f'{HERE}/assets/crowd.bin') else crowd(); J = json.loads(c[4:4 + struct.unpack('<I', c[:4])[0]])['joints']
-        par = {c: i for i, x in enumerate(N) for c in x.get('children', [])}; s.M = {}; s.par = {}
-        for i, k in enumerate(sk['joints']):
-            m = np.linalg.inv(inv[i]); m[:3, 3] *= 100; nm = name(k); m[:3, 3] = J.get(nm, m[:3, 3]); u, _, w = np.linalg.svd(m[:3, :3]); m[:3, :3] = u @ w; s.M[nm] = m; s.par[nm] = name(par[k]) if par[k] in sk['joints'] else None
-        s.R = {k: m[:3, :3] for k, m in s.M.items()}; s.P = {k: m[:3, 3] for k, m in s.M.items()}
-
-
-def crowd():
-    """the packed twin of the file, when only that is there"""
-    import base64, re
-    t = open(f'{HERE}/assets/crowd.bin.js').read(); return base64.b64decode(re.search(r'["\'`]([A-Za-z0-9+/=]{1000,})["\'`]', t).group(1))
+    def __init__(s, sex):
+        s.sex = sex; off = skeleton(sex)[2]; s.par = {n: ALL[PARENT[i]] if PARENT[i] >= 0 else None for i, n in enumerate(ALL)}; s.P = {}; s.off = off; s.R = {n: np.eye(3) for n in ALL}
+        for n in ALL: s.P[n] = off[n] + (s.P[s.par[n]] if s.par[n] else 0)
+        s.hip = s.P['Body'][1]; h = s.P['FootL'][1]; s.sole = [np.array([0, -h, -0.06]), np.array([0, -h, 0.15])]  # heel and ball of the foot, seen from the ankle
 
 
 X, Y, Z = np.eye(3)
@@ -84,12 +76,19 @@ MAP = {'Body': ('root', None, None), 'Hips': ('root', None, None), 'Abdomen': ('
 
 
 class Lib:
-    def __init__(s, path): s.f = h5py.File(path, 'r'); s.rig = Rig(); s.k = {}
+    def __init__(s, path, box): s.f = h5py.File(path, 'r'); s.box = box; s.rigs = {x: Rig(x) for x in 'mf'}; s.k = {}
+
+    def own(s, key):
+        """a recording made on one of the game's two skeletons: nothing to fit, only toes and fingers to pick up"""
+        z = np.load(f'{s.box}/{key}.npz'); N = list(z['names']); q = z['D'].astype(float); D = {n: q[:, i] for i, n in enumerate(N)}; D['Hips'] = D['Body'].copy(); P = z['P'].astype(float); at = lambda n: P[:, N.index(n)]
+        return dict(D=D, root=at('Body').copy(), ank={a: at('Foot' + a) for a in 'LR'}, toe={a: at('Toe' + a) for a in 'LR'}, n=len(q), dt=1 / 30, rig=s.rigs[key[0]], own=True)
 
     def take(s, key):
         """one recording on the game's skeleton: turns of all bones in the world, where the hips and ankles are"""
         if key in s.k: return s.k[key]
-        w = s.f['CMU_' + key]['walkers/walker_0']; P = w['body_positions'][:].reshape(31, 3, -1).transpose(2, 0, 1) @ C.T; q = w['body_quaternions'][:].reshape(31, 4, -1).transpose(2, 0, 1); Q = C @ mat(np.concatenate([q[..., 1:], q[..., :1]], -1)); T = len(P); G = s.rig; D = {}
+        if key[:2] in ('m_', 'f_'): s.k[key] = s.own(key); return s.k[key]
+        G = s.rigs['m']
+        w = s.f['CMU_' + key]['walkers/walker_0']; P = w['body_positions'][:].reshape(31, 3, -1).transpose(2, 0, 1) @ C.T; q = w['body_quaternions'][:].reshape(31, 4, -1).transpose(2, 0, 1); Q = C @ mat(np.concatenate([q[..., 1:], q[..., :1]], -1)); T = len(P); D = {}
         for b, (o, f, g) in MAP.items(): D[b] = Q[:, BI[o]] if f is None else Q[:, BI[o]] @ SRC[f] @ g.T
         # in this library everybody's right arm hangs 16 degrees too far out and is wrung outwards: put it back, the less the higher it is raised
         c = D['Chest']; u = D['UpperArmR']; dn = np.clip(-np.einsum('tji,tj->ti', c, u @ -X)[:, 1], 0, 1); hz = lambda ax, an: mat(np.concatenate([np.sin(an / 2)[:, None] * ax, np.cos(an / 2)[:, None]], -1)); fix = c @ hz(Z, np.radians(15) * dn) @ np.swapaxes(c, -1, -2); tw = u @ hz(-X, np.radians(-20) * dn) @ np.swapaxes(u, -1, -2)
@@ -98,20 +97,20 @@ class Lib:
         for a in 'LR':
             l, h = D['LowerArm' + a], D['Wrist' + a]; ax = X if a == 'L' else -X; r = quat(np.swapaxes(l, -1, -2) @ h); t = r[..., :3] @ ax; tw = np.concatenate([t[..., None] * ax, r[..., 3:]], -1); tw *= np.sign(tw[..., 3:] + 1e-12); an = 2 * np.arctan2(np.sum(tw[..., :3] * ax, -1), tw[..., 3]) * 0.5; hq = np.concatenate([np.sin(an / 2)[..., None] * ax, np.cos(an / 2)[..., None]], -1); D['LowerArm' + a] = l @ mat(hq)
         up = G.P['UpperLegL'][1] - G.P['LowerLegL'][1]; lo = G.P['LowerLegL'][1] - G.P['FootL'][1]; k = (up + lo) / (0.404945 + 0.415693)
-        s.k[key] = dict(D=D, root=(P[:, BI['lfemur']] + P[:, BI['rfemur']]) / 2 * k, ank={a: P[:, BI[a.lower() + 'foot']] * k for a in 'LR'}, toe={a: P[:, BI[a.lower() + 'toes']] * k for a in 'LR'}, n=T); return s.k[key]
-
-
-ANK = {'L': np.array([0.121, 0.085, -0.018]), 'R': np.array([-0.121, 0.085, -0.018])}
-SOLE = [np.array([0, -0.085, -0.045]), np.array([0, -0.085, 0.135])]  # heel and ball of the foot, seen from the ankle
+        D['ToeL'], D['ToeR'] = D['FootL'], D['FootR']
+        s.k[key] = dict(dt=0.03, rig=G, own=False, D=D, root=(P[:, BI['lfemur']] + P[:, BI['rfemur']]) / 2 * k, ank={a: P[:, BI[a.lower() + 'foot']] * k for a in 'LR'}, toe={a: P[:, BI[a.lower() + 'toes']] * k for a in 'LR'}, n=T); return s.k[key]
 
 
 def turn_y(a): return rot(Y, a)
 
 
+GRIP = np.array([[0, -1, 0], [0, 0, 1], [-1, 0, 0]], float)  # a gun lies along the hand, its top on the side of the thumb
+
+
 class Clip:
     """a piece of a recording: every bone as a turn in the world, the hips where they are"""
     def __init__(s, lib, key, a, b):
-        t = lib.take(key); s.rig = lib.rig; s.D = {k: v[a:b].copy() for k, v in t['D'].items()}; s.root = t['root'][a:b].copy(); s.n = b - a
+        t = lib.take(key); s.rig = t['rig']; s.dt = t['dt']; s.own = t['own']; s.D = {k: v[a:b].copy() for k, v in t['D'].items()}; s.root = t['root'][a:b].copy(); s.n = b - a
 
     def spin(s, R):
         for k in s.D: s.D[k] = R @ s.D[k]
@@ -123,7 +122,7 @@ class Clip:
         """where the ankles are, from hips and leg turns: the game's legs, not the recorded ones"""
         P = s.rig.P; o = {}
         hip0 = (P['UpperLegL'] + P['UpperLegR']) / 2
-        for a in 'LR': o[a] = s.root + s.D['Body'] @ (P['UpperLeg' + a] - hip0) + s.D['UpperLeg' + a] @ (P['LowerLeg' + a] - P['UpperLeg' + a]) + s.D['LowerLeg' + a] @ (ANK[a] - P['LowerLeg' + a])
+        for a in 'LR': o[a] = s.root + s.D['Body'] @ (P['UpperLeg' + a] - hip0) + s.D['UpperLeg' + a] @ (P['LowerLeg' + a] - P['UpperLeg' + a]) + s.D['LowerLeg' + a] @ (P['Foot' + a] - P['LowerLeg' + a])
         return o
 
     def joint(s, name):
@@ -152,19 +151,19 @@ class Clip:
         for b, g in how.get('yaw', {}).items():
             for n in ([b, 'ShoulderL', 'ShoulderR'] if b == 'Chest' else [b]): s.D[n] = turn_y(np.radians(g)) @ s.D[n]
         c = (s.joint('UpperArmL') + s.joint('UpperArmR')) / 2; c[:] = c.mean(0) + (c - c.mean(0)) * 0.8; b = np.array(how['aim'], float); b /= np.linalg.norm(b); up = np.array(how.get('up', [0, 1, 0]), float); up -= b * (up @ b); up /= np.linalg.norm(up); W = np.stack([-up, b, np.cross(-up, b)], 1)
-        s.reach('R', c + np.array(how['R']), how.get('outR', [-0.5, -1, -0.1]), W @ s.rig.R['WristR'].T)
+        s.reach('R', c + np.array(how['R']), how.get('outR', [-0.5, -1, -0.1]), W @ GRIP.T)
         if 'L' in how: d = np.array(how.get('handL', [-0.55, 0.1, 0.8]), float); n = np.array(how.get('palmL', [-0.7, 0.55, -0.5]), float); s.reach('L', c + np.array(how['L']), how.get('outL', [0.6, -1, -0.1]), frame(d, np.cross(d, n)) @ frame(X, -Z).T)
 
     def floor(s):
         """for bodies that lie, roll and get up: nothing goes through the ground and something always rests on it"""
-        G = s.rig; A = s.ankles(); L = [A[a][:, 1] + (s.D['Foot' + a] @ p)[:, 1] for a in 'LR' for p in SOLE]; hip0 = (G.P['UpperLegL'] + G.P['UpperLegR']) / 2
+        G = s.rig; A = s.ankles(); L = [A[a][:, 1] + (s.D['Foot' + a] @ p)[:, 1] for a in 'LR' for p in G.sole]; hip0 = (G.P['UpperLegL'] + G.P['UpperLegR']) / 2
         L += [s.root[:, 1] - 0.105] + [s.joint(n)[:, 1] - r for n, r in (('Torso', 0.1), ('Chest', 0.11), ('Head', 0.07), ('UpperArmL', 0.06), ('UpperArmR', 0.06), ('LowerArmL', 0.04), ('LowerArmR', 0.04), ('WristL', 0.03), ('WristR', 0.03))]
         L += [(s.root + s.D['Body'] @ (G.P['UpperLeg' + a] - hip0) + s.D['UpperLeg' + a] @ (G.P['LowerLeg' + a] - G.P['UpperLeg' + a]))[:, 1] - 0.055 for a in 'LR']
         l = np.min(L, 0); k = np.ones(3) / 3; s.root[:, 1] -= np.convolve(np.pad(l, 1, 'edge'), k, 'valid')
 
     def low(s):
         """lowest point under the feet, frame by frame"""
-        A = s.ankles(); return np.min([A[a][:, 1] + (s.D['Foot' + a] @ p)[:, 1] for a in 'LR' for p in SOLE], 0)
+        A = s.ankles(); return np.min([A[a][:, 1] + (s.D['Foot' + a] @ p)[:, 1] for a in 'LR' for p in s.rig.sole], 0)
 
     def ground(s, air):
         """feet on the ground: always one of them, or (when running and jumping) most of the time"""
@@ -190,9 +189,8 @@ class Clip:
 
     def local(s):
         """turn of every bone as the game wants it, and the place of the bone all others hang from"""
-        G = s.rig; W = {k: s.D[k] @ G.R[k] for k in BONES}; W['Root'] = np.broadcast_to(G.R['Root'], (s.n, 3, 3)); hip0 = (G.P['UpperLegL'] + G.P['UpperLegR']) / 2
-        pos = (s.root + s.D['Body'] @ (G.P['Body'] - hip0) - G.P['Root']) @ G.R['Root']
-        return pos, np.stack([smooth(quat(np.swapaxes(W[G.par[k]], -1, -2) @ W[k])) for k in BONES], 1)
+        G = s.rig; pos = s.root + np.einsum('tij,j->ti', s.D['Body'], G.P['Body'] - (G.P['UpperLegL'] + G.P['UpperLegR']) / 2)
+        return pos / G.hip, np.stack([smooth(quat(s.D[k] if G.par[k] is None else np.swapaxes(s.D[G.par[k]], -1, -2) @ s.D[k])) for k in BONES], 1)
 
 
 def feat(D, root): return np.concatenate([np.stack([D[k] for k in ('Body', 'Chest', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'UpperLegL', 'UpperLegR', 'LowerLegL', 'LowerLegR', 'FootL', 'FootR')], 1).reshape(len(root), -1), root[:, 1:2] * 4], 1)
@@ -210,7 +208,7 @@ def stride(D, ank):
 
 def steps(lib, key, a, b, n=1, span=(0.75, 2.2), pace=0.4):
     """the cleanest n double steps between two times: the two moments that look most alike with n left and n right steps in between, walking straight"""
-    t = lib.take(key); D = upright(t['D']); f = t['D']['Body'] @ Z; d = stride(t['D'], t['ank']); F = feat(D, t['root']); V = np.gradient(F, axis=0) * 3; h = np.unwrap(np.arctan2(f[:, 0], f[:, 2])); r = t['root'][:, [0, 2]]
+    t = lib.take(key); DT = t['dt']; D = upright(t['D']); f = t['D']['Body'] @ Z; d = stride(t['D'], t['ank']); F = feat(D, t['root']); V = np.gradient(F, axis=0) * 3; h = np.unwrap(np.arctan2(f[:, 0], f[:, 2])); r = t['root'][:, [0, 2]]
     a, b = max(a, 1), min(b, t['n'] - 2); up = np.concatenate([[0], np.cumsum((d[1:] > 0) & (d[:-1] <= 0))]); dn = np.concatenate([[0], np.cumsum((d[1:] <= 0) & (d[:-1] > 0))]); best = None
     for p in range(a, b):
         for q in range(p + int(span[0] * n / DT), min(b, p + int(span[1] * n / DT)) + 1):
@@ -235,8 +233,9 @@ def loop(lib, key, a, b, lo, hi):
 
 def cut(lib, name, c):
     """c: rec, from/to in seconds, kind (step, idle, once), fps and small corrections"""
-    key = c['rec']; T = lib.take(key)['n']; a, b = [int(round(x / DT)) for x in c.get('at', (0, T * DT))]; b = min(b, T); kind = c['kind']; e = 0
-    if kind == 'step': e, a, b = steps(lib, key, a, b, c.get('n', 1), c.get('span', (0.5, 0.95) if c.get('air') else (0.75, 2.2)), c.get('pace', 1.8 if c.get('air') else 0.4))
+    key = c['rec']; own = lib.take(key)['own']; DT = lib.take(key)['dt']; T = lib.take(key)['n']; a, b = [int(round(x / DT)) for x in c.get('at', (0, T * DT))]; b = min(b, T); kind = c['kind']; e = 0
+    if kind == 'step' and own: e, a, b = 0, 0, T - 1  # these are cut to one or more double steps already
+    elif kind == 'step': e, a, b = steps(lib, key, a, b, c.get('n', 1), c.get('span', (0.5, 0.95) if c.get('air') else (0.75, 2.2)), c.get('pace', 1.8 if c.get('air') else 0.4))
     if kind == 'idle' and c.get('len'): e, a, b = loop(lib, key, a, b, *[int(x / DT) for x in c['len']])
     k = Clip(lib, key, a, b + 1 if b < T else b); v = 0
     if kind == 'step':
@@ -250,13 +249,31 @@ def cut(lib, name, c):
     if c.get('pin'): w = min(k.n | 1, 2 * int(0.3 * (k.n - 1) / sec) + 1) if sec else 1; k.root[:, [0, 2]] -= np.stack([np.convolve(np.pad(k.root[:, i], w // 2, 'edge'), np.ones(w) / w, 'valid') for i in (0, 2)], 1)[:k.n]
     if c.get('calm'): k.calm(c['calm'])
     if c.get('lie'): k.floor()
-    else: k.ground(c.get('air'))
+    elif not own: k.ground(c.get('air'))
     if c.get('hips'): sway(k, c['hips'])
     if c.get('hold'): k.hold(TAKES['holds'][c['hold']])
     if kind != 'once': k.close()
     if kind == 'step': k.start()
     if c.get('turn'): k.spin(turn_y(np.radians(c['turn'])))
-    pos, q = k.local(); return dict(pos=pos, q=q, sec=sec, loop=kind != 'once', v=round(float(v) * 1.0, 3), n=k.n, e=round(float(e), 2), rec=key, at=(round(a * DT, 2), round(b * DT, 2)), k=c.get('n', 1) if kind == 'step' else 0)
+    pos, q = k.local(); return dict(pos=pos, q=q, sec=sec, loop=kind != 'once', v=round(float(v) * 1.0, 3), n=k.n, e=round(float(e), 2), rec=key, at=(round(a * DT, 2), round(b * DT, 2)), k=(c.get('n') or paces(k)) if kind == 'step' else 0)
+
+
+def paces(k):
+    """how many double steps there are in a loop"""
+    d = stride(k.D, k.ankles())[:-1]; return max(1, int(((d > 0) & (np.roll(d, 1) <= 0)).sum()))
+
+
+def hands(lib):
+    """how fingers lie: loose, a fist, round the grip of a gun. The loose hand is the one everybody in the recordings has"""
+    o = {k: {} for k in ('open', 'fist', 'grip')}; D = lib.take('m_idle_neutral_01')['D']; q = lambda m: [round(float(x), 3) for x in quat(m) * (1 if quat(m)[3] >= 0 else -1)]
+    for s, sg in (('L', -1), ('R', 1)):
+        for f in ('Thumb', 'Index', 'Ring'):
+            o['open'][f + '1' + s] = q(D['Wrist' + s][0].T @ D[f + '1' + s][0]); o['open'][f + '2' + s] = q(D[f + '1' + s][0].T @ D[f + '2' + s][0])
+            for k, (a, b) in {'fist': (78, 100), 'grip': (62, 82)}.items():
+                if f == 'Thumb': o[k][f + '1' + s] = q(rot(X, np.radians(38)) @ rot(Y, np.radians(-sg * 30))); o[k][f + '2' + s] = q(rot(Y, np.radians(sg * 35))); continue
+                if k == 'grip' and f == 'Index': a, b = 28, 62
+                o[k][f + '1' + s] = q(rot(Z, np.radians(sg * a))); o[k][f + '2' + s] = q(rot(Z, np.radians(sg * b)))
+    return o
 
 
 def sway(k, h):
@@ -274,6 +291,11 @@ def mirror(k):
     k.D = o; k.root[:, 0] *= -1
 
 
+def rest(sex):
+    """a skeleton for the game: how far every bone is from the one it hangs on, and the turn and place the bodies were made for"""
+    R, P, off = skeleton(sex); f = lambda v: [round(float(x), 5) for x in np.ravel(v)]; return {'off': [f(off[n]) for n in ALL], 'q': [f(quat(R[n])) for n in ALL], 'p': [f(P[n]) for n in ALL]}
+
+
 def pack(clips, extra):
     out = bytearray(); H = {'bones': BONES, 'clips': {}, **extra}
     for n, c in clips.items():
@@ -285,9 +307,9 @@ def pack(clips, extra):
 
 TAKES = json.load(open(f'{HERE}/tools/moves.json'))
 if __name__ == '__main__':
-    lib = Lib(sys.argv[1]); O = {}
+    lib = Lib(sys.argv[1], sys.argv[2]); O = {}
     for name, c in TAKES['clips'].items():
         try: r = O[name] = cut(lib, name, c)
         except TypeError: print(name, 'no steps found'); continue
         print(f"{name:12} {r['rec']} {r['at'][0]:6}-{r['at'][1]:6} {r['sec']:5.2f}s {r['n']:4} frames  speed {r['v']:5} miss {r['e']}")
-    b = pack(O, {'hands': TAKES['hands']}); open(f'{HERE}/assets/moves.bin', 'wb').write(b); print(len(b), 'bytes', sum(c['n'] for c in O.values()), 'frames')
+    b = pack(O, {'hands': hands(lib), 'all': ALL, 'up': PARENT, 'rest': {x: rest(x) for x in 'mf'}}); open(f'{HERE}/assets/moves.bin', 'wb').write(b); print(len(b), 'bytes', sum(c['n'] for c in O.values()), 'frames')

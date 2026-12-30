@@ -6,10 +6,10 @@ import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 
 /** need: story chapter. reg, safe: cash. ice: jewellery in one case. who: the face you talk to */
 export const SHOPS = {
-  deli: { name: '24H Deli', need: 1, c: 0x7dff9a, reg: 130, safe: 420, ice: 0, smokes: 45, staff: 1, guards: 0, cust: 2, who: 'thug', clerk: 'Moe', face: 'cap', look: { skin: 0xe0ac84, top: 0x4a2468, top2: 0x4a2468, hat: 0x2f8a5a }, mood: 'mean', line: 'Cigarettes, a register and an old safe' },
-  pawn: { name: 'Second Chance Pawn', need: 1, c: 0xffb347, reg: 170, safe: 700, ice: 95, staff: 1, guards: 0, tough: 1, cust: 1, who: 'biker', clerk: 'Gus', face: 'beanie', look: { top: 0x5a3a28, top2: 0x2a2220, hat: 0x2a2220 }, mood: 'smirk', line: 'Buys your jewelry. The owner keeps a shotgun' },
-  pharm: { name: 'Feelgood Pharmacy', need: 2, c: 0x6fe0ff, reg: 190, safe: 950, ice: 0, pills: 2, staff: 1, guards: 1, cust: 2, who: 'vendor', clerk: 'Benny', face: 'tee', look: { skin: 0xe0ac84, hair: 0x2a1c14, top: 0xf4f6f8, top2: 0xc83a30, pants: 0xb02a24, pants2: 0xb02a24 }, mood: 'tired', line: 'One guard. The good stuff is behind glass' },
-  jewel: { name: 'Karat & Sons', need: 3, c: 0xffe08a, reg: 120, safe: 2400, ice: 290, staff: 2, guards: 1, cust: 1, who: 'preacher', clerk: 'Mr. Karat', face: 'suit', look: { skin: 0x7a4a30, hair: 0xe8e4dc, top: 0x1c1c24, top2: 0xf4efe4, pants: 0x1c1c24 }, mood: 'cold', line: 'Six cases of diamonds and a very serious safe' },
+  deli: { name: '24H Deli', need: 1, c: 0x7dff9a, reg: 130, safe: 420, ice: 0, smokes: 45, staff: 1, guards: 0, cust: 2, who: 'moe', clerk: 'Moe', mood: 'mean', line: 'Cigarettes, a register and an old safe' },
+  pawn: { name: 'Second Chance Pawn', need: 1, c: 0xffb347, reg: 170, safe: 700, ice: 95, staff: 1, guards: 0, tough: 1, cust: 1, who: 'gus', clerk: 'Gus', mood: 'smirk', line: 'Buys your jewelry. The owner keeps a shotgun' },
+  pharm: { name: 'Feelgood Pharmacy', need: 2, c: 0x6fe0ff, reg: 190, safe: 950, ice: 0, pills: 2, staff: 1, guards: 1, cust: 2, who: 'benny', clerk: 'Benny', mood: 'tired', line: 'One guard. The good stuff is behind glass' },
+  jewel: { name: 'Karat & Sons', need: 3, c: 0xffe08a, reg: 120, safe: 2400, ice: 290, staff: 2, guards: 1, cust: 1, who: 'karat', clerk: 'Mr. Karat', mood: 'cold', line: 'Six cases of diamonds and a very serious safe' },
 };
 export const SHOP_LIGHT = {
   deli: { key: 0xf4fff4, power: 2.5, sky: 0xccd8d0, ground: 0x54584e, fill: 1.05, exp: 1.08, bg: 0x0a100d }, pawn: { key: 0xffce98, power: 2.4, sky: 0xd8b890, ground: 0x5a4030, fill: 0.95, exp: 1.14, bg: 0x120c08 },

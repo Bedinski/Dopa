@@ -12,7 +12,7 @@ import { Dates } from './dates.js';
 /** everyday numbers your phone holds, minutes between two evenings with the same person, how long somebody waits for you */
 export const HOLDS = 12, REST = 150, WAITS = 420;
 export const PINK = '#ff7ab8';
-const SHE = /^(bob|dress|bun|party|surf|swim|gown_|wrap_)/, any = (L) => L[Math.floor(voice() * L.length) % L.length];
+const SHE = /^(bob|dress|bun|party|surf|swim|office|gown|wrap)/, any = (L) => L[Math.floor(voice() * L.length) % L.length];
 /** 'mood: words' in two pieces */
 export const cut = (l) => { const i = l.indexOf(': '); return i > 0 && i < 8 && /^[a-z]+$/.test(l.slice(0, i)) ? [l.slice(0, i), l.slice(i + 2)] : ['flat', l]; };
 const words = (L) => cut(any(L))[1];
@@ -80,7 +80,7 @@ export class Love {
   /** she could be out there right now */
   free(id) { const W = WOMEN[id], R = this.of(id); return this.G.save.story >= W.need && !(R && R.x && R.m > 0) && this.her?.id !== id && this.plan?.id !== id && this.S.home !== id; }
   dress(id, where) { return wears(woman(id), where); }
-  put(id, { sea, ...o }) { const s = this.G.sim; s.freeActor(); return s.addPed({ role: 'npc', keep: true, god: true, love: id, star: woman(id).face || id, h: 0, home: 0, scale: 1.12, ...this.dress(id, sea ? 'sea' : null), ...o }); }
+  put(id, { sea, ...o }) { const s = this.G.sim; s.freeActor(); return s.addPed({ role: 'npc', keep: true, god: true, love: id, star: id, h: 0, home: 0, scale: 1.12, ...this.dress(id, sea ? 'sea' : null), ...o }); }
   /** the one you are close to gets a body; walk away and it is somebody else's */
   haunt() {
     if (this.quiet) return; const G = this.G, s = G.sim, F = s.focus(), H = this.here; if (H) { if (H.gone) this.here = null; else if (dist(H.x, H.z, F.x, F.z) > (H.near ? 48 : 95) || (s.stars > 1 && !s.onScreen(H.x, H.z, 0)) || G.jobs.cur) { if (H.near) this.wait = 200; this.drop(H); this.here = null; } return; }
@@ -99,7 +99,7 @@ export class Love {
   /* ---------- whoever is with you ---------- */
   /** she comes along. at: where she is standing already */
   join(id, at) { const W = woman(id); if (this.her && this.her.id !== id) this.home(); if (this.her) return this.her; const s = this.G.sim, P = s.player; this.her = { id, W, hp: 120, p: null, t: 0, cd: 1, bored: 0 }; if (at && !at.gone) { const o = { x: at.x, z: at.z, h: at.h }; this.drop(at); if (this.here === at) this.here = null; if (!P.car) this.body(o); } this.sayT = 9; return this.her; }
-  body(o) { const H = this.her, s = this.G.sim, P = s.player, a = P.h + 2.2, at = { x: P.x + Math.sin(a) * 1.8, z: P.z + Math.cos(a) * 1.8 }; if (s.hitStatic(at.x, at.z, 0.45) || !s.los(P.x, P.z, at.x, at.z)) { at.x = P.x - Math.sin(P.h) * 0.7; at.z = P.z - Math.cos(P.h) * 0.7; } s.freeActor(); H.p = s.addPed({ ...at, y: P.y, role: 'crew', girl: H.id, love: H.id, star: H.W.face || H.id, scale: 1.12, w: H.W.w || 'fists', hp: H.hp, keep: true, ...this.dress(H.id, this.sea() ? 'sea' : null), ...o }); if (H.p) H.p.actor.gun(null); return H.p; }
+  body(o) { const H = this.her, s = this.G.sim, P = s.player, a = P.h + 2.2, at = { x: P.x + Math.sin(a) * 1.8, z: P.z + Math.cos(a) * 1.8 }; if (s.hitStatic(at.x, at.z, 0.45) || !s.los(P.x, P.z, at.x, at.z)) { at.x = P.x - Math.sin(P.h) * 0.7; at.z = P.z - Math.cos(P.h) * 0.7; } s.freeActor(); H.p = s.addPed({ ...at, y: P.y, role: 'crew', girl: H.id, love: H.id, star: H.id, scale: 1.12, w: H.W.w || 'fists', hp: H.hp, keep: true, ...this.dress(H.id, this.sea() ? 'sea' : null), ...o }); if (H.p) H.p.actor.gun(null); return H.p; }
   sea() { const F = this.G.sim.focus(); return F.x > 212; }
   /** good night. She walks off and is gone when you look away */
   home(say) { const H = this.her, s = this.G.sim; this.her = null; if (this.plan?.with) this.plan = null; const p = H?.p; if (!p || p.gone) return; if (say) this.G.ui.say(p, say, 2.6); p.role = 'npc'; p.god = true; p.girl = null; p.near = 0; p.leave = s.t; (this.gone ||= []).push(p); }
@@ -177,8 +177,8 @@ export class Love {
   marks(all) { const L = []; if (!this.open || this.G.jobs.cur) return L; if (this.here) L.push({ x: this.here.x, z: this.here.z, c: PINK, t: '♥' }); const F = this.G.sim.focus(); for (const id in WOMEN) if (this.free(id) && this.here?.love !== id) { const T = this.spot(id); if (all || dist(T.x, T.z, F.x, F.z) < 90) L.push({ x: T.x, z: T.z, c: PINK, t: '♥' }); } return L; }
   /** she lives with you: put her in the room you just walked into */
   room(R) { const id = this.S.home; this.wife = null; if (!id || !R || this.her?.id === id || this.plan?.id === id) return null; const s = this.G.sim, L = R.id === 'loft'; if (!L && R.id !== 'home') return null; const x = R.x + (L ? 0.6 : (R.x0 + R.x1) / 2 - R.x), z = R.z + (L ? -1.4 : (R.z0 + R.z1) / 2 - R.z), q = s.hitStatic(x, z, 0.5); s.freeActor(); const p = this.put(id, { x: x + (q ? q.nx * q.pen : 0), z: z + (q ? q.nz * q.pen : 0), y: 0, room: R, h: 0 }); this.wife = p; if (p) setTimeout(() => { if (!p.gone && this.G.m === 'play') this.G.ui.say(p, words(this.lines(id).home), 2.8); }, 900); return p; }
-  /** the city outfit a street woman wears tells which face she has close up */
-  idOf(p) { return (p.lid ||= idFor(p.look, rnd.int(1, 9999999))); }
+  /** what to call somebody you just met: a number, and the face she has */
+  idOf(p) { return (p.lid ||= idFor(p.actor, rnd.int(1, 9999999))); }
   hood(id) { const T = this.spot(id); return HOODS[hoodOf(T.x, T.z)][0]; }
   /** which gifts she turned out to like or not */
   known(id, k) { const R = this.of(id), W = woman(id); return !R.k.includes(k) ? '' : W.gift === k ? 'loves' : W.nogift === k ? 'hates' : 'likes'; }

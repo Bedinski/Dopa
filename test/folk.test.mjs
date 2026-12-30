@@ -23,7 +23,7 @@ export default {
     const r = await t.game(async (T, SAVE) => {
       const G = T.G, F = G.folk, o = {}; await T.fresh({ save: { ...SAVE, folk: { L: { dealer: { t: 2, n: 3, met: 1 } } } }, nocops: true, god: true }); const p = T.civ({ kind: 'dealer', star: 'dealer', pin: true }); F.wronged(p); o.wrong = [F.price('dealer', 90), F.title('dealer'), F.ask('dealer'), F.has('dealer')]; const talk = async (L) => { let over = false, i = 0; const said = []; F.talk(p).then(() => { over = true; }); for (let c = 0; !over && c < 400; c++) { if (G.ui.choose && i < L.length) { said.push(...T.answers()); if (T.pick(L[i])) i++; } G.ui.say1?.(true); await T.wait(4); } return said; };
       const m0 = G.funds; const L = await talk([/pay you back/, /Later/]); o.pay = [L.some((q) => /pay you back/.test(q)), m0 - G.funds, F.of('dealer').wrong || 0]; o.m = G.m;
-      T.s.hurtPed(p, 999, T.P); await T.run(0.5); o.dead = [F.of('dealer').dead, F.title('dealer'), F.name('dealer'), F.free1('dealer'), !!F.look('dealer')]; F.died({ kind: 'dealer', star: 'dealer' }); o.gone = F.free1('dealer'); return o;
+      T.s.hurtPed(p, 999, T.P); await T.run(0.5); o.dead = [F.of('dealer').dead, F.title('dealer'), F.name('dealer'), F.free1('dealer'), F.heir('dealer')]; F.died({ kind: 'dealer', star: 'dealer' }); o.gone = F.free1('dealer'); return o;
     }, SAVE);
     t.eq(r.wrong, [180, 'Ozzie, still angry', null, false], 'double price, no favors'); t.eq(r.pay, [true, 150, 0], 'you can pay it back'); t.eq(r.m, 'play', 'and walk on'); t.eq(r.dead.slice(0, 2), [1, 'Somebody new'], 'a new face'); t.ok(r.dead[2] !== 'Ozzie' && r.dead[4], `called ${r.dead[2]}`); t.eq(r.gone, false, 'after the second one nobody wants that corner');
   },

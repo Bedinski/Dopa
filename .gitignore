@@ -1,3 +1,7 @@
 node_modules/
 test/out/
 test/zz*
+# the .js wrappers are what gets served; the tools make these again
+assets/people/*.bin
+assets/cast/*.bin
+tools/__pycache__/

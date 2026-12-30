@@ -14,8 +14,6 @@ import { wheels } from './favors.js';
 import { clamp, dist, money, rnd } from './util.js';
 
 const REST = 200, some = (L) => rnd.pick(L), put = (t, w) => t.replace(/\{(\w+)\}/g, (_, k) => w[k] ?? '');
-/** somebody new has the corner: other hair, other clothes */
-const HEIR = { hair: 0x6a4a34, tone: 0xe8d4c4, dress: 0x9fb4c8 };
 const near = (p, P, r) => dist(p.x, p.z, P.x, P.z) < r;
 /** who somebody is, if they are anybody */
 export const regular = (p) => { const k = p?.star === 'cop' ? 'beat' : p?.star; return p && p.kind && REGULARS[k] ? k : null; };
@@ -60,7 +58,8 @@ export class Folk {
   /* ---------- regulars ---------- */
   /** is anybody left to stand there as this one, and is that place free */
   free1(id) { const k = id === 'cop' ? 'beat' : id; return !this.G.sim.peds.some((p) => p.star === id && !p.dead && !p.gone) && !((this.S.L[k]?.gen || 0) > 1); }
-  look(id) { return this.S.L[id === 'cop' ? 'beat' : id]?.gen ? { hair: 0x4a3222 } : null; }
+  /** the first one is dead: somebody new has the corner */
+  heir(id) { return !!this.S.L[id === 'cop' ? 'beat' : id]?.gen; }
   title(k) { const R = this.of(k); return !R.met && !R.dead ? REGULARS[k].job : R.dead ? 'Somebody new' : this.ask(k) ? `${this.name(k)}, needs a favor` : R.wrong ? `${this.name(k)}, still angry` : this.name(k); }
   wronged(p) { const k = regular(p); if (!k) return; const R = this.of(k); R.wrong = 1; R.t = Math.max(0, R.t - 1); R.met = 1; }
   died(p) { const k = regular(p); if (!k) return; const R = this.of(k); this.S.L[k] = { t: 0, n: 0, dead: 1, gen: (R.gen || 0) + 1 }; }
@@ -70,7 +69,7 @@ export class Folk {
   name(k) { const R = this.of(k), T = REGULARS[k]; return R.gen ? T.heir : T.n; }
   price(k, n) { const R = this.of(k); return R.wrong ? n * 2 : n; }
   async talk(p) {
-    const G = this.G, k = regular(p), T = REGULARS[k], R = this.of(k), M = moment(G), D = await G.talkTo({ who: p.star, name: this.name(k), c: T.c, npc: p, tint: R.gen ? HEIR : undefined }), bad = R.wrong, [t, mood, pose] = this.hello(k, M); let job = null, shop = false; await D.say('you', fill(t, M), { mood, pose, shot: 'mid' });
+    const G = this.G, k = regular(p), T = REGULARS[k], R = this.of(k), M = moment(G), D = await G.talkTo({ who: p.star, name: this.name(k), c: T.c, npc: p }), bad = R.wrong, [t, mood, pose] = this.hello(k, M); let job = null, shop = false; await D.say('you', fill(t, M), { mood, pose, shot: 'mid' });
     const F = this.ask(k), fresh = R.heard === undefined || this.now - R.heard > (this.has(k, 2) ? 45 : 150), O = [...this.services(p, k, D, () => { shop = true; })];
     if (F) O.push({ t: 'You need anything?', tag: 'Job', say: false, mood: 'think', go: async (E) => { await E.say('you', F.t, { mood: 'worry', shot: 'close' }); await E.ask([{ t: "I'll take care of it.", tag: 'Trust', mood: 'cold', go: async () => { job = F; } }, { t: 'Not today.', mood: 'flat', go: async () => 0 }]); return job ? 0 : 'again'; } });
     if (!bad) O.push({ t: 'What do you hear?', tag: fresh ? 'News' : null, mood: 'think', go: async (E) => { const q = fresh && this.tip({ beggar: this.has(k, 2) && 'shop', biker: this.has(k, 2) && 'car', thug: this.has(k, 2) && 'corner' }[k]); if (!q) { await E.say('you', "Nothing new since last time. Come back later.", { mood: 'tired' }); return 'again'; } R.heard = this.now; await E.say('you', this.tell(q), { mood: 'smirk', shot: 'close' }); this.learn(q); return 'again'; } });

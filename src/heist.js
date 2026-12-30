@@ -9,6 +9,7 @@ import { SHOPS } from './shops.js';
 import { DOPE } from './drugs.js';
 import { HEIST as SAY } from './talk.js';
 import { LOOKS, randomLook } from './people.js';
+import { PERSON, lookOf } from './who.js';
 
 const HEAT = [0, 11, 27, 49, 79, 116], CELL = 0.4;
 export class Heist {
@@ -36,7 +37,7 @@ export class Heist {
     const G = this.G, s = G.sim, P = s.player, R = s.room, K = SHOPS[id], n = this.st(id).n, L = R.shop, k = this.scale(n); s.live = false; this.H = { id, K, R, L, n, t: 0, loud: false, sus: 0, warned: 0, ctl: 1, bag: 0, ice: 0, pills: {}, hurt: 0, blown: false, code: G.folk.S.code === id, hint: false, note: rnd.int(0, 2), looked: [], safe: false, cut: false, tape: false, alarm: false, cops: null, wave: 0, cases: L.cases.map(() => 0), till: Math.round(K.reg * k * rnd.range(0.9, 1.15)), inside: Math.round(K.safe * k * rnd.range(0.9, 1.15)), people: [], w0: P.w };
     for (const c of L.cases) c.loot.visible = c.glass.visible = true; L.hinge.rotation.y = 0; P.w = 'fists'; G.pin = null; G.hunt = null; s.guide = (p, x, z) => this.guide(p, x, z); this.grid(R);
     const H = this.H, add = (...a) => this.person(...a);
-    for (let i = 0; i < K.staff; i++) { const p = add('clerk', L.clerks[i], 0, i ? 'bob' : K.face, { ...randomLook(), ...K.look }, { mood: K.tough ? 'tough' : 'friendly' }); if (p) p.lead = !i; } const guards = K.guards + (n > 1 ? 1 : 0); for (let i = 0; i < guards; i++) { const B = L.beat.length ? L.beat : [[-3.6, 0.4], [-3.6, 4.4], [3.6, 4.4]], j = Math.floor(i * B.length / 2) % B.length, p = add('guard', B[j], 0, 'cop', { ...LOOKS.cop, skin: randomLook().skin, top: 0x4a4e56, top2: 0x3a3e46, hat: 0x26282e }, { mood: 'tough', hp: 55 + n * 8 }); if (p) { p.route = B; p.leg = j; } }
+    for (let i = 0; i < K.staff; i++) { const p = add('clerk', L.clerks[i], 0, i ? 'bob' : PERSON[K.who].o, i ? randomLook() : lookOf(K.who), { mood: K.tough ? 'tough' : 'friendly' }); if (p) p.lead = !i; } const guards = K.guards + (n > 1 ? 1 : 0); for (let i = 0; i < guards; i++) { const B = L.beat.length ? L.beat : [[-3.6, 0.4], [-3.6, 4.4], [3.6, 4.4]], j = Math.floor(i * B.length / 2) % B.length, p = add('guard', B[j], 0, 'cop', { ...LOOKS.cop, skin: randomLook().skin, top: 0x4a4e56, top2: 0x3a3e46, hat: 0x26282e }, { mood: 'tough', hp: 55 + n * 8 }); if (p) { p.route = B; p.leg = j; } }
     for (const c of L.cust.slice(0, K.cust)) add('cust', c, rnd() * 6.28, rnd.pick(['tee', 'jacket', 'bob', 'cap', 'elder', 'dress']), randomLook(), { mood: rnd.pick(['nervous', 'friendly', 'rude', 'posh']) });
     G.life.after(0.9, () => { const c = this.lead; if (this.H === H && !H.loud && c) G.ui.say(c, speak(G, SAY.hi[H.id]), 2.6); }); G.tip('heist', "Nobody knows why you're here yet. Yellow on the floor is what they can see.", 7);
   }
