@@ -105,8 +105,8 @@ export function asleep(s, p) {
 export function brawl(s, p, dt, D) {
   const P = s.player; if (P.car || P.dead || p.t <= 0 || D > 20) { p.state = p.role === 'ped' ? 'walk' : p.state; p.tgt = null; p.guard = p.windup = 0; p.doing = null; return; } if (p.role === 'ped' && enough(s, p)) return; const a = Math.atan2(P.x - p.x, P.z - p.z);
   if (p.windup > 0) { p.h = dampA(p.h, a, 16, dt); const w = p.windup, k = p.heavy, lead = k ? 0.19 : 0.12; p.windup -= dt; if (w > lead && p.windup <= lead) { p.swing = 0.5; p.actor.play(k ? 'kick' : rnd() < 0.5 ? 'punchL' : 'punchR', { force: true, speed: 1.7, fade: 0.06 }); } if (p.windup > 0) return; p.windup = 0; p.cd = rnd.range(0.9, 1.7); if (D < 2 && !(P.roll > 0)) { s.hurtPed(P, (k ? 14 : 8) * (p.hard || 1), p); P.vx += Math.sin(p.h) * (k ? 9 : 4); P.vz += Math.cos(p.h) * (k ? 9 : 4); s.audio?.punch(P.x, P.z); } else s.audio?.swish?.(); return; }
-  p.cd -= dt; if (D > 3.2) { p.guard = 0; s.walkTo(p, P.x, P.z, 5.4, dt); return; } p.h = dampA(p.h, a, 12, dt); let n = 0; for (const q of s.peds) if (q !== p && !q.dead && (q.windup > 0 || q.swing > 0)) n++;
-  if (p.cd <= 0 && n < 2) { if (D > 1.45) { s.walkTo(p, P.x, P.z, 4.6, dt); return; } p.heavy = rnd() < 0.25; p.windup = p.heavy ? 0.5 : 0.32; p.guard = 0; if (!s.toldBox) { s.toldBox = true; s.ev('box'); } return; }
+  p.cd -= dt; if (D > 3.2) { p.guard = 0; s.goTo(p, P.x, P.z, 5.4, dt); return; } p.h = dampA(p.h, a, 12, dt); let n = 0; for (const q of s.peds) if (q !== p && !q.dead && (q.windup > 0 || q.swing > 0)) n++;
+  if (p.cd <= 0 && n < 2) { if (D > 1.45) { s.goTo(p, P.x, P.z, 4.6, dt); return; } p.heavy = rnd() < 0.25; p.windup = p.heavy ? 0.5 : 0.32; p.guard = 0; if (!s.toldBox) { s.toldBox = true; s.ev('box'); } return; }
   // waiting for an opening: round you, hands up now and then
   if (!(p.guard > s.t) && p.sore > s.t - 0.5 && rnd() < dt * 5) p.guard = s.t + rnd.range(0.6, 1.1); const sd = p.born % 2 < 1 ? 1 : -1, out = D < 1.5 ? -1.6 : D > 2.2 ? 1.4 : 0; p.vx = Math.sin(a) * out + Math.cos(a) * sd * 1.1; p.vz = Math.cos(a) * out - Math.sin(a) * sd * 1.1; p.moving = 1.2;
 }

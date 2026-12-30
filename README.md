@@ -292,6 +292,7 @@ Fights are slower than they look in most shooters of this kind, and nobody has t
 
 - **Point first.** Your gun stays away until you use it. The first press on a stranger only points it at them, and that is an event of its own: hands up, a chase, a phone call, or a gun pointed back. Then you choose: threaten, rob, kneecap, let go, or press again to shoot. Enemies get shot straight away, and automatic aim never picks a stranger.
 - **Hits look like hits.** A bullet rocks the body the way it flies, takes a step or two out of them, and a leg shot or one too many puts them on a knee. A punch hurts when the fist arrives. Somebody shot while throwing drops the bottle at their own feet.
+- **They come around the corner.** Gangsters, police, your crew and you yourself, when you tap somebody, find the way around houses and containers instead of running against the wall.
 - **Down is not dead.** Bullets make people stagger and drop. On the ground they can be robbed, spared or finished. Fists put people to sleep, and they wake up again. Getting an enemy out of the fight pays the same as killing them.
 - **Fists.** Your first punch at a stranger is a shove. What comes back depends on them. They wind up before they swing, so step back or dodge, then hit. A raised guard stops punches but not a kick. Two at most swing at the same time. Bare hands get bare hands back unless you pick a gun yourself.
 - **Guns** need reloading: twelve shots in the pistol, thirty in the SMG, six in the shotgun. The other side reloads too. See [Cover](#cover).
@@ -377,6 +378,7 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/maim.js` | What people do with parts missing: fifteen ways of moving, wounds, headless steps |
 | `src/bones.js` | Small helpers to pose a body by hand |
+| `src/path.js` | The way around houses and containers, for everybody on foot |
 | `src/cover.js` | Cover: where it is, ducking, leaning out, and how the people shooting at you use it |
 | `src/opening.js` | The first three minutes |
 | `src/eye.js` | Focus: slow time, zoom in, pick a body part |

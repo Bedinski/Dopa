@@ -90,9 +90,11 @@ export class Infamy {
   bark() { const w = this.known && this.now; return w ? this.line(INFAMY.cops[w.id]) : null; }
 
   /* ---------- the yellow button ---------- */
+  /** a detective who came to see you goes before the shop you happen to stand at */
+  hail() { const G = this.G, s = G.sim, P = s.player, p = this.D; if (!p || p.dead || p.gone || P.dead || P.car || s.room || s.locked || s.stars || G.jobs.cur || G.hostage.on || dist(p.x, p.z, P.x, P.z) >= 3.2) return null; return { label: 'Talk', sub: 'Detective Sloan', run: () => this.talk().catch((e) => { console.error(e); G.ui.cine(false); G.scene.close(); G.mode('play'); }) }; }
   offer() {
     const G = this.G, s = G.sim, P = s.player, w = this.now; if (P.dead || P.car || s.room || s.locked || G.hostage.on) return null; const near = (p, r) => p && !p.dead && !p.gone && !p.out && !p.fly && dist(p.x, p.z, P.x, P.z) < r;
-    if (near(this.D, 3.2) && !s.stars) return { label: 'Talk', sub: 'Detective Sloan', run: () => this.talk().catch((e) => { console.error(e); G.ui.cine(false); G.scene.close(); G.mode('play'); }) }; if (!w || G.life.mark?.deal) return null;
+    if (!w || G.life.mark?.deal) return null;
     if (w.id === 'hero') {
       if (w.g > 1 && this.known && !this.cop && s.stars > 0 && s.stars < 3 && s.t > this.letT) { const p = s.peds.find((q) => q.role === 'cop' && near(q, 9) && !q.rout); if (p) return { label: 'Explain', sub: 'He knows what you do', run: () => this.explain(p) }; }
       if (w.g > 3 && s.stars > 0 && s.t > this.hidT) { const p = s.peds.find((q) => q.role === 'ped' && near(q, 2.6) && q.kind !== 'beat' && q.kind !== 'thug'); if (p) return { label: 'Hide me', sub: "They'd do anything for you", run: () => this.hideout(p) }; } return null;

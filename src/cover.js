@@ -63,7 +63,7 @@ export function cover(s, P, I, dt) {
   if ((P.lookT = (P.lookT || 0) - dt) <= 0) { P.lookT = 0.12; P.peril = P.car ? null : peril(s, P); if (P.peril && P.w !== 'fists') P.outT = max(P.outT ?? 0, s.t + 1.2); }
   const no = I.mag > 0.25 || I.roll || P.car || P.fly || P.fall || P.upT > 0 || P.host || s.locked || (s.room && !s.live) || s.rageT > 0; if (no) { if (P.cov) leave(P); P.rest = 0; return; } P.rest = (P.rest || 0) + dt;
   const E = P.peril?.gone || P.peril?.dead ? (P.peril = null) : P.peril; let C = P.cov;
-  if (C && (!stands(C.o) || (C.calm > 2.4 && !I.fire))) { leave(P); C = null; } if (!C) { if (!E || P.rest < 0.07 || P.swing > 0) return; C = nook(s, P.x, P.z, E.x, E.z, 2.1, (c) => (taken(s, c, P) ? 9 : 0)); if (!C || taken(s, C, P)) return; P.cov = C; C.from = E; C.calm = 0; s.ev('cover', C); }
+  if (C && (!stands(C.o) || (C.calm > 2.4 && !I.fire) || d2(P.x, P.z, C.x, C.z) > 9)) { leave(P); C = null; } if (!C) { if (!E || P.rest < 0.07 || P.swing > 0) return; C = nook(s, P.x, P.z, E.x, E.z, 2.1, (c) => (taken(s, c, P) ? 9 : 0)); if (!C || taken(s, C, P)) return; P.cov = C; C.from = E; C.calm = 0; s.ev('cover', C); }
   C.calm = E ? 0 : C.calm + dt; if (P.w !== 'fists') P.outT = s.t + 3;
   // they come round: small things you can circle, and along a car you slide. Going round the corner is up to you
   if (E && !C.up && !C.tall && (C.fixT = (C.fixT || 0) - dt) <= 0) { C.fixT = 0.3; const q = nook(s, C.x, C.z, E.x, E.z, 1.5); if (q && q.o === C.o && (C.o.def || q.nx * C.nx + q.nz * C.nz > 0.9)) { C.x = q.x; C.z = q.z; C.nx = q.nx; C.nz = q.nz; } }
@@ -78,7 +78,7 @@ const WIND = 0.5;
 export function duel(s, p, dt, D, R) {
   const P = s.player, face = (k = 8) => { p.h = dampA(p.h, atan2(P.x - p.x, P.z - p.z), k, dt); }, off = () => { p.cov = null; p.tac = null; p.nextT = s.t + rnd.range(0.5, 1.4); }; let C = p.cov; p.low = false;
   if (C && (!stands(C.o) || dist(C.x, C.z, P.x, P.z) < 2.6)) { off(); C = null; if (rnd() < 0.5) round(s, p); }
-  if (p.tac === 'go') { if (!C) { p.tac = null; return false; } p.low = true; p.aim = 0; p.cd = max(p.cd, 0.4); if (s.walkTo(p, C.x, C.z, 5.8, dt) || (p.tacT -= dt) <= 0) { if (dist(p.x, p.z, C.x, C.z) > 1.1) off(); else { p.tac = 'tuck'; p.tacT = rnd.range(0.4, 1.1); C.n = 0; } } return true; }
+  if (p.tac === 'go') { if (!C) { p.tac = null; return false; } p.low = true; p.aim = 0; p.cd = max(p.cd, 0.4); if (s.goTo(p, C.x, C.z, 5.8, dt) || (p.tacT -= dt) <= 0) { if (dist(p.x, p.z, C.x, C.z) > 1.1) off(); else { p.tac = 'tuck'; p.tacT = rnd.range(0.4, 1.1); C.n = 0; } } return true; }
   if (p.tac === 'tuck') {
     hug(p, dt); lean(p, false, dt); face(); p.aim = p.wind = p.burst = 0; p.cd = max(p.cd, 0.3); const d = D || 1, open = (p.x - P.x) / d * C.nx + (p.z - P.z) / d * C.nz < 0.2; if (open || (p.sore > s.t - 0.2 && !p.cov.up)) { off(); if (!settle(s, p, D, R)) round(s, p); return true; }
     if (C.sup > s.t) { C.pin = (C.pin || 0) + dt; if (C.pin < 3.2) return true; off(); if (rnd() < 0.5 || !settle(s, p, D, R)) round(s, p); return true; } if ((p.tacT -= dt) > 0) return true; if (C.n > 1 && (rnd() < 0.3 + (tucked(P) ? 0.25 : 0))) { off(); if (rnd() < 0.55 || !settle(s, p, D, R)) round(s, p); return true; }

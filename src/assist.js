@@ -40,13 +40,13 @@ function walk(G, I) {
   const s = G.sim, P = s.player, E = G.errand, o = E.o, T = o || E, D = dist(P.x, P.z, T.x, T.z); if (I.mag > 0.1 || P.car || P.dead || P.fly || s.locked || o?.gone || o?.dead || s.t - E.t > 9 || (E.kind === 'who' && o.state === 'flee')) { G.errand = null; return; }
   if (E.kind === 'car' ? s.carDist(o, P.x, P.z) < 1.5 : D < (E.kind === 'who' ? 1.9 : 0.6)) { G.errand = null; if (E.kind === 'car') { if (!o.locked && !(o.fuse > 0)) s.enterCar(o); } else if (o) P.h = Math.atan2(o.x - P.x, o.z - P.z); return; }
   if ((E.ct = (E.ct ?? 0.35) - G.dt) <= 0) { const got = Math.hypot(P.x - (E.px ?? 1e9), P.z - (E.pz ?? 1e9)); E.ct = 0.35; if (got < 0.5) { E.side = E.side ? -E.side : 1; E.st = 0.5 + (E.n = (E.n || 0) + 1) * 0.2; if (E.n > 6) { G.errand = null; return; } } E.px = P.x; E.pz = P.z; } E.st = Math.max(0, (E.st || 0) - G.dt);
-  const [gx, gz] = s.room && s.guide ? s.guide(P, T.x, T.z) : [T.x, T.z], a = Math.atan2(gx - P.x, gz - P.z) + (E.st > 0 ? E.side * 1.25 : 0); I.wx = Math.sin(a); I.wz = Math.cos(a); I.mag = D < 1.4 && E.kind === 'ground' ? 0.5 : 1; I.run = D > 4;
+  const [gx, gz] = s.room ? (s.guide ? s.guide(P, T.x, T.z) : [T.x, T.z]) : s.paths.to(P, T.x, T.z), a = Math.atan2(gx - P.x, gz - P.z) + (E.st > 0 ? E.side * 1.25 : 0); I.wx = Math.sin(a); I.wz = Math.cos(a); I.mag = D < 1.4 && E.kind === 'ground' ? 0.5 : 1; I.run = D > 4;
 }
 /** the person you picked stays picked until they drop, get away, or you tap the ground */
 function chase(G, I) {
   const s = G.sim, P = s.player, h = G.hunt; P.hunt = null; if (!h) return null; const D = dist(P.x, P.z, h.x, h.z), arm = P.w !== 'fists', reach = arm ? s.reach * 0.8 : 14, see = s.inView(h.x, h.z, 2) && s.los(P.x, P.z, h.x, h.z);
   if (h.dead || h.gone || h === P.car || P.dead || (s.room && !s.live) || s.locked) { G.hunt = null; return null; } if (see && D < reach) G.huntT = s.t; else if (s.t - G.huntT > 2.5) { G.hunt = null; return null; } P.hunt = h; const close = arm ? 9 : 1.7;
-  if (!P.car && I.mag < 0.1 && (D > close || !see) && !I.hold && !P.cov && !(arm && P.peril)) { I.wx = (h.x - P.x) / (D || 1); I.wz = (h.z - P.z) / (D || 1); I.mag = 1; I.run = true; } return see ? h : null;
+  if (!P.car && I.mag < 0.1 && (D > close || !see) && !I.hold && !P.cov && !(arm && P.peril)) { const [gx, gz] = s.room ? (s.guide ? s.guide(P, h.x, h.z) : [h.x, h.z]) : s.paths.to(P, h.x, h.z), L = dist(P.x, P.z, gx, gz) || 1; I.wx = (gx - P.x) / L; I.wz = (gz - P.z) / L; I.mag = 1; I.run = true; } return see ? h : null;
 }
 
 /** from behind cover one tap is one go: out, shoot, and down again when the magazine is empty, when it hurts, or when it takes too long */
