@@ -119,7 +119,7 @@ export class Jobs {
     const J = this.cur; if (!J) return; J.dt = dt; J.t += dt; if (J.time != null) { J.time -= dt; this.G.ui.timer(Math.max(0, J.time)); if (J.time <= 0) J.failed = 'Out of time.'; const s = Math.ceil(J.time); if (s < 6 && s !== J.ls) { J.ls = s; this.G.audio.tick(); } }
     for (const g of J.guards) if (g.fn()) J.failed = g.why; if (J.failed) return this.fail(J.failed); const r = J.gen.next(); if (J.failed) return this.fail(J.failed); if (r.done) this.done(J);
   }
-  drop() { const J = this.cur; this.cur = null; this.G.temp = null; J.clean(false); this.G.sim.locked = false; this.G.sim.maxStar = 5; return J; }
+  drop() { const J = this.cur; if (J.kind === 'first' && !J.failed) this.G.save.seen.first = 1; this.cur = null; this.G.temp = null; J.clean(false); this.G.sim.locked = false; this.G.sim.maxStar = 5; return J; }
   fail(why) { if (!this.cur) return; const J = this.drop(); this.G.failed(J, why); }
   done(J) { this.cur = null; this.G.temp = null; J.clean(true); this.G.sim.locked = false; this.G.sim.maxStar = 5; this.G.passed(J); }
 }

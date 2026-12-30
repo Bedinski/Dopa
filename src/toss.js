@@ -1,5 +1,5 @@
 // Throwables: press and hold a spot, let go, and it lands there. A grenade goes off after a beat, a molotov leaves a burning
-// puddle. Your own never hurt you or the dog.
+// puddle. Your own never hurt you or the dog. What they throw at you does.
 import { clamp, dist, d2, rnd } from './util.js';
 import { under } from './assist.js';
 import { pickupMesh, vis } from './fx.js';
@@ -11,7 +11,7 @@ export const TOSS = {
   nade: { name: 'Grenades', one: 'Grenade', R: 5.6, dmg: 150, max: 9, price: 180, sub: 'Three. Press and hold a spot, then let go' },
   fire: { name: 'Molotovs', one: 'Molotov', R: 3.2, dmg: 12, max: 9, price: 120, sub: 'Three. They keep burning for a while' },
 };
-const REACH = 22, YELL = ['Grenade!', 'Oh, fuck!', 'Move! Move!', 'Get down!'];
+const REACH = 22, YELL = ['Grenade!', 'Oh, fuck!', 'Move! Move!', 'Get down!'], BURN = ['Burn, motherfucker!', 'Smoke him out!', 'Hot one coming!'], FRAG = ['Frag out!', 'Catch, asshole!', 'Come out, come out!'];
 
 export class Toss {
   constructor(G) { this.G = G; this.air = []; this.fires = []; this.show = null; }
@@ -41,6 +41,11 @@ export class Toss {
     if (!P.car) { P.h = Math.atan2(T.x - P.x, T.z - P.z); P.swing = 0.3; P.actor.play('punchR', { force: true, speed: 2.2, fade: 0.05 }); }
     this.air.push({ k, m, x0: F.x, z0: F.z, y0: (F.y || 0) + (P.car ? 1.4 : 1.9), x: T.x, z: T.z, y: groundY(T.x, T.z) + 0.12, t: 0, T: 0.3 + d * 0.026, up: 1.1 + d * 0.11 });
   }
+  /** one of them throws something at x, z. You see the ring before it lands */
+  lob(p, k, x, z) {
+    const G = this.G, s = G.sim, d = dist(p.x, p.z, x, z), m = pickupMesh(k); m.scale.setScalar(1.1); s.scene.add(m); G.audio.swish(); p.h = Math.atan2(x - p.x, z - p.z); p.actor.play('punchR', { force: true, speed: 1.7, fade: 0.08 });
+    this.air.push({ k, m, by: p, x0: p.x, z0: p.z, y0: (p.y || 0) + 1.9, x, z, y: groundY(x, z) + 0.12, t: 0, T: 0.95 + d * 0.022, up: 1.6 + d * 0.1 }); G.ui.say(p, k === 'fire' ? rnd.pick(BURN) : rnd.pick(FRAG), 1.6); G.buzz(24);
+  }
   /** everybody with a brain runs the other way, about half the time */
   scatter(x, z, R) {
     const s = this.G.sim; let said = 0; for (const p of s.peds) { if (p.dead || p.role === 'crew' || p.role === 'npc' || d2(p.x, p.z, x, z) > R * R) continue; if (p.role === 'ped') { if (p.state !== 'flee') { p.state = 'flee'; p.t = 6; p.fx = x; p.fz = z; p.pin = false; p.doing = null; p.deal = null; } } else if (!p.boss && rnd() < 0.5) { p.duck = s.t + 0.9; p.fx = x; p.fz = z; if (!said++) this.G.ui.say(p, rnd.pick(YELL), 1.2); } }
@@ -50,13 +55,13 @@ export class Toss {
     for (let i = this.air.length - 1; i >= 0; i--) {
       const o = this.air[i]; o.t += dt; const q = o.t / o.T; if (q < 1) { o.m.position.set(o.x0 + (o.x - o.x0) * q, o.y0 + (o.y - o.y0) * q + 4 * o.up * q * (1 - q), o.z0 + (o.z - o.z0) * q); o.m.rotation.set(o.t * 9, 0, o.t * 6); if (o.k === 'fire') fx.flames(o, o.m.position.x, o.m.position.y + 0.1, o.m.position.z, 0.75, dt, 16, 0, (o.x - o.x0) / o.T * 0.6, (o.z - o.z0) / o.T * 0.6); continue; }
       if (ware(o.k)) { this.air.splice(i, 1); o.m.removeFromParent(); G.drugs.burst(o.k, o.x, o.z); continue; }
-      if (o.k === 'fire') { this.air.splice(i, 1); o.m.removeFromParent(); this.burn(o.x, o.z); continue; }
-      if (!o.down) { o.down = true; o.m.position.set(o.x, o.y, o.z); G.audio.clank(o.x, o.z, 0.4); s.bombs.push({ x: o.x, z: o.z, t: 0.6, R: TOSS.nade.R, d: TOSS.nade.dmg, by: P }); this.scatter(o.x, o.z, TOSS.nade.R + 1.5); } if (o.t > o.T + 0.6) { this.air.splice(i, 1); o.m.removeFromParent(); }
+      if (o.k === 'fire') { this.air.splice(i, 1); o.m.removeFromParent(); this.burn(o.x, o.z, o.by); continue; }
+      if (!o.down) { o.down = true; o.m.position.set(o.x, o.y, o.z); G.audio.clank(o.x, o.z, 0.4); s.bombs.push({ x: o.x, z: o.z, t: o.by ? 1 : 0.6, T: o.by ? 1 : 0.6, R: o.by ? 4.6 : TOSS.nade.R, d: o.by ? 75 : TOSS.nade.dmg, by: o.by || P }); this.scatter(o.x, o.z, TOSS.nade.R + 1.5); } if (o.t > o.T + (o.by ? 1 : 0.6)) { this.air.splice(i, 1); o.m.removeFromParent(); }
     }
     for (let i = this.fires.length - 1; i >= 0; i--) {
       const f = this.fires[i]; f.t -= dt; if (f.t <= 0) { this.fires.splice(i, 1); continue; } const R = f.R * clamp(f.t, 0.3, 1);
       fx.flames(f, f.x, f.y, f.z, 1.5 + R * 0.28, dt, 4 + R * 5.2, R * 0.9); if ((f.sm = (f.sm || 0) + dt * 2.2) > 1) { f.sm = 0; fx.fume(f.x + vis.range(-1, 1), f.y + 1.6, f.z + vis.range(-1, 1), 1.1, 3.8, 2.2, 0.42, 0.95, 0, 2.6, 0); }
-      if ((f.n -= dt) > 0) continue; f.n = 0.25; for (const p of s.peds) if (!p.dead && p.role !== 'crew' && p.role !== 'npc' && d2(p.x, p.z, f.x, f.z) < (R + 0.3) * (R + 0.3)) p.burn = s.t + 2.2;
+      if ((f.n -= dt) > 0) continue; f.n = 0.25; if (f.by && !P.dead && !P.car && !P.fly && d2(P.x, P.z, f.x, f.z) < (R + 0.2) ** 2) s.hurtPed(P, 5, f.by); for (const p of s.peds) if (!p.dead && p.role !== 'crew' && p.role !== 'npc' && d2(p.x, p.z, f.x, f.z) < (R + 0.3) * (R + 0.3)) p.burn = s.t + 2.2;
       for (const c of s.cars) if (!c.dead && c !== P.car && s.carDist(c, f.x, f.z) < R) s.hurtCar(c, 9 * (1 + (s.buff?.boom || 0)), P);
     }
     // once lit, people carry it with them
@@ -67,5 +72,5 @@ export class Toss {
   }
   /** a small fire that does not last */
   ember(x, z) { this.fires.push({ x, z, y: groundY(x, z), R: 1.5, t: 2.6, n: 0 }); if (this.fires.length > 5) this.fires.shift(); this.G.audio.whoosh(); }
-  burn(x, z) { const G = this.G, s = G.sim, y = groundY(x, z); G.audio.glass(x, z); G.audio.whoosh(); s.fx.scorch(x, z, y, 6); s.fx.splashFire(x, y, z, 4.6); G.gfx.flash(x, y + 1.4, z, 0xff8030, 260, 0.5); this.fires.push({ x, z, y, R: TOSS.fire.R * (1 + (s.buff?.boom || 0) * 0.4), t: 6, n: 0 }); if (this.fires.length > 5) this.fires.shift(); this.scatter(x, z, 6); s.panic(x, z, 22); }
+  burn(x, z, by) { const G = this.G, s = G.sim, y = groundY(x, z); G.audio.glass(x, z); G.audio.whoosh(); s.fx.scorch(x, z, y, 6); s.fx.splashFire(x, y, z, 4.6); G.gfx.flash(x, y + 1.4, z, 0xff8030, 260, 0.5); this.fires.push({ x, z, y, R: TOSS.fire.R * (1 + (s.buff?.boom || 0) * 0.4), t: 6, n: 0, by }); if (this.fires.length > 5) this.fires.shift(); this.scatter(x, z, 6); s.panic(x, z, 22); }
 }

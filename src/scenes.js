@@ -11,7 +11,7 @@ const A = (t, fx, reply, mood = 'smirk', mine = 'smirk') => ({ t, tag: fx?.tag, 
    The story, so that every line agrees with it: your cousin Rae drove for Lou. The Baron owns the police, the docks and every shop's
    protection money. His bookkeeper wanted out, Rae was going to drive her, and the Baron had Rae's brakes cut. Nobody told you. */
 export const BRIEF = {
-  noodles: { in: [["So you're the cousin. You have Rae's face when you're hungry.", 'tired', 'cross'], ["Three boxes, three addresses. The soup is real. What's under the soup isn't your business.", 'cold']],
+  noodles: { in: [["So you're the cousin. You have Rae's face when you're hungry.", 'tired', 'cross'], ["Teo called me before he met you. He sounded happy. That was the last time.", 'sad', 'cross', 'first'], ["Three boxes, three addresses. The soup is real. What's under the soup isn't your business.", 'cold']],
     ask: [A("Where's Rae?", fam('lou'), "Do this right and we'll talk about Rae. Not before.", 'sad', 'worry'), A("I'd want extra for not asking.", cut(50), "Fifty more. And now you've stopped asking.", 'tired'), A("I won't drop anything.", rep(2), 'Rae never did either. Go on.', 'smirk', 'cold')], out: ["Red Pico, out front. They're waiting, and they aren't patient people.", 'flat'] },
   borrowed: { in: [["You're the new driver! Lou does soup. I do cars. You'll have more fun with me.", 'laugh', 'up'], ["There's a yellow Vantage parked on Ocean Strip. It belongs to the Baron's surgeon, and I have a buyer for tonight.", 'smirk']],
     ask: [A("Who's the Baron?", fam('vin'), "He owns this city. The cops, the docks, everybody's rent. So let's start with his doctor's car.", 'smirk', 'think'), A('Pay me something up front.', cut(100), 'A hundred now. The rest depends on how it looks when I get it.', 'worry', 'cold'), A('Give me ten minutes.', rep(3), "That's what Rae used to say. Go, go!", 'warm')], out: ['It has a tracker, so the cops will be on you fast. Lose them before you come here. And watch the paint.', 'worry'] },
@@ -30,17 +30,19 @@ export const BRIEF = {
 };
 /** run one briefing. The answer sticks, so a retry goes straight back to work */
 export async function brief(G, J, npc) {
-  const B = BRIEF[J.def.id], W = J.who, D = await G.talkTo({ who: W.id, name: W.name, c: W.c, npc, place: W.id === 'vin' ? 'chop' : null }); D.J = J; for (const [t, mood, pose] of B.in) await D.say('you', t, { mood, pose, keep: true }); await D.ask(B.ask); await D.say('you', B.out[0], { mood: B.out[1] }); await D.end();
+  const B = BRIEF[J.def.id], W = J.who, D = await G.talkTo({ who: W.id, name: W.name, c: W.c, npc, place: W.id === 'vin' ? 'chop' : null }); D.J = J; for (const [t, mood, pose, key] of B.in) if (!key || G.save.seen[key]) await D.say('you', t, { mood, pose, keep: true }); await D.ask(B.ask); await D.say('you', B.out[0], { mood: B.out[1] }); await D.end();
 }
 /** nothing on the job board, just a chat */
 export async function idle(G, W, npc, line) { const D = await G.talkTo({ who: W.id, name: W.name, c: W.c, npc, place: W.id === 'vin' ? 'chop' : null }); await D.say('you', line, { mood: { lou: 'tired', vin: 'laugh', dice: 'smirk' }[W.id], pose: { lou: 'cross', vin: 'up', dice: 'stand' }[W.id] }); await D.end(); }
 
 /* ---------- the story's big moments ---------- */
-export async function intro(G) {
-  const D = await G.talkTo({ who: 'lou', name: 'Lou', c: '#ff8f6b', room: null, me: true }); D.ui.film(true); const S = G.scene, P = G.sim.player;
-  if (D.live) { S.picture('sky', { x: P.x + 46, z: P.z + 46, up: 34, tilt: -3.4, h: -2.356, sharp: true, k: 1.05 }); S.picture('you', { room: 'noodle', x: G.rooms.noodle.x + 0.4, z: G.rooms.noodle.z + 0.6, h: -2.0, tilt: -0.2 }); }
-  D.ui.title('Dopa City'); await D.say('me', 'My cousin Rae moved here two years ago. She sent money home every month.', { mood: 'cold', shot: D.live ? 'low' : null, pic: 'sky' }); await D.say('me', 'Six weeks ago the money stopped. Then the calls did.', { mood: 'sad', shot: 'close' }); await D.say('me', 'So I took the night bus. All I have is the number of the place she worked.', { mood: 'cold', shot: 'mid', pose: 'cross' });
-  S.light('noodle'); await D.say('you', "You're the cousin. I'm Lou. Rae drove for me.", { mood: 'tired', shot: 'mid', pose: 'cross' }); await D.say('you', "Come to the noodle bar. I have work, and you'll need money here.", { mood: 'cold', shot: 'close' }); D.ui.film(false); await D.end();
+/** the first minute: Rae's friend Teo, a bag, and somebody else's car coming down the road */
+export async function meet(G, npc) {
+  const D = await G.talkTo({ who: 'teo', name: 'Teo', c: '#9fc3d8', npc, me: true }), S = G.scene, P = G.sim.player; D.ui.film(true); if (D.live) S.picture('sky', { x: P.x + 40, z: P.z - 30, up: 30, tilt: -2.6, h: -2.3, sharp: true, k: 1.05 });
+  D.ui.title('Dopa City'); await D.say('me', 'My cousin Rae drove for people in this city. Six weeks ago she stopped calling.', { mood: 'cold', shot: D.live ? 'low' : null, pic: 'sky' }); D.ui.film(false);
+  await D.say('you', "You've got her eyes. I'm Teo. I load the trucks here. Rae drove them.", { mood: 'worry', shot: 'mid' }); await D.say('you', "This is her bag. She said, if anybody ever comes asking, it's theirs.", { mood: 'sad', shot: 'close' });
+  await D.ask([A('Where is she?', null, "I don't know. The people who do know won't say it out loud.", 'sad', 'worry'), A("What's in it?", null, "Her phone. And my gun, because I don't like how today feels.", 'worry', 'think'), A("Why are you shaking?", null, "You're the second one to ask about her this week. The first one had a badge.", 'scared', 'cold')], { mood: 'worry' });
+  await D.say('you', 'Go see Lou at the noodle bar. She knows... Shit. Whose car is that?', { mood: 'scared', shot: 'tight', pose: 'up' }); await D.end();
 }
 /** the Baron, on his knees. Resolves to 'kill' or 'deal' */
 export async function mercy(G, npc) {

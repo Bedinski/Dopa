@@ -20,7 +20,7 @@ export default {
   },
   async 'a line that mentions the weather, the hour or the Baron asks for it first'(t) {
     const { L } = await all(t), bad = [], rule = (re, tags, skip) => { for (const q of L) if (re.test(q.t) && !(skip && skip.test(q.p)) && !tags.some((k) => q.on.includes(k))) bad.push(`${q.p}: ${q.t}`); };
-    const later = /^(CHATS|ROWS)\..*\.[1-9]$/, dawn = /^BLACK|^(CHATS|ROWS)\..*\.[1-9]$/; rule(/\b(rain|raining|umbrella|pouring)\b/i, ['rain'], later); rule(/\b(morning|breakfast)\b/i, ['morning'], dawn); rule(/\btonight\b/i, ['night', 'evening', 'late', 'rain', 'dry'], later); rule(/\bBaron\b/, ['baron', 'gone', 'truth', '!truth'], /^(CALLS|REGARD|CHATS\..*\.[1-9]$)/); rule(/\b(sunscreen|sunshine|sun)\b/i, ['day', 'rain'], /^(CHATS|SCORE)/); rule(/\bRae\b/, ['truth', '!truth', 'baron'], /^(REGARD|CHATS\..*\.[1-9]$)/);
+    const later = /^(CHATS|ROWS)\..*\.[1-9]$/, dawn = /^BLACK|^(CHATS|ROWS)\..*\.[1-9]$/; rule(/\b(rain|raining|umbrella|pouring)\b/i, ['rain'], later); rule(/\b(morning|breakfast)\b/i, ['morning'], dawn); rule(/\btonight\b/i, ['night', 'evening', 'late', 'rain', 'dry'], later); rule(/\bBaron\b/, ['baron', 'gone', 'truth', '!truth'], /^(CALLS|REGARD|CHATS\..*\.[1-9]$)/); rule(/\b(sunscreen|sunshine|sun)\b/i, ['day', 'rain'], /^(CHATS|SCORE)/); rule(/\bRae\b/, ['truth', '!truth', 'baron'], /^(REGARD|CALLS\.rae|CHATS\..*\.[1-9]$)/);
     t.eq(bad, [], 'all of them do');
   },
   async 'every list always has something to say'(t) {

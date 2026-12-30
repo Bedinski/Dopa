@@ -4,6 +4,10 @@ An isometric open-world crime game for phones and computers. Plain ES modules an
 
 **The loop:** cause trouble, earn dirty cash, and let your wanted stars multiply every payout. Then lose the police and bank it. Get busted and the dirty cash is gone (half of it once you are a Shot Caller); get killed and you drop a quarter. Failing a job never costs cash. Banked money buys guns, upgrades and four businesses. Finish the eight story jobs and own every business to take the city. After the story, the arrow leads to the next business you can afford, or to a job that helps pay for it.
 
+**The first three minutes** are an ambush: a man on the quay hands you your cousin's bag, two cars full of gunmen want it back, and you learn cover, shooting, stealing a car and losing the police because you have to.
+
+**Gunfights** are about cover. Let go of the stick next to a parked car, a planter or the corner of a house and you duck behind it. Tap somebody to lean out and shoot, and go back down to reload. They do the same: they run for cover, wait for you to show yourself, come around the side, and throw something if you never move. See [Cover](#cover).
+
 **Growing into it**
 
 - **Respect** has six ranks, Nobody to Kingpin. Each one unlocks something on your phone: a car to the kerb, a lift to the job, a crew, a police captain on the payroll. Strangers and contacts talk to you differently.
@@ -74,8 +78,9 @@ One thumb is enough. The street itself is the button.
 
 | Touch | On foot | Driving |
 |---|---|---|
-| Hold and drag anywhere | Move. You shoot back, take cover rolls when it goes badly and pick the right gun by yourself | Point where you want to go. Sharp turns drift by themselves |
-| Tap an enemy | Shoot that one until they drop | |
+| Hold and drag anywhere | Move. You pick the right gun by yourself and roll away when it goes badly | Point where you want to go. Sharp turns drift by themselves |
+| Let go next to a car, a planter or a corner | Take cover while somebody is shooting at you. Moving leaves it | |
+| Tap an enemy | Shoot that one until they drop. From cover: lean out, shoot, back down | |
 | Tap a stranger | Walk up to them. Tap again to threaten them: your gun points first, and shoots if you keep at it | |
 | Tap a car | Run over and get in, even if somebody is driving it | |
 | Tap the ground | Run there | |
@@ -269,6 +274,18 @@ When somebody wants you dead and you hold a loaded gun, a blue Focus button appe
 
 It costs you the rest of the street. The map, your health, the markers and most of the sound are gone, everything around the target turns dark, you stand still, and anybody you are not looking at hurts you half as much again. The bar lasts about five seconds, shots and pain drain it, and it fills slowly by itself or a little with every head.
 
+## Cover
+
+`src/cover.js` finds the places. For every solid thing nearby (parked cars, planters, dumpsters, cabinets, crates, walls) it works out which side is hidden from the person shooting at you, so there is nothing to place by hand and it works on every street. A search takes about a hundredth of a millisecond.
+
+- **Down**, bullets from the front stop at whatever you are behind. From the side they do not. Cars take the hits, and a car that takes too many burns.
+- **Up**, you can shoot and be shot. Somebody who has only just come up is harder to hit.
+- **In the open** three people shoot at you at once instead of two, sooner and straighter. Running helps.
+- **They** run bent over from one thing to the next, duck when bullets hit what they are behind, change places, and send somebody around the side. Shotguns walk straight at you. Sit still for six seconds and one of them throws a grenade or a bottle: a red ring shows where it lands.
+- You get your breath back sooner behind something.
+
+`src/opening.js` is the ambush that teaches all of it.
+
 ## Violence is a decision
 
 Fights are slower than they look in most shooters of this kind, and nobody has to die in them.
@@ -276,7 +293,7 @@ Fights are slower than they look in most shooters of this kind, and nobody has t
 - **Point first.** Your gun stays away until you use it. The first press on a stranger only points it at them, and that is an event of its own: hands up, a chase, a phone call, or a gun pointed back. Then you choose: threaten, rob, kneecap, let go, or press again to shoot. Enemies get shot straight away, and automatic aim never picks a stranger.
 - **Down is not dead.** Bullets make people stagger and drop. On the ground they can be robbed, spared or finished. Fists put people to sleep, and they wake up again. Getting an enemy out of the fight pays the same as killing them.
 - **Fists.** Your first punch at a stranger is a shove. What comes back depends on them. They wind up before they swing, so step back or dodge, then hit. A raised guard stops punches but not a kick. Two at most swing at the same time. Bare hands get bare hands back unless you pick a gun yourself.
-- **Guns** need reloading: twelve shots in the pistol, thirty in the SMG, six in the shotgun. The other side reloads too, looks for cover and comes around the side.
+- **Guns** need reloading: twelve shots in the pistol, thirty in the SMG, six in the shotgun. The other side reloads too. See [Cover](#cover).
 - **Friends and heroes** step in, two at most. Now and then a bystander with a gun decides that they have seen enough.
 - **Witnesses** have to finish the call. You have five and a half seconds to talk them out of it, or be gone. A cop who sees it needs no phone, and by the third person you shoot in a row nobody does: a dozen is worth three stars. Bad driving is only bad driving.
 - **Police on foot come in waves.** Whoever goes down holds up the next car, so there is a moment to reload, talk or run.
@@ -359,9 +376,11 @@ Shots that take nothing off still leave a wound: belly, shoulder, thigh or throa
 | `src/gore.js` | Blood, severed limbs, gibs, footprints |
 | `src/maim.js` | What people do with parts missing: fifteen ways of moving, wounds, headless steps |
 | `src/bones.js` | Small helpers to pose a body by hand |
+| `src/cover.js` | Cover: where it is, ducking, leaning out, and how the people shooting at you use it |
+| `src/opening.js` | The first three minutes |
 | `src/eye.js` | Focus: slow time, zoom in, pick a body part |
 | `src/pc.js` | Keyboard, mouse, menus without a finger, interface size on big screens |
-| `src/assist.js` | Simple controls: what a tap means, automatic shooting, dodging, drifting and gun choice |
+| `src/assist.js` | Simple controls: what a tap means, dodging, drifting and gun choice |
 | `src/pace.js` | How many pictures a second are worth drawing, and the battery saver |
 | `src/life.js`, `src/talk.js`, `src/moment.js` | Street people: who they are, what they do and say, robbing and threatening. What is true right now, so a line fits |
 | `src/people.js` | People on the street: who wears what, putting them together, moving them |
@@ -405,7 +424,8 @@ The game notices a mouse or a keyboard by itself. Touch a touchscreen and the th
 |---|---|---|
 | W A S D or arrows | Move. Two keys together follow the street | Gas, brake and reverse, steer |
 | Mouse | Aim. What is under the pointer is what you hit | Aim out of the window |
-| Left click | Hit or shoot, hold to keep firing. On a stranger the first click only points | The same |
+| Stand still next to a car or a corner | Take cover while somebody is shooting at you | |
+| Left click | Hit or shoot, hold to keep firing. From cover you lean out for it. On a stranger the first click only points | The same |
 | Right click | Focus: slow time and pick a body part | |
 | Wheel, 1 to 5 | Change gun | The same |
 | Shift | Sprint | Boost |

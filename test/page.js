@@ -36,6 +36,10 @@ const T = window.T = {
   civ(o = {}) { return T.man({ role: 'ped', mood: 'friendly', d: 1.6, ...o }); },
   foe(o = {}) { return T.man({ role: 'gang', outfit: 'hoodie', look: { ...LOOKS.gang }, alert: true, mark: true, grp: 'test', w: 'pistol', hp: 45, ...o }); },
   cop(o = {}) { return T.man({ role: 'cop', outfit: 'cop', look: 'cop', w: 'pistol', hp: 55, ...o }); },
+  /** pick somebody to shoot or punch, as a tap on them does */
+  aim(p) { G.hunt = p; G.huntT = s.t; return p; },
+  /** a real tap on them, through the screen */
+  tap(p) { const c = G.gfx.camera, v = c.position.clone().set(p.x, (p.y || 0) + 0.95, p.z); c.updateMatrixWorld(); v.project(c); if (Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.98) return false; G.input.tap = { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; return true; },
   /** land one hit on somebody, the way a weapon would */
   hit(p, kind, d, o = {}) { const a = Math.atan2(p.x - P.x, p.z - P.z); p.last = { t: s.t, kind, dx: Math.sin(a), dz: Math.cos(a), ...o }; s.gore.hit(p.x, 1.3, p.z, Math.sin(a), Math.cos(a)); s.hurtPed(p, d, P); },
   cut: (p) => Object.keys(p.actor.cut),

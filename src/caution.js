@@ -23,6 +23,8 @@ export function aimed(G, p) {
 export function caution(G, I) {
   const s = G.sim, P = s.player, C = (G.trig ||= { on: false, ok: false, t: 0, o: null }), live = P.w !== 'fists' && P.w !== 'launcher' && !P.car && !P.dead && !P.host && !(s.rageT > 0) && !s.locked;
   { const o = P.point; if (o && (!live || !stranger(s, o) || o.gone || o.out || (o.lame && !P.pointL) || dist(o.x, o.z, P.x, P.z) > 17 || s.t > P.pointT)) P.point = null; else if (o?.state === 'held') { P.prey = o; P.preyT = Math.max(P.preyT || 0, 0.4); P.outT = Math.max(P.outT || 0, s.t + 1); } }
+  // with somebody's gun on you the button is about them, never about whoever happens to stand closer
+  const E = I.auto && !P.hunt && P.peril; if (live && I.fire && E && !stranger(s, E)) { P.point = null; if (P.prey && stranger(s, P.prey)) { P.prey = null; P.preyT = 0; } C.on = C.ok = true; if (!s.aimAssist(I.aimAng, 3.2, s.reach, false)) I.fire = I.aim = false; return; }
   if (!live || !I.fire) { C.on = C.ok = false; return; } const edge = !C.on; C.on = true; if (P.hunt ? !stranger(s, P.hunt) : !P.point && s.aimAssist(I.aimAng, I.auto ? 3.2 : I.cone ?? 0.3, s.reach, false)) { C.ok = true; return; }
   const o = facing(s, I); if (edge) { C.ok = s.out && (!o || o === P.point); C.o = o; C.t = 0; } else if (o && o !== C.o) { C.ok = false; C.o = o; C.t = 0; } if (o) { if (P.point !== o) { P.point = o; P.pointL = o.lame; P.prey = o; P.preyT = 1; G.audio.click(); G.buzz(12); aimed(G, o); G.tip('point', 'Your gun is on them. Pick what happens, or press again to shoot.', 6); } P.pointT = s.t + 9; }
   C.t += G.dt || 0.016; if (C.t > (s.t - (P.firedT ?? -99) < 4 ? 0.35 : 0.55)) C.ok = true; if (C.ok) return; I.fire = I.aim = false; P.outT = s.t + 6; P.aimT = Math.max(P.aimT || 0, 0.3);

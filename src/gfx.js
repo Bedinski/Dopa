@@ -10,12 +10,12 @@ const px = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Arra
 // Uniforms every patched material shares. Updating one value here updates the whole city.
 export const U = {
   uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uCity: { value: px(0, 0, 0) }, uNoise: { value: px(128, 128, 128) }, uGrime: { value: px(0, 0, 128) },
-  uFocusS: { value: new THREE.Vector2() }, uFocusD: { value: 1 }, uCut: { value: 0 }, uResY: { value: 1 }, uCloud: { value: 0.3 }, uLit: { value: 0.5 },
+  uFocusS: { value: new THREE.Vector2() }, uFocusD: { value: 1 }, uCut: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 1, 0) }, uResY: { value: 1 }, uCloud: { value: 0.3 }, uLit: { value: 0.5 },
 };
 
 const FRAG_HEAD = /* glsl */`
 varying vec3 vWPos; varying float vVDepth;
-uniform float uNight, uWet, uTime, uFocusD, uCut, uResY, uCloud, uLit; uniform vec2 uFocusS; uniform sampler2D uCity, uNoise, uGrime;
+uniform float uNight, uWet, uTime, uFocusD, uCut, uResY, uCloud, uLit; uniform vec4 uWin; uniform vec2 uFocusS; uniform sampler2D uCity, uNoise, uGrime;
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 vec4 cityMap(vec2 xz){ return texture2D(uCity, xz/${WORLD.toFixed(1)}+.5); }
@@ -23,6 +23,7 @@ vec3 cityLight(vec2 xz){ vec3 c=cityMap(xz).rgb; return c*c*${LAMP.toFixed(1)}; 
 float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
 `;
 const CUT = /* glsl */`
+  if(uWin.w>.01 && vVDepth<uWin.z-2.2 && vWPos.y>1.3){ vec2 wd=(gl_FragCoord.xy-uWin.xy)/uResY; wd.y*=.8; if(smoothstep(.65,1.,length(wd)/(.17*uWin.w))<ign(gl_FragCoord.xy)+.001) discard; }
   if(uCut>.01 && vVDepth<uFocusD-2.2 && vWPos.y>1.3){
     vec2 cd=(gl_FragCoord.xy-uFocusS)/uResY; cd.y*=.8; float cr=length(cd);
     if(smoothstep(.7,1.,cr/(.3*uCut))<ign(gl_FragCoord.xy)+.001) discard;
@@ -66,16 +67,16 @@ export function patch(mat, o = {}) {
 const C = (h) => new THREE.Color(h);
 // hour, sun colour, sun power, elevation, sky, ground, hemi power, env power, exposure, grade tint, night
 const KEYS = [
-  [0, C(0x9cb0d8), 0.5, 0.95, C(0x4a5870), C(0x36353a), 1.35, 0.4, 1.5, C(0xf2f0f4), 1],
-  [4.8, C(0x9cb0d8), 0.5, 0.9, C(0x4a5870), C(0x36353a), 1.35, 0.4, 1.5, C(0xf2f0f4), 1],
+  [0, C(0xa4b8e4), 1.8, 0.95, C(0x64769a), C(0x46444a), 2.1, 0.55, 1.6, C(0xf2f0f4), 1],
+  [4.8, C(0xa4b8e4), 1.8, 0.9, C(0x64769a), C(0x46444a), 2.1, 0.55, 1.6, C(0xf2f0f4), 1],
   [6.2, C(0xffa56e), 2.2, 0.36, C(0x7e92bc), C(0x4e443e), 0.6, 0.42, 1.2, C(0xffeadc), 0.5],
   [8, C(0xffd9ac), 5, 0.62, C(0x9dbbe2), C(0x8a7c68), 0.66, 0.5, 1.16, C(0xfff8ee), 0],
   [13, C(0xfff0da), 6.6, 1.0, C(0xa4c2ea), C(0x968a74), 0.66, 0.5, 1.04, C(0xffffff), 0],
   [16.5, C(0xffd298), 6.4, 0.66, C(0x9cb8e2), C(0x907c62), 0.66, 0.5, 1.1, C(0xfff8ec), 0],
   [18.4, C(0xffa05c), 5.2, 0.38, C(0x8a9ecc), C(0x745844), 0.66, 0.46, 1.14, C(0xffeede), 0.2],
   [19.6, C(0xff6e48), 1.8, 0.32, C(0x5e6ea2), C(0x40363c), 1.0, 0.44, 1.3, C(0xf8e8e4), 0.7],
-  [20.8, C(0x96a8d8), 0.5, 0.8, C(0x4c5a78), C(0x36353a), 1.3, 0.4, 1.48, C(0xf0eef6), 1],
-  [24, C(0x9cb0d8), 0.5, 0.95, C(0x4a5870), C(0x36353a), 1.35, 0.4, 1.5, C(0xf2f0f4), 1],
+  [20.8, C(0xa0b2e2), 1.6, 0.8, C(0x64769c), C(0x46444a), 2.0, 0.55, 1.58, C(0xf0eef6), 1],
+  [24, C(0xa4b8e4), 1.8, 0.95, C(0x64769a), C(0x46444a), 2.1, 0.55, 1.6, C(0xf2f0f4), 1],
 ];
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -238,7 +239,7 @@ export class Gfx {
 
   /** advance clock + weather, and place the shadow camera around the focus point */
   update(dt, focus) {
-    this.hour = (this.hour + dt * 24 / this.dayLength) % 24; U.uTime.value += dt;
+    this.hour = (this.hour + dt * 24 / this.dayLength * (this.hour > 21 || this.hour < 5 ? 1.7 : 1)) % 24; U.uTime.value += dt;
     let i = 0; while (KEYS[i + 1][0] < this.hour) i++;
     const a = KEYS[i], b = KEYS[i + 1], t = (this.hour - a[0]) / (b[0] - a[0]);
     this.rainTimer -= dt; if (this.rainTimer < 0) { this.rainTarget = this.rainTarget ? 0 : 1; this.rainTimer = this.rainTarget ? 70 + Math.random() * 60 : 170 + Math.random() * 160; }

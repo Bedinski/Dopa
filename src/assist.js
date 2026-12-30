@@ -7,7 +7,7 @@ import { dist, view, wrapA } from './util.js';
 export const simple = (G) => G.save.set.ctl !== 'full';
 /** plain-language help for people playing with the simple controls */
 export const TIPS = {
-  gun: 'You shoot back by yourself. Keep moving, and tap somebody to pick your target.', fists: 'Watch the arm. Step back when it swings, then hit.', car: 'Point the stick where you want to go. Hold BOOST to go faster.', drift: 'Turn hard and the car drifts by itself. Drifts and near misses refill BOOST.', duck: 'Containers stop bullets. Keep moving.', rage: 'Tap RAMPAGE for seven seconds of mayhem.',
+  gun: 'Tap somebody to shoot at them. Let go of the stick next to a car or a corner to take cover.', fists: 'Watch the arm. Step back when it swings, then hit.', car: 'Point the stick where you want to go. Hold BOOST to go faster.', drift: 'Turn hard and the car drifts by itself. Drifts and near misses refill BOOST.', duck: 'Containers stop bullets. Keep moving.', rage: 'Tap RAMPAGE for seven seconds of mayhem.',
 };
 const ARMS = (P) => ['smg', 'shotgun', 'pistol'].filter((g) => P.guns[g] > 0);
 
@@ -46,22 +46,26 @@ function walk(G, I) {
 function chase(G, I) {
   const s = G.sim, P = s.player, h = G.hunt; P.hunt = null; if (!h) return null; const D = dist(P.x, P.z, h.x, h.z), arm = P.w !== 'fists', reach = arm ? s.reach * 0.8 : 14, see = s.inView(h.x, h.z, 2) && s.los(P.x, P.z, h.x, h.z);
   if (h.dead || h.gone || h === P.car || P.dead || (s.room && !s.live) || s.locked) { G.hunt = null; return null; } if (see && D < reach) G.huntT = s.t; else if (s.t - G.huntT > 2.5) { G.hunt = null; return null; } P.hunt = h; const close = arm ? 9 : 1.7;
-  if (!P.car && I.mag < 0.1 && (D > close || !see) && !I.hold) { I.wx = (h.x - P.x) / (D || 1); I.wz = (h.z - P.z) / (D || 1); I.mag = 1; I.run = true; } return see ? h : null;
+  if (!P.car && I.mag < 0.1 && (D > close || !see) && !I.hold && !P.cov && !(arm && P.peril)) { I.wx = (h.x - P.x) / (D || 1); I.wz = (h.z - P.z) / (D || 1); I.mag = 1; I.run = true; } return see ? h : null;
 }
 
+/** from behind cover one tap is one go: out, shoot, and down again when the magazine is empty, when it hurts, or when it takes too long */
+function peek(G, H) {
+  const P = G.sim.player; let K = G.peek; if (!K || K.o !== H || K.c !== P.cov) K = G.peek = { o: H, c: P.cov, t: 0, hp: P.hp }; if (P.loadT > 0) { if (K.t > 0.3) G.hunt = null; return false; } K.t += G.dt || 0.016; if (K.t < 2.6 && P.hp > K.hp - P.maxHp * 0.17) return true; G.hunt = G.peek = null; return false;
+}
 export function assist(G, I) {
   const s = G.sim, P = s.player, S = G.save.set, on = simple(G); s.only = false; P.hunt = null; if (P.dead || s.locked) { G.hunt = G.errand = null; return; }
   if (I.tap) tapped(G, I); if (G.show) { const o = G.show; G.show = null; P.hunt = o; I.fire = I.auto = true; I.aimAng = Math.atan2(o.x - P.x, o.z - P.z); return; } if (I.quick && !P.car && (!s.room || s.live) && P.w !== 'fists' && P.w !== 'launcher') { const t = s.aimAssist(I.aimAng, 3.2, s.reach); if (t && t !== P.point) { G.hunt = t; G.huntT = s.t; } } if (G.errand) walk(G, I); if (s.room && !s.live) { G.hunt = null; if (I.swap && on) I.swap = false; return; }
   const H = chase(G, I), T = H || G.foe, f = T && !T.dead && !T.gone && T !== P.car && (T === H || T.role !== 'cop' || s.stars > 1 || (G.jobs.cur && s.busting > 0.25)) ? T : null, D = f ? dist(P.x, P.z, f.x, f.z) : 99;
   const shoot = () => { s.only = f !== H; I.fire = I.auto = true; I.aimAng = Math.atan2(f.x - P.x, f.z - P.z); }, far = P.w === 'fists' ? 2.3 : 99;
-  if (!on) { if (f && !(s.shy && !H && f.role === 'cop') && !I.fire && !I.hold && P.w !== 'launcher' && D < far && (H || (S.auto && !P.car && P.w !== 'fists'))) shoot(); return; }
+  if (!on) { if (f && !(s.shy && !H && f.role === 'cop') && !I.fire && !I.hold && P.w !== 'launcher' && D < far && (!P.cov || !H || peek(G, H)) && (H || (S.auto && !P.car && P.w !== 'fists'))) shoot(); return; }
   if (I.swap && !P.car) { const L = ['fists', 'pistol', 'smg', 'shotgun', 'launcher'].filter((g) => g === 'fists' || P.guns[g] > 0); G.pin = L[(L.indexOf(P.w) + 1) % L.length]; G.audio.click(); } I.swap = false; pick(G, f);
   if (s.rage >= 1 && P.hp < P.maxHp * 0.35 && f) s.rampage();
   if (P.car) {
     const c = P.car, a = I.mag > 0.4 ? Math.abs(wrapA(Math.atan2(I.wx, I.wz) - c.h)) : 0; if (c.vf > (c.hb ? 8 : 12) && a > (c.hb ? 0.45 : 0.85) && a < 2.5) I.hb = true;
     if (f && !['fists', 'launcher'].includes(P.w) && (H || G.jobs.cur || s.stars > 1 || s.t - (s.hurtT || -9) < 4)) shoot(); return;
   }
-  if (I.hold || !f || (s.shy && !H && f.role === 'cop')) return; if (P.w === 'fists') { if (D < 2.3) shoot(); } else if (P.w !== 'launcher') shoot();
+  if (!H) G.peek = null; if (I.hold || !H || P.w === 'launcher') return; if (P.cov && !peek(G, H)) return; if (P.w !== 'fists' || D < 2.3) shoot();
   // you dodge with a flick; the game only steps in when it is going badly
   if (P.hp < P.maxHp * 0.6 && I.mag > 0.5 && f.w !== 'fists' && s.t - (s.hurtT || -9) < 0.2 && s.t - (G.dodge || -9) > 3) { G.dodge = s.t; I.roll = I.saved = true; }
 }

@@ -4,6 +4,7 @@ const BROWN = [0.6, 0.5, 0.43], TAN = [0.84, 0.76, 0.68];
 export const PERSON = {
   hero: { o: 'hero', b: 'm10', h: 'm17' },
   // the story
+  teo: { o: 'jacket', b: 'cm3', h: 'cm3' },
   lou: { o: 'chef', b: 'bm6', h: 'bm7' }, vin: { o: 'cap', b: 'dm1', h: 'dm1' }, dice: { o: 'suit', b: 'bm5', h: 'bm5' }, baron: { o: 'boss', b: 'bm1', h: 'm3', top: 0xe2dac8, pants: 0xdcd2be }, sloan: { o: 'sleuth', b: 'bf4', h: 'bf4' }, fabrizio: { o: 'jacket', b: 'm3', h: 'bm2', top: 0xc84a94, pants: 0x141318 }, candy: { o: 'office', b: 'f15', h: 'f15' },
   // regulars, each on a corner of their own
   vendor: { o: 'cap', b: 'wm1', h: 'wm1' }, dealer: { o: 'hoodie', b: 'm4', h: 'm4' }, beggar: { o: 'elder', b: 'm5', h: 'm5', top: 0x6a5a44, pants: 0x3a342c }, busker: { o: 'bob', b: 'f11', h: 'f11', top: 0xc8963a, tone: BROWN }, preacher: { o: 'suit', b: 'bm3', h: 'm12', top: 0x17171b, pants: 0x141417 }, thug: { o: 'hoodie', b: 'm18', h: 'm18' },

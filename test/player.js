@@ -1,9 +1,11 @@
 // A player who can only do what a thumb can: push a stick and press buttons, a sixth of a second late and a little shaky.
 // human() plays the story. watch() looks over its shoulder for things that should never happen.
+const { nook } = await import('/src/cover.js');
 const G = window.G, s = G.sim, P = s.player, I = G.input, flat = (x, z) => [(x - z) * 0.7071, (x + z) * 0.7071 * 0.86], $ = (q) => document.querySelector(q), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function human(rng) {
-  const st = { clock: 0, deaths: 0, busts: 0, fails: [], paid: [], stuck: 0, goal: null, use: null }, lag = []; let back = 0, slow = 0, side = 1, turn = 0, jam = 0, lx = 0, lz = 0, run = null, runT = 0; const { big } = G.ui;
+/** taps: no buttons at all, only a finger on the people it wants gone */
+export function human(rng, taps) {
+  const st = { clock: 0, taps: 0, deaths: 0, busts: 0, fails: [], paid: [], stuck: 0, goal: null, use: null }, lag = []; let wait = 0, back = 0, slow = 0, side = 1, turn = 0, jam = 0, lx = 0, lz = 0, run = null, runT = 0; const { big } = G.ui;
   G.ui.big = (t, u, ...r) => { if (t === 'Wasted') st.deaths++; else if (t === 'Busted') st.busts++; else if (t === 'Failed') st.fails.push([G.save.story, u]); else st.paid.push([Math.round(st.clock), `${t}: ${u}`]); big.call(G.ui, t, u, ...r); }; st.stop = () => { delete G.ui.big; I.held = {}; I.sx = I.sy = 0; };
   const push = (x, z, k) => { const l = Math.hypot(x, z) || 1; lag.push(flat(x / l, z / l).map((v) => v * k)); }, road = (T) => { const { goal, route } = G; G.goal = () => T; G.plan(); const r = G.route; G.goal = goal; G.route = route; return r; };
   const walk = (x, z, k = 1) => { let a = Math.atan2(x - P.x, z - P.z); if (Math.hypot(P.x - lx, P.z - lz) < 0.02) jam++; else jam = Math.max(0, jam - 0.5); lx = P.x; lz = P.z; if (jam > 12) { turn = 40; jam = 0; side = -side; } if (turn-- > 0) a += side * 1.4; push(Math.sin(a), Math.cos(a), k); };
@@ -12,6 +14,12 @@ export function human(rng) {
     const want = Math.atan2(tx - c.x, tz - c.z), d = Math.abs(((want - c.h + 9.42478) % 6.28319) - 3.14159), D = far(T, c); slow = c.speed < 1.2 ? slow + 1 : Math.max(0, slow - 2); if (slow > 40) { back = 30; slow = 0; st.stuck++; } if (back-- > 0) { push(-Math.sin(c.h) + 0.3 * side, -Math.cos(c.h), 1); return; }
     let k = 1; if (!ram && D < 22 && c.speed > 9) k = 0; else if (d > 0.6 && c.speed > 16) k = 0.35; const w = want + (rng() - 0.5) * 0.12; push(Math.sin(w), Math.cos(w), k); if (d > 0.8 && c.speed > 13) I.held.drift = 1; if (d < 0.12 && c.speed > 9 && s.nitro > 0.25 && (s.stars || D > 120)) I.held.boost = 1;
   };
+  // in a gunfight: get behind the nearest thing, come up when there is somebody to hit, and run when something lands next to you
+  let nk = null, nkT = 0, up = 0; const duck = (e, d, hot) => {
+    const air = [...G.toss.air.filter((o) => o.by), ...s.bombs, ...G.toss.fires.filter((f) => f.by)].find((o) => far(o, P) < 5.5); if (air) { nk = null; nkT = 40; walk(P.x * 2 - air.x + 0.3, P.z * 2 - air.z); return true; }
+    if (P.cov) { if (up > 0) { up--; I.held.fire = 1; } else if (!P.loadT && rng() < (hot.some((p) => p.cov ? p.cov.up : p.w !== 'fists') ? 0.09 : 0.02)) up = 25 + rng() * 30; return true; }
+    if (--nkT < 0) { nkT = 25; nk = nook(s, P.x, P.z, e.x, e.z, 9); } if (!nk || d < 4) return false; if (far(nk, P) > 0.9) walk(nk.x, nk.z); else if (nkT > 22) nk = null; return true;
+  };
   const think = () => {
     const txt = $('#obj span').textContent, lose = /Lose the cops|Now disappear/.test(txt), a = G.action(), T = st.goal?.() || G.goal(); if (st.use && a && !a.no && st.use.test(a.label)) { I.tapped.use = 1; return; }
     if (s.room) { const R = s.room, n = !G.jobs.cur && G.cast.find((p) => p && p.who && p.who === G.contact()?.who); if (n && !st.goal) { if (a && /Talk/.test(a.label)) { I.tapped.use = 1; return; } if (R.id === 'noodle') walk(n.x + 0.7, R.z - 0.6); else walk(n.x, n.z); return; } if (a && a.label === 'Leave') { I.tapped.use = 1; return; } walk(...R.door); return; }
@@ -19,7 +27,7 @@ export function human(rng) {
     if (s.stars && (lose || !T || !G.jobs.cur)) { if (!run || --runT < 0 || far(run, P) < 18) { runT = 360; let bs = -1e9; for (let k = 0; k < 20; k++) { const x = -210 + 60 * Math.floor(rng() * 8), z = -210 + 60 * Math.floor(rng() * 8); let m = 200; for (const o of s.cars) if (o.role === 'cop' && !o.dead) m = Math.min(m, Math.hypot(o.x - x, o.z - z)); const f = m - Math.abs(Math.hypot(x - P.x, z - P.z) - 110) * 0.4; if (f > bs) { bs = f; run = { x, z }; } } } } else run = null;
     const talk = a && !a.no && (/^Talk to/.test(a.label) ? !!a.sub : !st.goal && /Enter/.test(a.label)) && (!/Enter/.test(a.label) || (T && far(T, P) < 7 && !/loft/.test(a.label))) && !G.jobs.cur && !run;
     if (!P.car) {
-      const fight = hot.length && !lose && !(T && T.model && T.mode !== 'ai' && hot[0].role === 'cop'); if (fight && !(hot[0].role === 'cop' && s.nearCar())) { const e = hot[0], d = far(e, P), gun = P.w !== 'fists'; if (!gun) walk(e.x, e.z, d > 1.4 ? 1 : 0.3); else if (!s.los(P.x, P.z, e.x, e.z) || d > 17) walk(e.x, e.z); else { const w = Math.sin(s.t * 1.7) * 1.2, q = Math.atan2(e.x - P.x, e.z - P.z); push(Math.cos(q) * w, -Math.sin(q) * w, 0.9); } if (gun ? d < 30 : d < 2) I.held.fire = 1; if (rng() < 0.02) I.tapped.roll = 1; return; }
+      const fight = hot.length && !lose && !(T && T.model && T.mode !== 'ai' && hot[0].role === 'cop'); if (fight && !(hot[0].role === 'cop' && s.nearCar())) { const e = hot[0], d = far(e, P), gun = P.w !== 'fists'; if (!gun) walk(e.x, e.z, d > 1.4 ? 1 : 0.3); else if (d < 24 && duck(e, d, hot)) return; else if (!s.los(P.x, P.z, e.x, e.z) || d > 17) walk(e.x, e.z); else { const w = Math.sin(s.t * 1.7) * 1.2, q = Math.atan2(e.x - P.x, e.z - P.z); push(Math.cos(q) * w, -Math.sin(q) * w, 0.9); } if (gun ? d < 30 : d < 2) I.held.fire = 1; if (rng() < 0.02) I.tapped.roll = 1; return; }
       const to = run || T; if (!to) return; const d = far(to, P); if (talk) { I.tapped.use = 1; return; } const isCar = to.model && to.mode !== 'ai', cars = s.cars.filter((c) => !c.dead && !(c.fuse > 0) && c.role !== 'cop' && !c.locked).sort((x, y) => s.carDist(x, P.x, P.z) - s.carDist(y, P.x, P.z)), c = isCar ? to : cars[0]; if (isCar && d > 60) { const n = cars.find((x) => x !== to); if (n) { if (s.nearCar() === n) I.tapped.car = 1; else walk(n.x, n.z); return; } } if (isCar || ((d > 38 || to.mode === 'ai') && c)) { walk(c.x, c.z); if (s.nearCar() && (!isCar || s.nearCar() === c)) I.tapped.car = 1; return; } walk(to.x, to.z); return;
     }
     const c = P.car; if (c.fuse > 0) { I.tapped.car = 1; return; } if (P.w !== 'fists' && ((T && T.target && far(T, P) < 30) || (hot.length && hot[0].role === 'gang'))) I.held.fire = 1; if (run) { drive(run, true); return; } if (!T) return; const D = far(T, c); if (T.model && T !== c && T.mode !== 'ai') { if (D < 14) { if (c.speed < 9) I.tapped.car = 1; else push(-c.vx, -c.vz, 0); return; } drive(T); return; }
@@ -27,7 +35,7 @@ export function human(rng) {
   };
   st.tick = () => {
     st.clock += 1 / 30; I.held = {}; if (G.save.picks && G.m === 'play' && !s.stars) { G.phone('Skills'); let n = 0; while (G.save.picks && n++ < 9) $('.pick')?.click(); G.ui.close(); }
-    if (G.m === 'cine') { const u = G.ui; if (u.choose) { const n = u.opts.length, i = Math.floor(rng() * n); u.choose(u.opts[i].no ? n - 1 : i); } else u.say1?.(true); lag.length = 0; I.sx = I.sy = 0; return; } if (G.m === 'pause') { I.sx = I.sy = 0; const b = $('#big'); if (b.className.includes('on')) b.querySelector('.btn')?.click(); return; } if (G.m !== 'play') { I.sx = I.sy = 0; return; } think(); [I.sx, I.sy] = lag.length > 5 ? lag.shift() : [0, 0];
+    if (G.m === 'cine') { const u = G.ui; if (u.choose) { const n = u.opts.length, i = Math.floor(rng() * n); u.choose(u.opts[i].no ? n - 1 : i); } else u.say1?.(true); lag.length = 0; I.sx = I.sy = 0; return; } if (G.m === 'pause') { I.sx = I.sy = 0; const b = $('#big'); if (b.className.includes('on')) b.querySelector('.btn')?.click(); return; } if (G.m !== 'play') { I.sx = I.sy = 0; return; } think(); if (taps) { const f = I.held.fire; for (const k of ['fire', 'roll', 'swap', 'drift', 'boost', 'rage']) { delete I.held[k]; delete I.tapped[k]; } if (f && !G.hunt && (wait -= 1) < 0) { const e = s.peds.filter((p) => !p.dead && !p.lame && !p.out && !p.quit && !p.rout && (s.isFoe(p) || p.state === 'fight') && far(p, P) < 24).sort((x, y) => far(x, P) - far(y, P)).find((p) => window.T.tap(p)); if (e) { wait = 8; st.taps++; } } } [I.sx, I.sy] = lag.length > 5 ? lag.shift() : [0, 0];
   };
   return st;
 }

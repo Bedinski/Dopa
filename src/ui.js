@@ -123,7 +123,7 @@ export class UI {
   /* ---------- dialogue ---------- */
   talk(who, lines, done) { this.q = { who, lines, i: -1, done }; $('#dlg').classList.add('on'); this.advance(true); }
   /* ---------- cutscenes ---------- */
-  cine(on) { const c = $('#cine'); c.classList.toggle('on', on); c.classList.remove('dark', 'dim'); this.hearts(null); this.game(null); if (on) { this.film(false); this.say1 = null; $('#cine .asks').innerHTML = ''; $('#cine .line').classList.remove('on'); } }
+  cine(on) { const c = $('#cine'); c.classList.toggle('on', on); c.classList.remove('dark', 'dim'); this.hearts(null); this.game(null); if (on) { this.film(false); this.say1 = null; $('#cine .name').classList.remove('on'); $('#cine .asks').innerHTML = ''; $('#cine .line').classList.remove('on'); } }
   film(on) { $('#cine').classList.toggle('film', on); }
   /** the screen goes black and only the words are left */
   dark(on) { $('#cine').classList.toggle('dark', on); }

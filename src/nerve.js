@@ -119,13 +119,6 @@ export function doubt(s, p, why) {
   if (p.role !== 'gang' || p.boss || p.elite || p.dead || p.quit || p.rout || p.lame || p.out || p.shop || p.copycat || p.mugs || p.doubt > s.t || s.room) return false; p.doubt = s.t + (why === 'mate' ? 1 : 3); let up = 0, down = 0; for (const q of s.peds) if (q.role === 'gang' || q.was === p.grp || q.grp === p.grp) { if (q.grp !== p.grp) continue; if (beaten(q)) down++; else up++; }
   const low = p.hp < p.hp0 * 0.45, lone = up <= 1 && down > 1; if (!low && !lone) return false; if (rnd() > (low ? 0.24 : 0) + (lone ? 0.3 : 0) + s.rank * 0.04) return false; if (dist(p.x, p.z, s.player.x, s.player.z) < 13 && rnd() < 0.65) quit(s, p); else { p.rout = true; p.aim = p.wind = p.burst = 0; s.prize(p, s.player); s.ev('nerve', { p, k: 'rout' }); } return true;
 }
-/** between bursts: get behind something and reload, or come round the side. True while they are busy with it */
-export function tactics(s, p, dt, D, R) {
-  if (p.room || p.elite === 'wild' || s.player.car) return false; const P = s.player;
-  if (p.tac === 'cover') { p.wind = 0; p.cd = Math.max(p.cd, 0.62); if (!p.tucked) { p.tacT -= dt; if (s.walkTo(p, p.cx, p.cz, 6, dt) || p.tacT <= 0) { p.tucked = true; p.tacT = rnd.range(1, 2.2); if (rnd() < 0.35) s.ev('nerve', { p, k: 'reload' }); } return true; } p.duck = true; p.h = dampA(p.h, Math.atan2(P.x - p.x, P.z - p.z), 6, dt); if ((p.tacT -= dt) > 0 && D > 3.5) return true; p.tac = 'flank'; p.duck = p.tucked = false; p.tacT = rnd.range(1.6, 3); p.side = rnd() < 0.5 ? 1 : -1; if (rnd() < 0.2) s.ev('nerve', { p, k: 'flank' }); return true; }
-  if (p.tac === 'flank') { if ((p.tacT -= dt) <= 0) { p.tac = null; return false; } const a = Math.atan2(p.x - P.x, p.z - P.z) + p.side * 0.75, r = clamp(D, 6, R * 0.85), tx = P.x + Math.sin(a) * r, tz = P.z + Math.cos(a) * r; if (s.hitStatic(tx, tz, 0.6) || !s.los(p.x, p.z, tx, tz)) { p.tac = null; return false; } p.cd = Math.max(p.cd, 0.55); s.walkTo(p, tx, tz, 5, dt); return true; }
-  if (!p.spent) return false; p.spent = false; if (rnd() < 0.3) return false; const q = shelter(s, p, P.x, P.z, 2, 7.5, 5); if (q) { p.tac = 'cover'; [p.cx, p.cz] = q; p.tacT = 2.2; p.tucked = false; return true; } if (rnd() < 0.5) { p.tac = 'flank'; p.side = rnd() < 0.5 ? 1 : -1; p.tacT = rnd.range(1, 2); } return false;
-}
 /** a stranger who only wanted you to go away puts it back in the waistband once you are gone */
 export function standDown(s, p, dt, D) { if (!p.solo) return false; p.lostT = p.sees && D < 24 ? 0 : (p.lostT || 0) + dt; if (p.lostT < 7 && D < 34) return false; p.solo = p.alert = false; p.role = 'ped'; p.w = 'fists'; p.actor.gun(null); p.home = null; p.nerve = 'armed'; bolt(s, p, s.player.x, s.player.z, 10); return true; }
 

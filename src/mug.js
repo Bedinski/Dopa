@@ -19,7 +19,7 @@ export class Mug {
   get dread() { return this.G.life.t < this.fear ? 0.3 : 1; }
   /** the arc for the person in front of you, nearest the thumb first */
   list(p, car) {
-    if (!p) return []; const G = this.G, held = p.deal || p.mouthy, gun = this.armed, H = G.hostage; if (p.lame) return [car && 'car', p.role === 'ped' && !p.robbed && 'rob', p.bleed > 0 && 'spare', gun ? 'exec' : 'finish'].filter(Boolean); if (p.quit && !p.out) return [!p.robbed && 'rob', 'go', H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean); if (p.out) return [car && 'car', !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean);
+    if (!p || (this.G.sim.player.peril && p !== this.G.sim.player.peril)) return []; const G = this.G, held = p.deal || p.mouthy, gun = this.armed, H = G.hostage; if (p.lame) return [car && 'car', p.role === 'ped' && !p.robbed && 'rob', p.bleed > 0 && 'spare', gun ? 'exec' : 'finish'].filter(Boolean); if (p.quit && !p.out) return [!p.robbed && 'rob', 'go', H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean); if (p.out) return [car && 'car', !p.robbed && 'rob', gun ? 'exec' : 'finish'].filter(Boolean);
     const s = G.sim, far = dist(p.x, p.z, s.player.x, s.player.z) > 3; if (!held) return far ? [p.robbed ? 'threat' : 'rob', !p.robbed && 'threat', gun && 'leg'].filter(Boolean) :
       [car && 'car', p.robbed || p.kind === 'beat' ? 'threat' : 'rob', !car && !p.robbed && p.kind !== 'beat' && !p.shop && 'threat', H.can(p) && 'grab'].filter(Boolean);
     return [!p.warned && (gun ? 'warn' : 'slap'), !p.kneed && (gun ? 'leg' : 'snap'), !far && H.can(p) && 'grab', gun ? 'exec' : 'finish'].filter(Boolean);
