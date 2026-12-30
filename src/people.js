@@ -186,9 +186,9 @@ const skinOf = (map, pal, hurt, self, bld) => patch(new THREE.MeshStandardMateri
  float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`, frag: [['#include <map_fragment>', 'vec4 tx=texture2D(map,vMapUv); if(tx.a<.4) discard; diffuseColor.rgb=tx.rgb*2.*mix(vec3(.5),vPal,mix(clamp(tx.a*2.-1.,0.,1.),1.,vSh.z));'], ['#include <color_fragment>', 'float wet=0.; if(uBld>.01){ vec3 q=vB*vec3(9.,6.,9.); float n=n3(q)*.55+n3(q*2.7+5.)*.3+n3(q*8.)*.15+(.16-abs(vB.y-1.2)*.28); wet=smoothstep(.98-uBld*.62,1.06-uBld*.62,n); float rim=smoothstep(.91-uBld*.62,1.-uBld*.62,n); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.06,.05)+vec3(.05,.001,.001),rim*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.002,.004),wet*.85); } { float f=texture2D(uNoise,vB.xy*.42+vB.z*.3).r, fine=texture2D(uNoise,vB.xy*3.1+vB.z*2.3).r; diffuseColor.rgb*=mix(vec3(.94+.12*f),mix(vec3(.78,.75,.72),vec3(1.08),f*.75+fine*.25),step(.6,vSh.x)*(1.-vSh.z)); } vec3 pal=diffuseColor.rgb;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vSh.x,.24,wet*.8);'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=vSh.y;'], ['#include <normal_fragment_maps>', '{ float cl=step(.6,vSh.x)*(1.-vSh.z); vec2 q=vec2(vB.x*1.5+vB.z*1.2,vB.y*.8), w=vec2(vB.x*.6-vB.z*.7,vB.y*2.1+vB.x*.5); float hh=(texture2D(uNoise,q).r*.022+texture2D(uNoise,w).r*.018)*mix(.18,1.,cl); vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), r1=cross(py,normal), r2=cross(normal,px); float det=dot(px,r1); normal=normalize(abs(det)*normal-sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2)); }'],
  ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pal*uSelf+vec3(1.,.15,.1)*uHurt*.12; { vec3 rv=normalize(vViewPosition); totalEmissiveRadiance+=pal*pow(1.-abs(dot(rv,normalize(vNormal))),4.)*(.02+uNight*.16); }']] });
 
-/* people behind leaves, awnings and walls are painted over whatever hides them: same colours, flat light */
-const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
-  uniforms: { uPal: pal, uSee: see, uTint: tint, uNight: U.uNight }, depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+/* people behind leaves are painted over them in their own colors; behind anything solid they are a dim shape with a lit edge, or they would seem to stand on top of it */
+const ghostOf = (pal, see, tint, solid) => new THREE.ShaderMaterial({
+  uniforms: { uPal: pal, uSee: see, uTint: tint, uSolid: solid, uNight: U.uNight }, depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   vertexShader: `#include <common>
     #include <skinning_pars_vertex>
     attribute float aCh; uniform vec3 uPal[12]; varying vec3 vPal, vN; varying float vUp;
@@ -199,8 +199,8 @@ const ghostOf = (pal, see, tint) => new THREE.ShaderMaterial({
       #include <begin_vertex>
       #include <skinning_vertex>
       vec4 w=modelMatrix*vec4(transformed,1.); vUp=w.y-modelMatrix[3][1]; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float uSee, uNight; uniform vec3 uTint; varying vec3 vPal, vN; varying float vUp;
-    void main(){ if(vUp<.14) discard; vec3 n=normalize(vN); float l=.5+.35*n.y+.25*max(dot(n,vec3(.57,.5,.57)),0.); float rim=pow(1.-max(dot(n,vec3(.4056,.8192,.4056)),0.),3.); gl_FragColor=vec4(vPal*l*mix(1.15,.7,uNight)+uTint*(.12+rim*.8),uSee); }`,
+  fragmentShader: `uniform float uSee, uNight, uSolid; uniform vec3 uTint; varying vec3 vPal, vN; varying float vUp;
+    void main(){ if(vUp<.14) discard; vec3 n=normalize(vN); float l=.5+.35*n.y+.25*max(dot(n,vec3(.57,.5,.57)),0.); float rim=pow(1.-max(dot(n,vec3(.4056,.8192,.4056)),0.),3.); vec4 leaf=vec4(vPal*l*mix(1.15,.7,uNight)+uTint*(.12+rim*.8),uSee), shape=vec4(uTint*(.1+rim*1.5),uSee*(.42+rim*.45)); gl_FragColor=mix(leaf,shape,uSolid); }`,
 });
 
 /** cloth has been washed: nothing anybody wears is as bright as paint */
@@ -212,7 +212,7 @@ export class Actor {
     this.pal = { value: Array.from({ length: 12 }, () => new THREE.Color()) }; this.hurt = { value: 0 }; this.self = { value: 0.05 }; this.bld = { value: 0 }; this.cut = {}; this.bones = Object.fromEntries(this.mesh.skeleton.bones.map((b) => [b.name, b]));
     this.mesh.material = skinOf(P.map, this.pal, this.hurt, this.self, this.bld);
     this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; P.bodies.push(this.mesh); this.mesh.userData.root = this.root; this.mesh.userData.who = this; this.move = new Mover(this, P.moves);
-    this.see = { value: 0 }; this.tint = { value: new THREE.Color(0x333333) }; const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, ghostOf(this.pal, this.see, this.tint)); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.position.copy(this.mesh.position); g.quaternion.copy(this.mesh.quaternion); g.scale.copy(this.mesh.scale); g.frustumCulled = false; g.visible = false; g.renderOrder = 1; this.mesh.renderOrder = 2; this.mesh.parent.add(g); this.cur = null; this.dress(outfit, look); this.bare();
+    this.see = { value: 0 }; this.solid = { value: 1 }; this.tint = { value: new THREE.Color(0x8c8880) }; const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, ghostOf(this.pal, this.see, this.tint, this.solid)); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.position.copy(this.mesh.position); g.quaternion.copy(this.mesh.quaternion); g.scale.copy(this.mesh.scale); g.frustumCulled = false; g.visible = false; g.renderOrder = 1; this.mesh.renderOrder = 2; this.mesh.parent.add(g); this.cur = null; this.dress(outfit, look); this.bare();
   }
   /** put clothes and colours on. Uniforms come out of one drawer (a look by name), so there the face goes by turns */
   dress(outfit, look) {

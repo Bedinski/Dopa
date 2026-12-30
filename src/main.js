@@ -73,7 +73,7 @@ const { spots, cellC, roadC, N } = City;
 const QUAL = { low: { dpr: 1, msaa: 0, shadow: 1024, ao: false, tilt: false }, medium: { dpr: 1.6, msaa: 4, shadow: 1536, ao: false, tilt: false }, high: { dpr: 2, msaa: 4, shadow: 2048, ao: true, tilt: false }, ultra: { dpr: 3, msaa: 4, shadow: 4096, ao: true, tilt: false } };
 const blank = () => ({ rep: 0, xp: 0, lvl: 1, picks: 0, draft: null, skills: {}, gear: {}, bag: [], dry: 0, dryL: 0, parts: 0, fam: { lou: 0, vin: 0, dice: 0 }, bank: 0, story: 0, fronts: {}, up: { nitro: 0, tyres: 0, plate: 0, health: 0, fence: 0 }, guns: {}, tapes: [], gigs: {}, seen: {}, set: { music: 0.5, sfx: 0.8, buzz: true, q: 'medium' }, stats: { time: 0, wrecks: 0, kills: 0, escapes: 0, best: 0, earned: 0 } });
 const UPS = { nitro: ['Nitro tank', 'Boost lasts longer'], tyres: ['Sticky tires', 'More grip in every car'], plate: ['Body plating', 'Cars take less damage'], health: ['Street conditioning', '+25 max health'], fence: ['Better fence', '+10% on everything you earn'] }, UPC = [800, 2200, 5000];
-const TAPES = [[300, 4], [252, 150], [250, -190], [-150, -30], [-172, -8], [cellC(2), cellC(6) + 18], [cellC(4) + 14, cellC(6) - 14], [cellC(3) + 12, cellC(3) - 14], [cellC(0) - 20, cellC(0) - 21], [cellC(6) + 21, cellC(0) - 21], [cellC(0) - 21, cellC(6) + 21], [235, -40]];
+const TAPES = [[300, 4], [252, 150], [250, -190], [-150, -30], [-160, -14], [cellC(2), cellC(6) + 18], [cellC(4) + 14, cellC(6) - 14], [cellC(3) + 12, cellC(3) - 14], [cellC(0) - 20, cellC(0) - 21], [cellC(6) + 21, cellC(0) - 21], [cellC(0) - 21, cellC(6) + 21], [235, -40]];
 const BRIBES = [[2, 1], [4, 3], [1, 4], [5, 5], [6, 2], [3, 6]].map(([i, j]) => [cellC(i) - 20, cellC(j) + 21]);
 
 class Game {
